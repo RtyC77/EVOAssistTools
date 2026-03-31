@@ -141,6 +141,44 @@
       width: 100%; accent-color: var(--accent); cursor: pointer; margin-bottom: 4px;
     }
     input[type=checkbox] { accent-color: var(--accent); cursor: pointer; width: 14px; height: 14px; }
+
+    /* ── BUTTON MODAL ── */
+    #btn-modal {
+      position: fixed; inset: 0; background: rgba(0,0,0,.82);
+      z-index: 300; display: none; align-items: center; justify-content: center;
+    }
+    #btn-modal-panel {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+      width: 600px; max-width: 95vw; overflow: hidden;
+      box-shadow: 0 20px 60px rgba(0,0,0,.7);
+    }
+    #btn-modal-header {
+      padding: 14px 18px; border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; gap: 10px;
+    }
+    #btn-modal-header span { font-weight: 700; font-size: 14px; color: var(--accent-lt); }
+    #btn-modal-header button { margin-left: auto; background: none; border: none; color: var(--subtle); font-size: 20px; cursor: pointer; line-height: 1; padding: 0 4px; }
+    #btn-modal-header button:hover { color: var(--text); }
+    #btn-modal-body { display: flex; }
+    #btn-modal-form {
+      flex: 1; padding: 16px; display: flex; flex-direction: column; gap: 9px;
+      border-right: 1px solid var(--border);
+    }
+    #btn-modal-preview-wrap {
+      width: 230px; padding: 16px; display: flex; flex-direction: column; gap: 8px; align-items: center; flex-shrink: 0;
+    }
+    #btn-modal-footer {
+      padding: 12px 18px; border-top: 1px solid var(--border);
+      display: flex; justify-content: flex-end; gap: 8px;
+    }
+    .bm-row { display: flex; align-items: center; gap: 10px; }
+    .bm-label { font-size: 11px; color: var(--muted); width: 110px; flex-shrink: 0; }
+    .bm-input {
+      flex: 1; background: var(--bg); border: 1px solid var(--border); color: var(--text);
+      padding: 4px 8px; border-radius: 4px; font-size: 12px; outline: none; min-width: 0;
+    }
+    .bm-input:focus { border-color: var(--accent); }
+    .bm-section { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .8px; color: var(--subtle); padding-top: 4px; }
     select {
       width: 100%; background: var(--bg); border: 1px solid var(--border); color: var(--text);
       padding: 4px 6px; border-radius: 4px; font-size: 11px; cursor: pointer; margin-bottom: 7px;
@@ -237,7 +275,9 @@
     <button class="tool-btn" data-tool="ellipse" title="Ellipse (O)">⬭</button>
     <button class="tool-btn" data-tool="line"    title="Line (L)">╱</button>
     <div class="tool-sep"></div>
-    <button class="tool-btn" data-tool="text"    title="Text (T)" style="font-weight:700;font-size:14px;">T</button>
+    <button class="tool-btn" data-tool="text"   title="Text (T)" style="font-weight:700;font-size:14px;">T</button>
+    <div class="tool-sep"></div>
+    <button class="tool-btn" data-tool="button" title="Button (B)" style="font-weight:800;font-size:9px;letter-spacing:-.3px;line-height:1.1;">BTN</button>
   </div>
 
   <!-- CANVAS AREA -->
@@ -337,6 +377,79 @@
     <div id="preview-footer">
       <button class="hdr-btn hdr-btn-ghost" onclick="closePreview()">← Voltar e Editar</button>
       <button class="hdr-btn hdr-btn-green" onclick="exportZip()">⬇ Download ZIP</button>
+    </div>
+  </div>
+</div>
+
+<!-- BUTTON MODAL -->
+<div id="btn-modal">
+  <div id="btn-modal-panel">
+    <div id="btn-modal-header">
+      <span>⬛ Button Creator</span>
+      <button onclick="closeBtnModal()">×</button>
+    </div>
+    <div id="btn-modal-body">
+
+      <div id="btn-modal-form">
+        <div class="bm-section">Geometry</div>
+        <div class="bm-row">
+          <span class="bm-label">Width (px)</span>
+          <input class="bm-input" type="number" id="bm-w" value="400" min="10" max="1080">
+        </div>
+        <div class="bm-row">
+          <span class="bm-label">Height (px)</span>
+          <input class="bm-input" type="number" id="bm-h" value="120" min="10" max="1920">
+        </div>
+        <div class="bm-row">
+          <span class="bm-label">Border Radius</span>
+          <input class="bm-input" type="number" id="bm-radius" value="24" min="0" max="500">
+        </div>
+
+        <div class="bm-section">Appearance</div>
+        <div class="bm-row">
+          <span class="bm-label">Fill Color</span>
+          <input type="color" id="bm-fill" value="#3b82f6">
+        </div>
+        <div class="bm-row">
+          <span class="bm-label">Shadow</span>
+          <input type="checkbox" id="bm-shadow" checked style="width:16px;height:16px;accent-color:#3b82f6;">
+        </div>
+
+        <div class="bm-section">Text</div>
+        <div class="bm-row">
+          <span class="bm-label">Label</span>
+          <input class="bm-input" type="text" id="bm-text" value="Click Here" placeholder="Button label">
+        </div>
+        <div class="bm-row">
+          <span class="bm-label">Text Color</span>
+          <input type="color" id="bm-tcolor" value="#ffffff">
+        </div>
+        <div class="bm-row">
+          <span class="bm-label">Font Size (px)</span>
+          <input class="bm-input" type="number" id="bm-fsize" value="52" min="8" max="400">
+        </div>
+        <div class="bm-row">
+          <span class="bm-label">Font Weight</span>
+          <select class="bm-input" id="bm-fweight" style="padding:3px 6px;">
+            <option value="400">Normal</option>
+            <option value="700" selected>Bold</option>
+            <option value="900">Black</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="btn-modal-preview-wrap">
+        <div style="font-size:10px;text-transform:uppercase;letter-spacing:1px;color:var(--subtle);align-self:flex-start;">Live Preview</div>
+        <canvas id="bm-preview" width="210" height="210" style="border-radius:8px;border:1px solid var(--border);display:block;"></canvas>
+        <div style="font-size:10px;color:var(--subtle);text-align:center;line-height:1.5;">
+          Centralizado no ponto clicado.<br>
+          <span id="bm-coords" style="color:var(--muted);"></span>
+        </div>
+      </div>
+    </div>
+    <div id="btn-modal-footer">
+      <button onclick="closeBtnModal()" style="padding:6px 16px;border-radius:5px;border:1px solid var(--border);background:var(--surface2);color:var(--text);font-size:12px;cursor:pointer;">Cancel</button>
+      <button onclick="placeButton()" style="padding:6px 18px;border-radius:5px;border:none;background:var(--accent);color:#fff;font-size:12px;font-weight:700;cursor:pointer;">⬛ Place Button</button>
     </div>
   </div>
 </div>
@@ -484,16 +597,23 @@ function getCoords(e) {
   const sy = CANVAS_H / rect.height;
   const cx = e.clientX ?? e.touches?.[0]?.clientX ?? 0;
   const cy = e.clientY ?? e.touches?.[0]?.clientY ?? 0;
-  return { x: Math.round((cx - rect.left) * sx), y: Math.round((cy - rect.top) * sy) };
+  // Clamp so starting a shape from outside the canvas boundary
+  // snaps to the nearest edge instead of producing invalid coords.
+  const x = Math.max(0, Math.min(CANVAS_W, Math.round((cx - rect.left) * sx)));
+  const y = Math.max(0, Math.min(CANVAS_H, Math.round((cy - rect.top)  * sy)));
+  return { x, y };
 }
 
 /* ═══════════════════════════════════════════
    DRAWING EVENTS
+   mousedown on wrapper so you can start shapes
+   from outside the canvas edge without frustration.
+   mousemove/mouseup on window so dragging outside
+   the canvas doesn't break the stroke.
 ═══════════════════════════════════════════ */
-canvas.addEventListener('mousedown',  onDown);
-canvas.addEventListener('mousemove',  onMove);
-canvas.addEventListener('mouseup',    onUp);
-canvas.addEventListener('mouseleave', onUp);
+document.getElementById('canvas-wrapper').addEventListener('mousedown', onDown);
+window.addEventListener('mousemove', onMove);
+window.addEventListener('mouseup',   onUp);
 
 function applyStyle() {
   ctx.strokeStyle = document.getElementById('fg-color').value;
@@ -526,6 +646,9 @@ function onDown(e) {
   } else if (tool === 'text') {
     isDrawing = false;
     openTextInput(x, y);
+  } else if (tool === 'button') {
+    isDrawing = false;
+    openButtonModal(x, y);
   } else {
     // shape tools — snapshot before drawing
     tempImageData = ctx.getImageData(0,0,CANVAS_W,CANVAS_H);
@@ -574,7 +697,10 @@ function onUp() {
 }
 
 /* ═══════════════════════════════════════════
-   TEXT TOOL
+   TEXT TOOL  — fixed: committed flag prevents
+   double-draw when Enter triggers blur;
+   stopPropagation stops tool shortcuts from
+   firing while typing.
 ═══════════════════════════════════════════ */
 function openTextInput(cx, cy) {
   const rect    = canvas.getBoundingClientRect();
@@ -582,40 +708,182 @@ function openTextInput(cx, cy) {
   const scaleY  = rect.height / CANVAS_H;
   const screenX = rect.left + cx * scaleX;
   const screenY = rect.top  + cy * scaleY;
-  const fontSize = Math.max(16, brushSize * 4);
+  const fontSize = Math.max(20, brushSize * 4);
 
   const input = document.createElement('input');
   input.type  = 'text';
-  input.placeholder = 'Type here...';
+  input.placeholder = 'Type and press Enter…';
   Object.assign(input.style, {
-    position: 'fixed',
-    left: screenX + 'px', top: screenY + 'px',
-    font: `${Math.round(fontSize * scaleX)}px Arial`,
-    background: 'rgba(0,0,0,.7)', color: '#fff',
-    border: '1px dashed #60a5fa', outline: 'none',
-    padding: '2px 6px', borderRadius: '3px',
-    minWidth: '120px', zIndex: 9999,
+    position:     'fixed',
+    left:         screenX + 'px',
+    top:          (screenY - Math.round(fontSize * scaleY / 2)) + 'px',
+    font:         `${Math.round(fontSize * scaleX)}px Arial`,
+    background:   'rgba(10,15,30,.92)',
+    color:        document.getElementById('fg-color').value,
+    border:       '2px dashed #60a5fa',
+    outline:      'none',
+    padding:      '4px 10px',
+    borderRadius: '5px',
+    minWidth:     '180px',
+    zIndex:       '9999',
+    boxShadow:    '0 4px 24px rgba(0,0,0,.6)',
   });
 
   document.body.appendChild(input);
-  input.focus();
+  // Small delay so the mouseup from the original click
+  // doesn't immediately steal focus back from the input.
+  setTimeout(() => input.focus(), 60);
+
+  let committed = false;
 
   const commit = () => {
+    if (committed) return;
+    committed = true;
     const text = input.value.trim();
-    document.body.removeChild(input);
+    if (document.body.contains(input)) document.body.removeChild(input);
     if (!text) return;
-    ctx.font      = `${fontSize}px Arial`;
-    ctx.fillStyle = document.getElementById('fg-color').value;
-    ctx.globalAlpha = opacity;
+    ctx.save();
     ctx.globalCompositeOperation = 'source-over';
+    ctx.globalAlpha  = opacity;
+    ctx.font         = `${fontSize}px Arial`;
+    ctx.fillStyle    = document.getElementById('fg-color').value;
+    ctx.textAlign    = 'left';
+    ctx.textBaseline = 'top';
     ctx.fillText(text, cx, cy);
-    ctx.globalAlpha = 1;
+    ctx.restore();
     pushUndo();
   };
 
-  input.addEventListener('keydown', e => { if (e.key === 'Enter') commit(); if (e.key === 'Escape') document.body.removeChild(input); });
+  const cancel = () => {
+    if (committed) return;
+    committed = true;
+    if (document.body.contains(input)) document.body.removeChild(input);
+  };
+
+  input.addEventListener('keydown', e => {
+    e.stopPropagation(); // prevent tool shortcuts (P, E, T…) while typing
+    if (e.key === 'Enter')  { e.preventDefault(); commit(); }
+    if (e.key === 'Escape') { e.preventDefault(); cancel(); }
+  });
+
+  // blur fires after Enter's keydown in all browsers,
+  // but the committed flag ensures we only draw once.
   input.addEventListener('blur', commit);
 }
+
+/* ═══════════════════════════════════════════
+   BUTTON TOOL
+═══════════════════════════════════════════ */
+let _btnX = 0, _btnY = 0;
+
+function openButtonModal(cx, cy) {
+  _btnX = cx; _btnY = cy;
+  document.getElementById('bm-coords').textContent = `Canvas: ${cx}, ${cy}`;
+  document.getElementById('btn-modal').style.display = 'flex';
+  updateButtonPreview();
+}
+
+function closeBtnModal() {
+  document.getElementById('btn-modal').style.display = 'none';
+}
+
+function getBtnOpts() {
+  return {
+    w:       Math.max(10, parseInt(document.getElementById('bm-w').value)      || 400),
+    h:       Math.max(10, parseInt(document.getElementById('bm-h').value)      || 120),
+    radius:  Math.max(0,  parseInt(document.getElementById('bm-radius').value) || 0),
+    fill:    document.getElementById('bm-fill').value,
+    shadow:  document.getElementById('bm-shadow').checked,
+    text:    document.getElementById('bm-text').value,
+    tcolor:  document.getElementById('bm-tcolor').value,
+    fsize:   Math.max(8,  parseInt(document.getElementById('bm-fsize').value)  || 52),
+    fweight: document.getElementById('bm-fweight').value,
+  };
+}
+
+function updateButtonPreview() {
+  const pc   = document.getElementById('bm-preview');
+  if (!pc) return;
+  const pctx = pc.getContext('2d');
+  const pw = pc.width, ph = pc.height;
+  const o  = getBtnOpts();
+
+  pctx.clearRect(0, 0, pw, ph);
+
+  // Checkerboard bg
+  for (let row = 0; row < ph; row += 12)
+    for (let col = 0; col < pw; col += 12) {
+      pctx.fillStyle = ((col / 12 + row / 12) % 2 === 0) ? '#1a2236' : '#111827';
+      pctx.fillRect(col, row, 12, 12);
+    }
+
+  const scale = Math.min((pw - 48) / o.w, (ph - 48) / o.h);
+  const bw = o.w * scale, bh = o.h * scale;
+  const bx = (pw - bw) / 2,  by = (ph - bh) / 2;
+
+  if (o.shadow) {
+    pctx.shadowColor   = 'rgba(0,0,0,.65)';
+    pctx.shadowBlur    = 14 * scale;
+    pctx.shadowOffsetY = 5  * scale;
+  }
+  pctx.fillStyle = o.fill;
+  pctx.beginPath();
+  pctx.roundRect(bx, by, bw, bh, o.radius * scale);
+  pctx.fill();
+
+  pctx.shadowColor = 'transparent';
+  pctx.shadowBlur  = 0;
+  pctx.shadowOffsetY = 0;
+
+  if (o.text) {
+    pctx.fillStyle    = o.tcolor;
+    pctx.font         = `${o.fweight} ${o.fsize * scale}px Arial`;
+    pctx.textAlign    = 'center';
+    pctx.textBaseline = 'middle';
+    pctx.fillText(o.text, pw / 2, ph / 2, bw - 16);
+  }
+}
+
+function placeButton() {
+  const o  = getBtnOpts();
+  const bx = _btnX - o.w / 2;
+  const by = _btnY - o.h / 2;
+
+  ctx.save();
+  ctx.globalAlpha = opacity;
+  ctx.globalCompositeOperation = 'source-over';
+
+  if (o.shadow) {
+    ctx.shadowColor   = 'rgba(0,0,0,.55)';
+    ctx.shadowBlur    = 36;
+    ctx.shadowOffsetY = 14;
+  }
+  ctx.fillStyle = o.fill;
+  ctx.beginPath();
+  ctx.roundRect(bx, by, o.w, o.h, o.radius);
+  ctx.fill();
+
+  ctx.shadowColor    = 'transparent';
+  ctx.shadowBlur     = 0;
+  ctx.shadowOffsetY  = 0;
+
+  if (o.text) {
+    ctx.fillStyle    = o.tcolor;
+    ctx.font         = `${o.fweight} ${o.fsize}px Arial`;
+    ctx.textAlign    = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(o.text, _btnX, _btnY, o.w - 30);
+  }
+  ctx.restore();
+
+  closeBtnModal();
+  pushUndo();
+}
+
+// Live preview: update on any input change
+['bm-w','bm-h','bm-fill','bm-radius','bm-shadow','bm-text','bm-tcolor','bm-fsize','bm-fweight'].forEach(id => {
+  document.getElementById(id)?.addEventListener('input', updateButtonPreview);
+});
 
 /* ═══════════════════════════════════════════
    FLOOD FILL (scanline)
@@ -795,7 +1063,7 @@ document.getElementById('filled-check').addEventListener('change', function() {
 // Keyboard shortcuts
 document.addEventListener('keydown', e => {
   if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
-  const map = { p:'pencil', e:'eraser', f:'fill', r:'rect', o:'ellipse', l:'line', t:'text' };
+  const map = { p:'pencil', e:'eraser', f:'fill', r:'rect', o:'ellipse', l:'line', t:'text', b:'button' };
   if (map[e.key.toLowerCase()]) {
     tool = map[e.key.toLowerCase()];
     document.querySelectorAll('.tool-btn').forEach(b => b.classList.remove('active'));
