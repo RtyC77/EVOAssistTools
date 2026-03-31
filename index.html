@@ -1,0 +1,1090 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kiosk UI Editor</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:        #0f172a;
+      --surface:   #1e293b;
+      --border:    #334155;
+      --muted:     #475569;
+      --subtle:    #64748b;
+      --text:      #e2e8f0;
+      --accent:    #3b82f6;
+      --accent-lt: #60a5fa;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      font-size: 13px;
+      background: var(--bg);
+      color: var(--text);
+      height: 100vh;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ── SCROLLBAR ── */
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+    /* ── HEADER ── */
+    #header {
+      height: 50px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      padding: 0 14px;
+      gap: 10px;
+      flex-shrink: 0;
+      z-index: 100;
+    }
+    #logo {
+      font-weight: 700;
+      font-size: 15px;
+      color: var(--accent-lt);
+      margin-right: 6px;
+      white-space: nowrap;
+    }
+    .upload-btn {
+      background: var(--border);
+      border: 1px solid var(--muted);
+      color: #94a3b8;
+      padding: 4px 11px;
+      border-radius: 5px;
+      cursor: pointer;
+      font-size: 12px;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: background .15s;
+    }
+    .upload-btn:hover { background: var(--muted); }
+    .badge {
+      background: var(--accent);
+      color: #fff;
+      border-radius: 10px;
+      padding: 1px 7px;
+      font-size: 10px;
+      font-weight: 600;
+    }
+    #header-right {
+      margin-left: auto;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    #zoom-label { color: #94a3b8; font-size: 12px; white-space: nowrap; }
+    #zoom-slider {
+      width: 90px;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+    #show-labels-wrap {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      color: #94a3b8;
+      font-size: 12px;
+      cursor: pointer;
+      user-select: none;
+    }
+    #export-btn {
+      background: var(--accent);
+      border: none;
+      color: #fff;
+      padding: 5px 14px;
+      border-radius: 5px;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 600;
+      opacity: 1;
+      transition: opacity .15s;
+    }
+    #export-btn:disabled { opacity: .4; cursor: default; }
+
+    /* ── BODY ── */
+    #body {
+      display: flex;
+      flex: 1;
+      overflow: hidden;
+    }
+
+    /* ── SIDEBAR ── */
+    #sidebar {
+      width: 195px;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      overflow-y: auto;
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+    }
+    .panel-title {
+      padding: 10px 12px 5px;
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .9px;
+      color: var(--subtle);
+    }
+    .screen-item {
+      padding: 7px 12px 7px 15px;
+      cursor: pointer;
+      font-size: 12px;
+      color: #94a3b8;
+      border-left: 3px solid transparent;
+      transition: background .1s, color .1s;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .screen-item:hover { background: rgba(255,255,255,.04); }
+    .screen-item.active { background: var(--bg); color: var(--accent-lt); border-left-color: var(--accent); }
+
+    #elem-list { flex: 1; overflow-y: auto; }
+    .elem-item {
+      padding: 5px 10px 5px 14px;
+      cursor: pointer;
+      font-size: 11px;
+      color: #94a3b8;
+      border-left: 3px solid transparent;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: background .1s;
+    }
+    .elem-item:hover { background: rgba(255,255,255,.04); }
+    .elem-item.active { color: #fff; }
+    .elem-dot {
+      width: 8px; height: 8px;
+      border-radius: 2px;
+      flex-shrink: 0;
+    }
+    .elem-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+    .elem-hidden { color: var(--muted); font-size: 10px; margin-left: auto; flex-shrink: 0; }
+
+    /* ── CANVAS AREA ── */
+    #canvas-area {
+      flex: 1;
+      overflow: auto;
+      background: #080f1a;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      padding: 20px;
+    }
+    #canvas-wrap {
+      position: relative;
+      flex-shrink: 0;
+      overflow: hidden;
+      box-shadow: 0 6px 40px rgba(0,0,0,.7);
+      user-select: none;
+    }
+    #canvas-bg {
+      display: block;
+      position: absolute;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      object-fit: fill;
+      pointer-events: none;
+    }
+    #canvas-no-bg {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: var(--border);
+      gap: 8px;
+      font-size: 13px;
+    }
+    #canvas-no-bg span:first-child { font-size: 48px; }
+    #canvas-no-bg .bg-filename { font-size: 11px; color: var(--muted); }
+    .elem-overlay {
+      position: absolute;
+      box-sizing: border-box;
+      cursor: move;
+      transition: box-shadow .1s;
+    }
+    .elem-overlay:hover { z-index: 5 !important; }
+    .elem-overlay.selected { z-index: 10 !important; }
+    .elem-label {
+      position: absolute;
+      top: 3px; left: 4px;
+      color: #fff;
+      text-shadow: 0 1px 3px rgba(0,0,0,.9);
+      pointer-events: none;
+      overflow: hidden;
+      white-space: nowrap;
+      max-width: 100%;
+      line-height: 1.2;
+    }
+    .resize-handle {
+      position: absolute;
+      width: 9px; height: 9px;
+      background: #fff;
+      border: 1.5px solid #1e293b;
+      border-radius: 2px;
+      z-index: 20;
+    }
+    #empty-state {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100%;
+      width: 100%;
+      gap: 12px;
+      color: var(--muted);
+    }
+    #empty-state span:first-child { font-size: 60px; }
+
+    /* ── PROPERTY PANEL ── */
+    #prop-panel {
+      width: 295px;
+      background: var(--surface);
+      border-left: 1px solid var(--border);
+      overflow-y: auto;
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+    }
+    #prop-content { padding: 14px; flex: 1; }
+    #prop-header {
+      display: flex;
+      align-items: center;
+      margin-bottom: 12px;
+      gap: 8px;
+    }
+    #prop-title {
+      flex: 1;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--accent-lt);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    #prop-close {
+      background: none;
+      border: none;
+      color: var(--subtle);
+      cursor: pointer;
+      font-size: 18px;
+      line-height: 1;
+      padding: 0 2px;
+    }
+    #prop-close:hover { color: var(--text); }
+    .prop-section {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .9px;
+      color: var(--subtle);
+      margin: 12px 0 7px;
+      padding-bottom: 4px;
+      border-bottom: 1px solid var(--border);
+    }
+    .prop-row {
+      display: flex;
+      align-items: center;
+      margin-bottom: 6px;
+      gap: 8px;
+    }
+    .prop-label {
+      width: 130px;
+      font-size: 11px;
+      color: #94a3b8;
+      flex-shrink: 0;
+    }
+    .prop-input {
+      flex: 1;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 4px 7px;
+      border-radius: 4px;
+      font-size: 11px;
+      outline: none;
+      min-width: 0;
+      transition: border-color .15s;
+    }
+    .prop-input:focus { border-color: var(--accent); }
+    .color-swatch {
+      width: 18px; height: 18px;
+      border-radius: 3px;
+      border: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    #prop-hint {
+      padding: 16px;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.6;
+    }
+
+    /* ── LEGEND ── */
+    #legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 8px 12px;
+      border-top: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 10px;
+      color: var(--subtle);
+    }
+    .legend-dot {
+      width: 8px; height: 8px;
+      border-radius: 2px;
+    }
+
+    /* ── COORDS TOOLTIP ── */
+    #coords-tip {
+      position: fixed;
+      background: rgba(0,0,0,.85);
+      color: #fff;
+      padding: 3px 8px;
+      border-radius: 4px;
+      font-size: 11px;
+      pointer-events: none;
+      z-index: 9999;
+      display: none;
+      white-space: nowrap;
+    }
+  </style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div id="header">
+  <a href="menu.html" style="display:inline-flex;align-items:center;gap:5px;color:var(--subtle);font-size:12px;text-decoration:none;padding:4px 10px;border-radius:5px;border:1px solid var(--border);transition:color .15s,border-color .15s;" onmouseover="this.style.color='var(--accent-lt)';this.style.borderColor='var(--accent)'" onmouseout="this.style.color='var(--subtle)';this.style.borderColor='var(--border)'">← Menu</a>
+  <span id="logo">🖥 Kiosk UI Editor</span>
+
+  <label class="upload-btn" id="ini-label">
+    📂 Load INI
+    <input type="file" id="ini-input" accept=".ini,.INI" style="display:none">
+  </label>
+  <span id="ini-name" style="color:var(--subtle);font-size:11px;max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"></span>
+
+  <label class="upload-btn" id="img-label" title="Selecionar pasta inteira de imagens">
+    📁 Pasta de Imagens
+    <input type="file" id="img-folder-input" webkitdirectory multiple style="display:none">
+  </label>
+  <label class="upload-btn" title="Selecionar arquivos de imagem individualmente">
+    🖼 Imagens (arquivos)
+    <input type="file" id="img-files-input" accept="image/*,.jpg,.jpeg,.png,.bmp,.gif" multiple style="display:none">
+  </label>
+  <span id="img-count" style="display:none"></span>
+
+  <div id="header-right">
+    <label id="show-labels-wrap">
+      <input type="checkbox" id="show-labels" checked> Labels
+    </label>
+    <span id="zoom-label">Zoom: 38%</span>
+    <input type="range" id="zoom-slider" min="15" max="90" value="38">
+    <button id="export-btn" disabled>⬇ Export INI</button>
+  </div>
+</div>
+
+<!-- BODY -->
+<div id="body">
+
+  <!-- SIDEBAR -->
+  <div id="sidebar">
+    <div class="panel-title">Screens</div>
+    <div id="screen-list">
+      <div style="padding:12px;color:var(--muted);font-size:12px;">Load an .ini file</div>
+    </div>
+    <div id="elem-section" style="display:none;">
+      <div class="panel-title">Elements</div>
+      <div id="elem-list"></div>
+    </div>
+    <div id="legend">
+      <div class="legend-item"><span class="legend-dot" style="background:rgba(59,130,246,.8)"></span>Nav</div>
+      <div class="legend-item"><span class="legend-dot" style="background:rgba(34,197,94,.8)"></span>Accessibility</div>
+      <div class="legend-item"><span class="legend-dot" style="background:rgba(251,191,36,.8)"></span>Card/Owner</div>
+      <div class="legend-item"><span class="legend-dot" style="background:rgba(168,85,247,.8)"></span>Grid</div>
+      <div class="legend-item"><span class="legend-dot" style="background:rgba(239,68,68,.8)"></span>Other</div>
+    </div>
+  </div>
+
+  <!-- CANVAS AREA -->
+  <div id="canvas-area">
+    <div id="empty-state">
+      <span>📋</span>
+      <span style="font-size:15px;color:var(--subtle);">Load an .ini file to begin</span>
+      <span style="font-size:12px;">Then load the images folder for backgrounds</span>
+    </div>
+    <div id="canvas-wrap" style="display:none;"></div>
+  </div>
+
+  <!-- PROPERTY PANEL -->
+  <div id="prop-panel">
+    <div id="prop-hint">Click an element on the canvas or in the list to edit its properties.</div>
+    <div id="prop-content" style="display:none;"></div>
+  </div>
+
+</div>
+
+<!-- COORDS TOOLTIP -->
+<div id="coords-tip"></div>
+
+<script>
+/* ═══════════════════════════════════════════════════════════════
+   INI PARSER
+═══════════════════════════════════════════════════════════════ */
+function parseINI(text) {
+  const sections = {};
+  const sectionOrder = [];
+  const rawLines = [];
+  let cur = null;
+
+  for (const line of text.split(/\r?\n/)) {
+    const t = line.trim();
+    const m = t.match(/^\[(.+)\]$/);
+    if (m) {
+      cur = m[1];
+      if (!sections[cur]) { sections[cur] = {}; sectionOrder.push(cur); }
+      rawLines.push({ type: 'section', section: cur, raw: line });
+      continue;
+    }
+    if (!t || t[0] === '#' || t[0] === ';') {
+      rawLines.push({ type: 'comment', raw: line });
+      continue;
+    }
+    const ei = line.indexOf('=');
+    if (ei > 0 && cur) {
+      const key = line.slice(0, ei).trim();
+      const val = line.slice(ei + 1).trim();
+      sections[cur][key] = val;
+      rawLines.push({ type: 'kv', section: cur, key, raw: line });
+    } else {
+      rawLines.push({ type: 'other', raw: line });
+    }
+  }
+  return { sections, sectionOrder, rawLines };
+}
+
+function buildINI(data) {
+  return data.rawLines.map(line => {
+    if (line.type === 'kv') {
+      const v = data.sections[line.section]?.[line.key];
+      if (v !== undefined) {
+        const ei = line.raw.indexOf('=');
+        return line.raw.slice(0, ei + 1) + v;
+      }
+    }
+    return line.raw;
+  }).join('\n');
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   ELEMENT EXTRACTOR
+═══════════════════════════════════════════════════════════════ */
+const ALL_PROPS = [
+  'LocationX','LocationY','Width','Height',
+  'Font','Font Size','Font Bold','Font Italic',
+  'Font Underline','Font Strikethrough',
+  'Alignment','Back Color','Text Color','Clickable'
+];
+const NUM_PROPS = new Set(['LocationX','LocationY','Width','Height']);
+
+function extractElements(sd) {
+  if (!sd) return {};
+  const elems = {};
+  for (const key of Object.keys(sd)) {
+    if (key.endsWith(' LocationX')) {
+      elems[key.slice(0, -' LocationX'.length)] = {};
+    }
+  }
+  for (const name of Object.keys(elems)) {
+    elems[name]._name = name;
+    for (const prop of ALL_PROPS) {
+      const v = sd[`${name} ${prop}`];
+      if (v !== undefined) {
+        elems[name][prop] = NUM_PROPS.has(prop) ? (parseInt(v, 10) || 0) : v;
+      }
+    }
+  }
+  return elems;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   COLOR UTILS
+═══════════════════════════════════════════════════════════════ */
+function vbColorToCss(c) {
+  if (!c) return 'transparent';
+  const s = c.trim();
+  if (s.toLowerCase() === 'transparent') return 'transparent';
+  if (s.toLowerCase().startsWith('&h')) {
+    const h = s.slice(2);
+    if (h.length === 8) {
+      const a = parseInt(h.slice(0,2),16);
+      const r = parseInt(h.slice(2,4),16);
+      const g = parseInt(h.slice(4,6),16);
+      const b = parseInt(h.slice(6,8),16);
+      return `rgba(${r},${g},${b},${(a/255).toFixed(2)})`;
+    }
+    if (h.length === 6) {
+      const r = parseInt(h.slice(0,2),16);
+      const g = parseInt(h.slice(2,4),16);
+      const b = parseInt(h.slice(4,6),16);
+      return `rgb(${r},${g},${b})`;
+    }
+  }
+  return s;
+}
+
+function elemRgb(name) {
+  const n = name.toLowerCase();
+  if (n.startsWith('nav'))                          return '59,130,246';
+  if (n.includes('accessibility'))                  return '34,197,94';
+  if (n.includes('card') || n.includes('owner') || n.includes('play')) return '251,191,36';
+  if (n.includes('grid') || n.includes('history') || n.includes('hyper')) return '168,85,247';
+  return '239,68,68';
+}
+function elemBg(name, selected)  { return `rgba(${elemRgb(name)},${selected ? .55 : .22})`; }
+function elemBorder(name, selected) { return `rgba(${elemRgb(name)},${selected ? 1 : .7})`; }
+
+/* ═══════════════════════════════════════════════════════════════
+   APP STATE
+═══════════════════════════════════════════════════════════════ */
+let iniData   = null;
+let iniName   = '';
+let images    = {};        // filename.toLowerCase() → objectURL
+let curScreen = null;
+let selElem   = null;
+let scale     = 0.38;
+let showLabels = true;
+let SW = 1080, SH = 1920; // screen dimensions from [General]
+
+/* ═══════════════════════════════════════════════════════════════
+   DOM REFS
+═══════════════════════════════════════════════════════════════ */
+const $screenList  = document.getElementById('screen-list');
+const $elemSection = document.getElementById('elem-section');
+const $elemList    = document.getElementById('elem-list');
+const $canvasArea  = document.getElementById('canvas-area');
+const $canvasWrap  = document.getElementById('canvas-wrap');
+const $emptyState  = document.getElementById('empty-state');
+const $propHint    = document.getElementById('prop-hint');
+const $propContent = document.getElementById('prop-content');
+const $iniName     = document.getElementById('ini-name');
+const $imgCount    = document.getElementById('img-count');
+const $zoomLabel   = document.getElementById('zoom-label');
+const $exportBtn   = document.getElementById('export-btn');
+const $coordsTip   = document.getElementById('coords-tip');
+
+/* ═══════════════════════════════════════════════════════════════
+   FILE UPLOADS
+═══════════════════════════════════════════════════════════════ */
+document.getElementById('ini-input').addEventListener('change', function(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  iniName = file.name;
+  $iniName.textContent = file.name;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    iniData = parseINI(ev.target.result);
+    const gen = iniData.sections['General'] || {};
+    SW = parseInt(gen['Screen Width']  || '1080', 10);
+    SH = parseInt(gen['Screen Height'] || '1920', 10);
+    $exportBtn.disabled = false;
+    buildScreenList();
+    const first = getScreenSections()[0];
+    if (first) selectScreen(first);
+  };
+  reader.readAsText(file);
+});
+
+// Allow selecting multiple image files (no folder API needed)
+function handleImageFiles(files) {
+  Object.values(images).forEach(u => URL.revokeObjectURL(u));
+  images = {};
+  Array.from(files).forEach(f => {
+    // webkitdirectory devolve o path relativo em webkitRelativePath,
+    // mas f.name é só o nome do arquivo — exatamente o que precisamos
+    images[f.name.toLowerCase()] = URL.createObjectURL(f);
+  });
+  const count = Object.keys(images).length;
+  $imgCount.textContent = `${count} imagem${count !== 1 ? 's' : ''} carregada${count !== 1 ? 's' : ''}`;
+  $imgCount.style.display = 'inline';
+  if (curScreen) renderCanvas();
+}
+
+document.getElementById('img-folder-input').addEventListener('change', function(e) {
+  handleImageFiles(e.target.files);
+});
+document.getElementById('img-files-input').addEventListener('change', function(e) {
+  handleImageFiles(e.target.files);
+});
+
+/* ═══════════════════════════════════════════════════════════════
+   ZOOM & LABELS
+═══════════════════════════════════════════════════════════════ */
+document.getElementById('zoom-slider').addEventListener('input', function() {
+  scale = parseInt(this.value, 10) / 100;
+  $zoomLabel.textContent = `Zoom: ${this.value}%`;
+  if (curScreen) renderCanvas();
+});
+
+document.getElementById('show-labels').addEventListener('change', function() {
+  showLabels = this.checked;
+  if (curScreen) renderCanvas();
+});
+
+/* ═══════════════════════════════════════════════════════════════
+   EXPORT
+═══════════════════════════════════════════════════════════════ */
+$exportBtn.addEventListener('click', () => {
+  if (!iniData) return;
+  const txt = buildINI(iniData);
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([txt], { type: 'text/plain' }));
+  a.download = iniName.replace(/(\.\w+)?$/, '_edited.ini');
+  a.click();
+});
+
+/* ═══════════════════════════════════════════════════════════════
+   SCREEN LIST
+═══════════════════════════════════════════════════════════════ */
+function getScreenSections() {
+  if (!iniData) return [];
+  return iniData.sectionOrder.filter(s => {
+    const d = iniData.sections[s];
+    return d['Background'] !== undefined || d['Background '] !== undefined;
+  });
+}
+
+function buildScreenList() {
+  const screens = getScreenSections();
+  $screenList.innerHTML = '';
+  screens.forEach(name => {
+    const div = document.createElement('div');
+    div.className = 'screen-item';
+    div.textContent = name;
+    div.dataset.screen = name;
+    div.addEventListener('click', () => selectScreen(name));
+    $screenList.appendChild(div);
+  });
+}
+
+function selectScreen(name) {
+  curScreen = name;
+  selElem = null;
+  // update sidebar highlight
+  document.querySelectorAll('.screen-item').forEach(el => {
+    el.classList.toggle('active', el.dataset.screen === name);
+  });
+  buildElemList();
+  renderCanvas();
+  renderPropPanel();
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   ELEMENT LIST
+═══════════════════════════════════════════════════════════════ */
+function buildElemList() {
+  if (!curScreen) { $elemSection.style.display = 'none'; return; }
+  const sd = iniData.sections[curScreen] || {};
+  const elems = extractElements(sd);
+  $elemList.innerHTML = '';
+  const names = Object.keys(elems);
+  if (!names.length) { $elemSection.style.display = 'none'; return; }
+  $elemSection.style.display = 'block';
+  names.forEach(name => {
+    const el = elems[name];
+    const hidden = el.LocationX < 0 || el.LocationY < 0 || el.Width <= 0 || el.Height <= 0;
+    const item = document.createElement('div');
+    item.className = 'elem-item' + (selElem === name ? ' active' : '');
+    item.dataset.elem = name;
+    item.style.borderLeftColor = selElem === name ? `rgba(${elemRgb(name)},1)` : 'transparent';
+    item.innerHTML = `
+      <span class="elem-dot" style="background:rgba(${elemRgb(name)},.85)"></span>
+      <span class="elem-name">${name}</span>
+      ${hidden ? '<span class="elem-hidden">hidden</span>' : ''}
+    `;
+    item.addEventListener('click', () => selectElement(name));
+    $elemList.appendChild(item);
+  });
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   CANVAS RENDER
+═══════════════════════════════════════════════════════════════ */
+function renderCanvas() {
+  if (!curScreen || !iniData) {
+    $canvasWrap.style.display = 'none';
+    $emptyState.style.display = 'flex';
+    return;
+  }
+
+  $emptyState.style.display = 'none';
+  $canvasWrap.style.display = 'block';
+
+  const cW = Math.round(SW * scale);
+  const cH = Math.round(SH * scale);
+  $canvasWrap.style.width  = cW + 'px';
+  $canvasWrap.style.height = cH + 'px';
+
+  // Clear previous overlays (keep bg structure)
+  $canvasWrap.innerHTML = '';
+
+  // Background
+  const sd = iniData.sections[curScreen] || {};
+  const bgFile = (sd['Background'] || sd['Background '] || '').trim();
+  const bgUrl  = bgFile ? images[bgFile.toLowerCase()] : null;
+
+  if (bgUrl) {
+    const img = document.createElement('img');
+    img.id = 'canvas-bg';
+    img.src = bgUrl;
+    img.alt = 'background';
+    $canvasWrap.appendChild(img);
+  } else {
+    const noBg = document.createElement('div');
+    noBg.id = 'canvas-no-bg';
+    noBg.innerHTML = `<span>🖼</span><span>No background image loaded</span>${bgFile ? `<span class="bg-filename">${bgFile}</span>` : ''}`;
+    $canvasWrap.appendChild(noBg);
+  }
+
+  // Elements
+  const elems = extractElements(sd);
+  for (const name of Object.keys(elems)) {
+    const el = elems[name];
+    if (el.LocationX === undefined) continue;
+    if (el.LocationX < 0 || el.LocationY < 0) continue;
+    if (el.Width <= 0 || el.Height <= 0) continue;
+
+    const div = createElemOverlay(name, el);
+    $canvasWrap.appendChild(div);
+  }
+
+  // Deselect on canvas background click
+  $canvasWrap.addEventListener('click', e => {
+    if (e.target === $canvasWrap || e.target.id === 'canvas-bg' || e.target.id === 'canvas-no-bg') {
+      selectElement(null);
+    }
+  });
+}
+
+function createElemOverlay(name, el) {
+  const isSel = selElem === name;
+  const x = el.LocationX * scale;
+  const y = el.LocationY * scale;
+  const w = (el.Width  || 10) * scale;
+  const h = (el.Height || 10) * scale;
+
+  const div = document.createElement('div');
+  div.className = 'elem-overlay' + (isSel ? ' selected' : '');
+  div.dataset.elem = name;
+  div.style.cssText = `
+    left:${x}px; top:${y}px; width:${w}px; height:${h}px;
+    background:${elemBg(name, isSel)};
+    border:${isSel ? 2 : 1.5}px solid ${elemBorder(name, isSel)};
+    z-index:${isSel ? 10 : 1};
+  `;
+
+  // Label
+  if (showLabels) {
+    const lbl = document.createElement('div');
+    lbl.className = 'elem-label';
+    lbl.style.fontSize = Math.max(7, Math.round(10 * scale)) + 'px';
+    lbl.textContent = name;
+    div.appendChild(lbl);
+  }
+
+  // Resize handles
+  if (isSel) {
+    const handles = [
+      {id:'nw', style:'top:-5px;left:-5px;cursor:nw-resize'},
+      {id:'n',  style:'top:-5px;left:50%;transform:translateX(-50%);cursor:n-resize'},
+      {id:'ne', style:'top:-5px;right:-5px;cursor:ne-resize'},
+      {id:'e',  style:'top:50%;right:-5px;transform:translateY(-50%);cursor:e-resize'},
+      {id:'se', style:'bottom:-5px;right:-5px;cursor:se-resize'},
+      {id:'s',  style:'bottom:-5px;left:50%;transform:translateX(-50%);cursor:s-resize'},
+      {id:'sw', style:'bottom:-5px;left:-5px;cursor:sw-resize'},
+      {id:'w',  style:'top:50%;left:-5px;transform:translateY(-50%);cursor:w-resize'},
+    ];
+    handles.forEach(({id, style}) => {
+      const h = document.createElement('div');
+      h.className = 'resize-handle';
+      h.dataset.handle = id;
+      h.dataset.elem = name;
+      h.style.cssText = style;
+      h.addEventListener('mousedown', e => startResize(e, name, id));
+      div.appendChild(h);
+    });
+  }
+
+  // Click to select
+  div.addEventListener('click', e => { e.stopPropagation(); selectElement(name); });
+  // Drag to move
+  div.addEventListener('mousedown', e => {
+    if (e.target.dataset.handle) return; // handled by resize
+    startMove(e, name);
+  });
+
+  return div;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   DRAG / RESIZE
+═══════════════════════════════════════════════════════════════ */
+let dragState = null;
+
+function startMove(e, name) {
+  if (e.button !== 0) return;
+  e.preventDefault();
+  e.stopPropagation();
+  selectElement(name);
+  const sd = iniData.sections[curScreen];
+  const el = extractElements(sd)[name];
+  dragState = {
+    type: 'move', name,
+    mx: e.clientX, my: e.clientY,
+    ox: el.LocationX || 0,
+    oy: el.LocationY || 0,
+  };
+}
+
+function startResize(e, name, handle) {
+  if (e.button !== 0) return;
+  e.preventDefault();
+  e.stopPropagation();
+  const sd = iniData.sections[curScreen];
+  const el = extractElements(sd)[name];
+  dragState = {
+    type: 'resize', name, handle,
+    mx: e.clientX, my: e.clientY,
+    ox: el.LocationX || 0,
+    oy: el.LocationY || 0,
+    ow: el.Width  || 10,
+    oh: el.Height || 10,
+  };
+}
+
+document.addEventListener('mousemove', e => {
+  if (!dragState) return;
+  const dx = (e.clientX - dragState.mx) / scale;
+  const dy = (e.clientY - dragState.my) / scale;
+  const d = dragState;
+
+  if (d.type === 'move') {
+    const nx = Math.round(d.ox + dx);
+    const ny = Math.round(d.oy + dy);
+    setProp(d.name, 'LocationX', nx);
+    setProp(d.name, 'LocationY', ny);
+    // Show tooltip
+    showTip(e.clientX, e.clientY, `${nx}, ${ny}`);
+  } else {
+    let nx = d.ox, ny = d.oy, nw = d.ow, nh = d.oh;
+    const h = d.handle;
+    if (h.includes('e')) nw = Math.max(5, d.ow + dx);
+    if (h.includes('s')) nh = Math.max(5, d.oh + dy);
+    if (h.includes('w')) { nx = d.ox + dx; nw = Math.max(5, d.ow - dx); }
+    if (h.includes('n')) { ny = d.oy + dy; nh = Math.max(5, d.oh - dy); }
+    nx = Math.round(nx); ny = Math.round(ny);
+    nw = Math.round(nw); nh = Math.round(nh);
+    setProp(d.name, 'LocationX', nx);
+    setProp(d.name, 'LocationY', ny);
+    setProp(d.name, 'Width',     nw);
+    setProp(d.name, 'Height',    nh);
+    showTip(e.clientX, e.clientY, `${nw} × ${nh}`);
+  }
+});
+
+document.addEventListener('mouseup', () => {
+  if (dragState) {
+    dragState = null;
+    hideTip();
+  }
+});
+
+function showTip(x, y, text) {
+  $coordsTip.style.display = 'block';
+  $coordsTip.style.left = (x + 14) + 'px';
+  $coordsTip.style.top  = (y - 8)  + 'px';
+  $coordsTip.textContent = text;
+}
+function hideTip() { $coordsTip.style.display = 'none'; }
+
+/* ═══════════════════════════════════════════════════════════════
+   SET PROP & RE-RENDER
+═══════════════════════════════════════════════════════════════ */
+function setProp(elemName, prop, value) {
+  if (!curScreen || !iniData) return;
+  const key = `${elemName} ${prop}`;
+  iniData.sections[curScreen][key] = String(value);
+  // Fast-update the overlay position/size without full re-render
+  fastUpdateOverlay(elemName);
+  // Update property inputs if this element is selected
+  if (selElem === elemName) syncPropInputs(elemName);
+}
+
+function fastUpdateOverlay(name) {
+  const sd = iniData.sections[curScreen] || {};
+  const el = extractElements(sd)[name];
+  if (!el) return;
+  const div = $canvasWrap.querySelector(`.elem-overlay[data-elem="${CSS.escape(name)}"]`);
+  if (!div) return;
+  div.style.left   = (el.LocationX * scale) + 'px';
+  div.style.top    = (el.LocationY * scale) + 'px';
+  div.style.width  = ((el.Width  || 10) * scale) + 'px';
+  div.style.height = ((el.Height || 10) * scale) + 'px';
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   SELECT ELEMENT
+═══════════════════════════════════════════════════════════════ */
+function selectElement(name) {
+  selElem = name;
+  // Re-render canvas (needed to add/remove resize handles + style)
+  renderCanvas();
+  buildElemList();
+  renderPropPanel();
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   PROPERTY PANEL
+═══════════════════════════════════════════════════════════════ */
+function renderPropPanel() {
+  if (!selElem || !curScreen) {
+    $propHint.style.display = 'block';
+    $propContent.style.display = 'none';
+    return;
+  }
+  const sd = iniData.sections[curScreen] || {};
+  const elems = extractElements(sd);
+  const el = elems[selElem];
+  if (!el) {
+    $propHint.style.display = 'block';
+    $propContent.style.display = 'none';
+    return;
+  }
+  $propHint.style.display = 'none';
+  $propContent.style.display = 'block';
+  $propContent.innerHTML = buildPropHTML(selElem, el);
+
+  // Wire up all inputs
+  $propContent.querySelectorAll('.prop-input').forEach(input => {
+    input.addEventListener('change', () => {
+      const prop = input.dataset.prop;
+      const val  = input.value;
+      setProp(selElem, prop, val);
+      // Update color swatch if needed
+      if (prop === 'Text Color' || prop === 'Back Color') {
+        const swatch = $propContent.querySelector(`.color-swatch[data-prop="${prop}"]`);
+        if (swatch) swatch.style.background = vbColorToCss(val);
+      }
+    });
+  });
+
+  // Close button
+  $propContent.querySelector('#prop-close').addEventListener('click', () => selectElement(null));
+}
+
+function buildPropHTML(name, el) {
+  const row = (label, prop, type = 'text') => {
+    const val  = el[prop] !== undefined ? el[prop] : '';
+    const isColor = prop === 'Text Color' || prop === 'Back Color';
+    const swatchHTML = isColor
+      ? `<span class="color-swatch" data-prop="${prop}" style="background:${vbColorToCss(String(val))}"></span>`
+      : '';
+    return `
+      <div class="prop-row">
+        <span class="prop-label">${label}</span>
+        <input class="prop-input" type="${type}" value="${escHtml(String(val))}" data-prop="${prop}">
+        ${swatchHTML}
+      </div>`;
+  };
+
+  return `
+    <div id="prop-header">
+      <div id="prop-title">${escHtml(name)}</div>
+      <button id="prop-close">×</button>
+    </div>
+
+    <div class="prop-section">Position &amp; Size</div>
+    ${row('X (LocationX)', 'LocationX', 'number')}
+    ${row('Y (LocationY)', 'LocationY', 'number')}
+    ${row('Width',  'Width',  'number')}
+    ${row('Height', 'Height', 'number')}
+
+    <div class="prop-section">Font</div>
+    ${row('Font Family',          'Font')}
+    ${row('Font Size',            'Font Size', 'number')}
+    ${row('Bold (Yes/No)',        'Font Bold')}
+    ${row('Italic (Yes/No)',      'Font Italic')}
+    ${row('Underline (Yes/No)',   'Font Underline')}
+    ${row('Strikethrough (Yes/No)', 'Font Strikethrough')}
+
+    <div class="prop-section">Appearance</div>
+    ${row('Alignment',            'Alignment')}
+    ${row('Back Color',           'Back Color')}
+    ${row('Text Color',           'Text Color')}
+    ${row('Clickable (Yes/No)',   'Clickable')}
+  `;
+}
+
+function syncPropInputs(name) {
+  if (selElem !== name) return;
+  const sd = iniData.sections[curScreen] || {};
+  const el = extractElements(sd)[name];
+  if (!el) return;
+  $propContent.querySelectorAll('.prop-input').forEach(input => {
+    const prop = input.dataset.prop;
+    const val  = el[prop] !== undefined ? String(el[prop]) : '';
+    if (document.activeElement !== input) input.value = val;
+  });
+}
+
+function escHtml(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   KEYBOARD SHORTCUTS
+═══════════════════════════════════════════════════════════════ */
+document.addEventListener('keydown', e => {
+  if (!selElem || !curScreen) return;
+  // Ignore if typing in an input
+  if (e.target.tagName === 'INPUT') return;
+
+  const step = e.shiftKey ? 10 : 1;
+  const sd = iniData.sections[curScreen] || {};
+  const el = extractElements(sd)[selElem];
+  if (!el) return;
+
+  let moved = true;
+  if (e.key === 'ArrowLeft')  setProp(selElem, 'LocationX', (el.LocationX || 0) - step);
+  else if (e.key === 'ArrowRight') setProp(selElem, 'LocationX', (el.LocationX || 0) + step);
+  else if (e.key === 'ArrowUp')    setProp(selElem, 'LocationY', (el.LocationY || 0) - step);
+  else if (e.key === 'ArrowDown')  setProp(selElem, 'LocationY', (el.LocationY || 0) + step);
+  else if (e.key === 'Escape') { selectElement(null); moved = false; }
+  else moved = false;
+
+  if (moved) {
+    e.preventDefault();
+    syncPropInputs(selElem);
+  }
+});
+</script>
+</body>
+</html>
