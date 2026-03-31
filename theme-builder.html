@@ -1,0 +1,914 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Theme Builder — Sacoa</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg:        #0a0f1e;
+      --surface:   #111827;
+      --surface2:  #1a2236;
+      --border:    #1e2d45;
+      --border-h:  #2e4268;
+      --text:      #e8edf5;
+      --muted:     #8899b4;
+      --subtle:    #4a6080;
+      --red:       #c0312b;
+      --accent:    #3b82f6;
+      --accent-lt: #60a5fa;
+      --green:     #22c55e;
+      --orange:    #fb923c;
+    }
+    html, body { height: 100%; overflow: hidden; font-family: system-ui,-apple-system,sans-serif; font-size: 13px; background: var(--bg); color: var(--text); }
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+    /* ── HEADER ── */
+    #header {
+      height: 50px; background: var(--surface); border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; padding: 0 14px; gap: 10px; flex-shrink: 0; z-index: 50;
+    }
+    .back-btn {
+      display: inline-flex; align-items: center; gap: 5px; color: var(--subtle); font-size: 12px;
+      text-decoration: none; padding: 4px 10px; border-radius: 5px; border: 1px solid var(--border);
+      transition: color .15s, border-color .15s;
+    }
+    .back-btn:hover { color: var(--accent-lt); border-color: var(--accent); }
+    #logo { font-weight: 700; font-size: 15px; color: var(--accent-lt); }
+    .wip-badge {
+      font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 20px;
+      background: rgba(251,146,60,.18); color: var(--orange); text-transform: uppercase; letter-spacing: .5px;
+    }
+    .hdr-right { margin-left: auto; display: flex; gap: 8px; }
+    .hdr-btn {
+      display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 600;
+      padding: 5px 13px; border-radius: 5px; cursor: pointer; border: none; transition: opacity .15s;
+    }
+    .hdr-btn:disabled { opacity: .4; cursor: default; }
+    .hdr-btn-ghost { background: var(--border); color: var(--text); }
+    .hdr-btn-ghost:hover:not(:disabled) { background: var(--border-h); }
+    .hdr-btn-primary { background: var(--accent); color: #fff; }
+    .hdr-btn-primary:hover:not(:disabled) { background: #2563eb; }
+    .hdr-btn-green { background: #16a34a; color: #fff; }
+    .hdr-btn-green:hover:not(:disabled) { background: #15803d; }
+
+    /* ── STEPS NAV ── */
+    #steps-wrap {
+      height: 76px; background: var(--surface); border-bottom: 1px solid var(--border);
+      overflow-x: auto; overflow-y: hidden; flex-shrink: 0;
+      display: flex; align-items: center;
+      scrollbar-width: thin;
+    }
+    #steps-nav {
+      display: flex; align-items: center; padding: 0 14px; gap: 0; min-width: max-content;
+    }
+    .step-btn {
+      display: flex; flex-direction: column; align-items: center; gap: 4px;
+      padding: 8px 10px; cursor: pointer; border: none; background: none;
+      color: var(--muted); font-size: 11px; white-space: nowrap; position: relative;
+      transition: color .15s; min-width: 80px;
+    }
+    .step-btn:hover { color: var(--text); }
+    .step-btn.active { color: var(--accent-lt); }
+    .step-btn.done .step-num::after { content: '✓'; position: absolute; top: -3px; right: -3px; font-size: 8px; background: var(--green); color: #fff; border-radius: 50%; width: 11px; height: 11px; display: flex; align-items: center; justify-content: center; }
+    .step-num {
+      width: 26px; height: 26px; border-radius: 50%;
+      border: 2px solid var(--border); display: flex; align-items: center; justify-content: center;
+      font-weight: 700; font-size: 11px; position: relative; transition: border-color .15s, background .15s;
+    }
+    .step-btn.active .step-num { border-color: var(--accent); background: rgba(59,130,246,.15); color: var(--accent-lt); }
+    .step-btn.done .step-num { border-color: var(--green); background: rgba(34,197,94,.1); color: var(--green); }
+    .step-arrow {
+      width: 18px; height: 1px; background: var(--border); flex-shrink: 0;
+    }
+
+    /* ── MAIN ── */
+    #main {
+      display: flex; flex: 1; overflow: hidden;
+    }
+
+    /* ── TOOLBAR ── */
+    #toolbar {
+      width: 52px; background: var(--surface); border-right: 1px solid var(--border);
+      display: flex; flex-direction: column; align-items: center; padding: 8px 0; gap: 2px; flex-shrink: 0;
+      overflow-y: auto;
+    }
+    .tool-btn {
+      width: 38px; height: 38px; border-radius: 6px; border: 1.5px solid transparent;
+      background: none; color: var(--muted); cursor: pointer; font-size: 16px;
+      display: flex; align-items: center; justify-content: center;
+      transition: background .12s, color .12s, border-color .12s;
+      position: relative;
+    }
+    .tool-btn:hover { background: var(--border); color: var(--text); }
+    .tool-btn.active { background: rgba(59,130,246,.15); color: var(--accent-lt); border-color: var(--accent); }
+    .tool-sep { width: 28px; height: 1px; background: var(--border); margin: 4px 0; flex-shrink: 0; }
+
+    /* ── CANVAS AREA ── */
+    #canvas-wrapper {
+      flex: 1; overflow: auto; background: #080f1a;
+      display: flex; align-items: flex-start; justify-content: center; padding: 16px;
+    }
+    #display-canvas {
+      cursor: crosshair; display: block;
+      box-shadow: 0 4px 32px rgba(0,0,0,.7);
+      image-rendering: pixelated;
+    }
+
+    /* ── RIGHT PANEL ── */
+    #right-panel {
+      width: 220px; background: var(--surface); border-left: 1px solid var(--border);
+      overflow-y: auto; flex-shrink: 0; display: flex; flex-direction: column;
+    }
+    .rp-section {
+      padding: 12px; border-bottom: 1px solid var(--border);
+    }
+    .rp-title {
+      font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .9px;
+      color: var(--subtle); margin-bottom: 9px;
+    }
+    .rp-row { display: flex; align-items: center; gap: 8px; margin-bottom: 7px; }
+    .rp-label { font-size: 11px; color: var(--muted); flex: 1; }
+    .rp-val { font-size: 11px; color: var(--text); min-width: 30px; text-align: right; }
+    input[type=color] {
+      width: 36px; height: 26px; padding: 0; border: 1px solid var(--border);
+      border-radius: 4px; cursor: pointer; background: none;
+    }
+    input[type=range] {
+      width: 100%; accent-color: var(--accent); cursor: pointer; margin-bottom: 4px;
+    }
+    input[type=checkbox] { accent-color: var(--accent); cursor: pointer; width: 14px; height: 14px; }
+    select {
+      width: 100%; background: var(--bg); border: 1px solid var(--border); color: var(--text);
+      padding: 4px 6px; border-radius: 4px; font-size: 11px; cursor: pointer; margin-bottom: 7px;
+    }
+    .rp-btn {
+      width: 100%; padding: 6px; border-radius: 5px; border: 1px solid var(--border);
+      background: var(--bg); color: var(--text); font-size: 11px; cursor: pointer;
+      display: flex; align-items: center; justify-content: center; gap: 5px;
+      transition: background .12s; margin-bottom: 5px;
+    }
+    .rp-btn:hover { background: var(--border); }
+    .rp-btn.danger { color: #ef4444; }
+    .rp-btn.danger:hover { background: rgba(239,68,68,.1); }
+    .rp-btn-group { display: flex; gap: 5px; }
+    .rp-btn-group .rp-btn { margin-bottom: 0; }
+
+    /* ── BOTTOM BAR ── */
+    #bottom-bar {
+      height: 50px; background: var(--surface); border-top: 1px solid var(--border);
+      display: flex; align-items: center; padding: 0 16px; gap: 12px; flex-shrink: 0;
+    }
+    #step-info { flex: 1; text-align: center; font-size: 12px; color: var(--muted); }
+    .nav-btn {
+      padding: 6px 18px; border-radius: 5px; border: 1px solid var(--border);
+      background: var(--surface2); color: var(--text); font-size: 12px; font-weight: 600;
+      cursor: pointer; transition: background .12s, border-color .12s;
+    }
+    .nav-btn:hover:not(:disabled) { background: var(--border); border-color: var(--border-h); }
+    .nav-btn:disabled { opacity: .35; cursor: default; }
+    .nav-btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .nav-btn.primary:hover:not(:disabled) { background: #2563eb; }
+
+    /* ── PREVIEW OVERLAY ── */
+    #preview-overlay {
+      position: fixed; inset: 0; background: rgba(0,0,0,.85);
+      z-index: 200; display: none; align-items: center; justify-content: center;
+    }
+    #preview-panel {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+      width: 92vw; height: 90vh; display: flex; flex-direction: column; overflow: hidden;
+    }
+    #preview-header {
+      display: flex; align-items: center; padding: 14px 18px;
+      border-bottom: 1px solid var(--border); flex-shrink: 0; gap: 10px;
+    }
+    #preview-header h2 { font-size: 15px; font-weight: 700; color: var(--accent-lt); flex: 1; }
+    #preview-grid {
+      display: flex; flex-wrap: wrap; gap: 16px; padding: 18px; overflow-y: auto; flex: 1;
+      align-content: flex-start;
+    }
+    .preview-item {
+      display: flex; flex-direction: column; align-items: center; gap: 6px; cursor: pointer;
+    }
+    .preview-item canvas {
+      border-radius: 5px; box-shadow: 0 2px 12px rgba(0,0,0,.5);
+      border: 2px solid var(--border); transition: border-color .15s;
+    }
+    .preview-item:hover canvas { border-color: var(--accent); }
+    .preview-label { font-size: 10px; color: var(--muted); text-align: center; max-width: 90px; line-height: 1.4; }
+    #preview-footer {
+      display: flex; align-items: center; justify-content: flex-end; gap: 10px;
+      padding: 12px 18px; border-top: 1px solid var(--border); flex-shrink: 0;
+    }
+  </style>
+</head>
+<body style="display:flex;flex-direction:column;height:100vh;">
+
+<!-- HEADER -->
+<div id="header">
+  <a class="back-btn" href="index.html">← Menu</a>
+  <span id="logo">🎨 Theme Builder</span>
+  <span class="wip-badge">Em Construção</span>
+  <div class="hdr-right">
+    <button class="hdr-btn hdr-btn-ghost" onclick="showPreview()">👁 Preview</button>
+    <button class="hdr-btn hdr-btn-green" onclick="exportZip()">⬇ Download ZIP</button>
+  </div>
+</div>
+
+<!-- STEPS NAV -->
+<div id="steps-wrap">
+  <div id="steps-nav"></div>
+</div>
+
+<!-- MAIN -->
+<div id="main">
+
+  <!-- TOOLBAR -->
+  <div id="toolbar">
+    <button class="tool-btn active" data-tool="pencil" title="Pencil (P)">✏️</button>
+    <button class="tool-btn" data-tool="eraser"  title="Eraser (E)">◻</button>
+    <div class="tool-sep"></div>
+    <button class="tool-btn" data-tool="fill"    title="Fill (F)">🪣</button>
+    <button class="tool-btn" data-tool="rect"    title="Rectangle (R)">▭</button>
+    <button class="tool-btn" data-tool="ellipse" title="Ellipse (O)">⬭</button>
+    <button class="tool-btn" data-tool="line"    title="Line (L)">╱</button>
+    <div class="tool-sep"></div>
+    <button class="tool-btn" data-tool="text"    title="Text (T)" style="font-weight:700;font-size:14px;">T</button>
+  </div>
+
+  <!-- CANVAS AREA -->
+  <div id="canvas-wrapper">
+    <canvas id="display-canvas"></canvas>
+  </div>
+
+  <!-- RIGHT PANEL -->
+  <div id="right-panel">
+
+    <div class="rp-section">
+      <div class="rp-title">Brush</div>
+      <div class="rp-row">
+        <span class="rp-label">Color</span>
+        <input type="color" id="fg-color" value="#3b82f6">
+      </div>
+      <div class="rp-row">
+        <span class="rp-label">Size</span>
+        <span class="rp-val" id="size-val">8</span>
+      </div>
+      <input type="range" id="brush-size" min="1" max="120" value="8">
+      <div class="rp-row">
+        <span class="rp-label">Opacity</span>
+        <span class="rp-val" id="opacity-val">100%</span>
+      </div>
+      <input type="range" id="opacity-slider" min="1" max="100" value="100">
+      <div class="rp-row" style="margin-top:4px;">
+        <span class="rp-label">Filled shape</span>
+        <input type="checkbox" id="filled-check" checked>
+      </div>
+    </div>
+
+    <div class="rp-section">
+      <div class="rp-title">Gradient Background</div>
+      <div class="rp-row">
+        <input type="color" id="grad-c1" value="#0a0f1e" style="flex:1;">
+        <span style="color:var(--muted);font-size:11px;">→</span>
+        <input type="color" id="grad-c2" value="#1a3a6a" style="flex:1;">
+      </div>
+      <select id="grad-dir">
+        <option value="tb">Top → Bottom</option>
+        <option value="bt">Bottom → Top</option>
+        <option value="lr">Left → Right</option>
+        <option value="diag">Diagonal ↘</option>
+        <option value="radial">Radial (center)</option>
+      </select>
+      <button class="rp-btn" onclick="applyGradient()">⬛ Apply Gradient</button>
+    </div>
+
+    <div class="rp-section">
+      <div class="rp-title">Image</div>
+      <label class="rp-btn" style="cursor:pointer;">
+        ⬆ Upload Image
+        <input type="file" accept="image/*" id="img-upload" style="display:none">
+      </label>
+      <div style="font-size:10px;color:var(--subtle);line-height:1.5;">
+        A imagem será esticada para 1080×1920
+      </div>
+    </div>
+
+    <div class="rp-section">
+      <div class="rp-title">Undo / Redo</div>
+      <div class="rp-btn-group">
+        <button class="rp-btn" id="btn-undo" onclick="undo()">↩ Undo</button>
+        <button class="rp-btn" id="btn-redo" onclick="redo()">↪ Redo</button>
+      </div>
+    </div>
+
+    <div class="rp-section">
+      <div class="rp-title">Canvas</div>
+      <button class="rp-btn danger" onclick="clearCanvas()">🗑 Clear Screen</button>
+    </div>
+
+    <div class="rp-section" style="flex:1;">
+      <div class="rp-title">Step Info</div>
+      <div id="step-desc" style="font-size:11px;color:var(--muted);line-height:1.6;"></div>
+    </div>
+
+  </div>
+</div>
+
+<!-- BOTTOM BAR -->
+<div id="bottom-bar">
+  <button class="nav-btn" id="btn-prev" onclick="prevStep()">← Prev</button>
+  <span id="step-info"></span>
+  <button class="nav-btn primary" id="btn-next" onclick="nextStep()">Next →</button>
+</div>
+
+<!-- PREVIEW OVERLAY -->
+<div id="preview-overlay">
+  <div id="preview-panel">
+    <div id="preview-header">
+      <h2>👁 Preview — Todas as Telas</h2>
+      <button class="hdr-btn hdr-btn-ghost" onclick="closePreview()" style="margin-left:auto;">✕ Fechar</button>
+    </div>
+    <div id="preview-grid"></div>
+    <div id="preview-footer">
+      <button class="hdr-btn hdr-btn-ghost" onclick="closePreview()">← Voltar e Editar</button>
+      <button class="hdr-btn hdr-btn-green" onclick="exportZip()">⬇ Download ZIP</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ═══════════════════════════════════════════
+   STEPS DATA
+═══════════════════════════════════════════ */
+const STEPS = [
+  { id:'start',       icon:'🏠', name:'Start Screen',          desc:'Primeira tela exibida ao usuário ao se aproximar do kiosk.' },
+  { id:'selection',   icon:'📋', name:'Selection Screen',       desc:'O usuário escolhe entre Comprar Cartão, Recarregar ou Analisar.' },
+  { id:'new-card',    icon:'💳', name:'New Card Sale',          desc:'Fluxo de compra de novo cartão.' },
+  { id:'card-amount', icon:'💰', name:'Select Card Amount',     desc:'Seleção do valor do cartão ou recarga.' },
+  { id:'product',     icon:'🎮', name:'Select Product',         desc:'Escolha dos produtos ou pacotes disponíveis.' },
+  { id:'swipe',       icon:'📡', name:'Tap / Swipe Card',       desc:'Tela de leitura do cartão (aproximar ou passar).' },
+  { id:'analysis',    icon:'📊', name:'Card Analysis',          desc:'Exibe o saldo e histórico do cartão.' },
+  { id:'fulfillment', icon:'⚙️', name:'Fulfillment',            desc:'Processamento e entrega de cartões/tickets.' },
+  { id:'payment',     icon:'💳', name:'Payment Method',         desc:'Escolha entre cartão de crédito ou dinheiro.' },
+  { id:'credit-card', icon:'💳', name:'Credit Card Payment',    desc:'Tela de inserção/passagem do cartão de crédito.' },
+  { id:'cash',        icon:'💵', name:'Cash Payment',           desc:'Tela para inserção de notas de dinheiro.' },
+  { id:'finishing',   icon:'✅', name:'Finishing Transaction',  desc:'Processando a transação final.' },
+  { id:'thankyou',    icon:'🎉', name:'Thank You',              desc:'Transação concluída — retire seu cartão/ticket.' },
+];
+
+const CANVAS_W = 1080, CANVAS_H = 1920;
+
+/* ═══════════════════════════════════════════
+   STATE
+═══════════════════════════════════════════ */
+let currentIdx  = 0;
+let tool        = 'pencil';
+let brushSize   = 8;
+let opacity     = 1.0;
+let filled      = true;
+let isDrawing   = false;
+let startX = 0, startY = 0, lastX = 0, lastY = 0;
+let tempImageData = null;
+
+const canvasData  = {};  // stepId → dataURL
+const undoStacks  = {};  // stepId → [dataURL, ...]
+const redoStacks  = {};  // stepId → [dataURL, ...]
+
+STEPS.forEach(s => { undoStacks[s.id] = []; redoStacks[s.id] = []; });
+
+/* ═══════════════════════════════════════════
+   CANVAS SETUP
+═══════════════════════════════════════════ */
+const canvas = document.getElementById('display-canvas');
+const ctx    = canvas.getContext('2d', { willReadFrequently: true });
+canvas.width  = CANVAS_W;
+canvas.height = CANVAS_H;
+
+function resizeCanvas() {
+  const wrap    = document.getElementById('canvas-wrapper');
+  const availH  = wrap.clientHeight - 32;
+  const availW  = wrap.clientWidth  - 32;
+  const scale   = Math.min(availH / CANVAS_H, availW / CANVAS_W, 1);
+  canvas.style.width  = Math.round(CANVAS_W * scale) + 'px';
+  canvas.style.height = Math.round(CANVAS_H * scale) + 'px';
+}
+
+window.addEventListener('resize', resizeCanvas);
+
+/* ═══════════════════════════════════════════
+   STEP MANAGEMENT
+═══════════════════════════════════════════ */
+function saveCurrentStep() {
+  canvasData[STEPS[currentIdx].id] = canvas.toDataURL('image/png');
+}
+
+function loadStep(idx) {
+  saveCurrentStep();
+  currentIdx = idx;
+  const step = STEPS[idx];
+  const data = canvasData[step.id];
+
+  if (data) {
+    const img = new Image();
+    img.onload = () => { ctx.clearRect(0,0,CANVAS_W,CANVAS_H); ctx.drawImage(img,0,0); };
+    img.src = data;
+  } else {
+    ctx.fillStyle = '#0a0f1e';
+    ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+    pushUndo();
+  }
+
+  updateStepNav();
+  updateBottomBar();
+  updateUndoButtons();
+  document.getElementById('step-desc').textContent = step.desc;
+  document.querySelector('.step-btn.active')?.scrollIntoView({ behavior:'smooth', inline:'center', block:'nearest' });
+}
+
+/* ═══════════════════════════════════════════
+   UNDO / REDO
+═══════════════════════════════════════════ */
+function pushUndo() {
+  const id = STEPS[currentIdx].id;
+  undoStacks[id].push(canvas.toDataURL());
+  if (undoStacks[id].length > 20) undoStacks[id].shift();
+  redoStacks[id] = [];
+  canvasData[id] = undoStacks[id][undoStacks[id].length - 1];
+  updateUndoButtons();
+  updateStepNav();
+}
+
+function undo() {
+  const id = STEPS[currentIdx].id;
+  if (undoStacks[id].length <= 1) return;
+  redoStacks[id].push(undoStacks[id].pop());
+  const src = undoStacks[id][undoStacks[id].length - 1];
+  restoreFromURL(src);
+  canvasData[id] = src;
+  updateUndoButtons(); updateStepNav();
+}
+
+function redo() {
+  const id = STEPS[currentIdx].id;
+  if (!redoStacks[id].length) return;
+  const src = redoStacks[id].pop();
+  undoStacks[id].push(src);
+  restoreFromURL(src);
+  canvasData[id] = src;
+  updateUndoButtons(); updateStepNav();
+}
+
+function restoreFromURL(src) {
+  const img = new Image();
+  img.onload = () => { ctx.clearRect(0,0,CANVAS_W,CANVAS_H); ctx.drawImage(img,0,0); };
+  img.src = src;
+}
+
+function updateUndoButtons() {
+  const id = STEPS[currentIdx].id;
+  document.getElementById('btn-undo').disabled = undoStacks[id].length <= 1;
+  document.getElementById('btn-redo').disabled = !redoStacks[id].length;
+}
+
+/* ═══════════════════════════════════════════
+   COORDINATE TRANSFORM
+═══════════════════════════════════════════ */
+function getCoords(e) {
+  const rect = canvas.getBoundingClientRect();
+  const sx = CANVAS_W / rect.width;
+  const sy = CANVAS_H / rect.height;
+  const cx = e.clientX ?? e.touches?.[0]?.clientX ?? 0;
+  const cy = e.clientY ?? e.touches?.[0]?.clientY ?? 0;
+  return { x: Math.round((cx - rect.left) * sx), y: Math.round((cy - rect.top) * sy) };
+}
+
+/* ═══════════════════════════════════════════
+   DRAWING EVENTS
+═══════════════════════════════════════════ */
+canvas.addEventListener('mousedown',  onDown);
+canvas.addEventListener('mousemove',  onMove);
+canvas.addEventListener('mouseup',    onUp);
+canvas.addEventListener('mouseleave', onUp);
+
+function applyStyle() {
+  ctx.strokeStyle = document.getElementById('fg-color').value;
+  ctx.fillStyle   = document.getElementById('fg-color').value;
+  ctx.lineWidth   = brushSize;
+  ctx.lineCap     = 'round';
+  ctx.lineJoin    = 'round';
+  ctx.globalAlpha = opacity;
+  ctx.globalCompositeOperation = 'source-over';
+}
+
+function onDown(e) {
+  if (e.button !== 0) return;
+  const {x,y} = getCoords(e);
+  isDrawing = true;
+  startX = lastX = x;
+  startY = lastY = y;
+  applyStyle();
+
+  if (tool === 'pencil') {
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.beginPath(); ctx.arc(x,y,brushSize/2,0,Math.PI*2); ctx.fill();
+  } else if (tool === 'eraser') {
+    ctx.globalCompositeOperation = 'destination-out';
+    ctx.beginPath(); ctx.arc(x,y,brushSize/2,0,Math.PI*2); ctx.fill();
+  } else if (tool === 'fill') {
+    floodFill(x, y);
+    isDrawing = false;
+    pushUndo();
+  } else if (tool === 'text') {
+    isDrawing = false;
+    openTextInput(x, y);
+  } else {
+    // shape tools — snapshot before drawing
+    tempImageData = ctx.getImageData(0,0,CANVAS_W,CANVAS_H);
+  }
+}
+
+function onMove(e) {
+  if (!isDrawing) return;
+  const {x,y} = getCoords(e);
+  applyStyle();
+
+  if (tool === 'pencil') {
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.beginPath(); ctx.moveTo(lastX,lastY); ctx.lineTo(x,y); ctx.stroke();
+    lastX = x; lastY = y;
+  } else if (tool === 'eraser') {
+    ctx.globalCompositeOperation = 'destination-out';
+    ctx.beginPath(); ctx.moveTo(lastX,lastY); ctx.lineTo(x,y); ctx.stroke();
+    lastX = x; lastY = y;
+  } else if (tool === 'rect' && tempImageData) {
+    ctx.putImageData(tempImageData,0,0);
+    applyStyle();
+    const w = x-startX, h = y-startY;
+    if (filled) ctx.fillRect(startX,startY,w,h);
+    else ctx.strokeRect(startX,startY,w,h);
+  } else if (tool === 'ellipse' && tempImageData) {
+    ctx.putImageData(tempImageData,0,0);
+    applyStyle();
+    const cx=(startX+x)/2, cy=(startY+y)/2, rx=Math.abs(x-startX)/2, ry=Math.abs(y-startY)/2;
+    ctx.beginPath(); ctx.ellipse(cx,cy,Math.max(1,rx),Math.max(1,ry),0,0,Math.PI*2);
+    if (filled) ctx.fill(); else ctx.stroke();
+  } else if (tool === 'line' && tempImageData) {
+    ctx.putImageData(tempImageData,0,0);
+    applyStyle();
+    ctx.beginPath(); ctx.moveTo(startX,startY); ctx.lineTo(x,y); ctx.stroke();
+  }
+}
+
+function onUp() {
+  if (!isDrawing) return;
+  isDrawing = false;
+  tempImageData = null;
+  ctx.globalAlpha = 1;
+  ctx.globalCompositeOperation = 'source-over';
+  pushUndo();
+}
+
+/* ═══════════════════════════════════════════
+   TEXT TOOL
+═══════════════════════════════════════════ */
+function openTextInput(cx, cy) {
+  const rect    = canvas.getBoundingClientRect();
+  const scaleX  = rect.width  / CANVAS_W;
+  const scaleY  = rect.height / CANVAS_H;
+  const screenX = rect.left + cx * scaleX;
+  const screenY = rect.top  + cy * scaleY;
+  const fontSize = Math.max(16, brushSize * 4);
+
+  const input = document.createElement('input');
+  input.type  = 'text';
+  input.placeholder = 'Type here...';
+  Object.assign(input.style, {
+    position: 'fixed',
+    left: screenX + 'px', top: screenY + 'px',
+    font: `${Math.round(fontSize * scaleX)}px Arial`,
+    background: 'rgba(0,0,0,.7)', color: '#fff',
+    border: '1px dashed #60a5fa', outline: 'none',
+    padding: '2px 6px', borderRadius: '3px',
+    minWidth: '120px', zIndex: 9999,
+  });
+
+  document.body.appendChild(input);
+  input.focus();
+
+  const commit = () => {
+    const text = input.value.trim();
+    document.body.removeChild(input);
+    if (!text) return;
+    ctx.font      = `${fontSize}px Arial`;
+    ctx.fillStyle = document.getElementById('fg-color').value;
+    ctx.globalAlpha = opacity;
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.fillText(text, cx, cy);
+    ctx.globalAlpha = 1;
+    pushUndo();
+  };
+
+  input.addEventListener('keydown', e => { if (e.key === 'Enter') commit(); if (e.key === 'Escape') document.body.removeChild(input); });
+  input.addEventListener('blur', commit);
+}
+
+/* ═══════════════════════════════════════════
+   FLOOD FILL (scanline)
+═══════════════════════════════════════════ */
+function floodFill(fx, fy) {
+  const imgData = ctx.getImageData(0, 0, CANVAS_W, CANVAS_H);
+  const data    = imgData.data;
+  const hex     = document.getElementById('fg-color').value;
+  const fR = parseInt(hex.slice(1,3),16);
+  const fG = parseInt(hex.slice(3,5),16);
+  const fB = parseInt(hex.slice(5,7),16);
+  const fA = Math.round(opacity * 255);
+
+  const idx = (fy * CANVAS_W + fx) * 4;
+  const tR = data[idx], tG = data[idx+1], tB = data[idx+2], tA = data[idx+3];
+  if (tR===fR && tG===fG && tB===fB && tA===fA) return;
+
+  const match = (i) => data[i]===tR && data[i+1]===tG && data[i+2]===tB && data[i+3]===tA;
+  const paint = (i) => { data[i]=fR; data[i+1]=fG; data[i+2]=fB; data[i+3]=fA; };
+
+  const stack = [fy * CANVAS_W + fx];
+  const seen  = new Uint8Array(CANVAS_W * CANVAS_H);
+
+  while (stack.length) {
+    const pos = stack.pop();
+    if (seen[pos]) continue;
+    const x = pos % CANVAS_W, y = (pos / CANVAS_W) | 0;
+    const i = pos * 4;
+    if (!match(i)) continue;
+    seen[pos] = 1;
+    paint(i);
+    if (x > 0)           stack.push(pos - 1);
+    if (x < CANVAS_W-1)  stack.push(pos + 1);
+    if (y > 0)           stack.push(pos - CANVAS_W);
+    if (y < CANVAS_H-1)  stack.push(pos + CANVAS_W);
+  }
+  ctx.putImageData(imgData, 0, 0);
+}
+
+/* ═══════════════════════════════════════════
+   GRADIENT BACKGROUND
+═══════════════════════════════════════════ */
+function applyGradient() {
+  const c1  = document.getElementById('grad-c1').value;
+  const c2  = document.getElementById('grad-c2').value;
+  const dir = document.getElementById('grad-dir').value;
+  let grad;
+  if      (dir === 'tb')    grad = ctx.createLinearGradient(0,0,0,CANVAS_H);
+  else if (dir === 'bt')    grad = ctx.createLinearGradient(0,CANVAS_H,0,0);
+  else if (dir === 'lr')    grad = ctx.createLinearGradient(0,0,CANVAS_W,0);
+  else if (dir === 'diag')  grad = ctx.createLinearGradient(0,0,CANVAS_W,CANVAS_H);
+  else                      grad = ctx.createRadialGradient(CANVAS_W/2,CANVAS_H/2,0,CANVAS_W/2,CANVAS_H/2,CANVAS_W*.8);
+  grad.addColorStop(0, c1);
+  grad.addColorStop(1, c2);
+  ctx.globalAlpha = 1;
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+  pushUndo();
+}
+
+/* ═══════════════════════════════════════════
+   UPLOAD IMAGE
+═══════════════════════════════════════════ */
+document.getElementById('img-upload').addEventListener('change', function() {
+  const file = this.files[0];
+  if (!file) return;
+  const url = URL.createObjectURL(file);
+  const img = new Image();
+  img.onload = () => {
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.drawImage(img, 0, 0, CANVAS_W, CANVAS_H);
+    URL.revokeObjectURL(url);
+    pushUndo();
+  };
+  img.src = url;
+  this.value = '';
+});
+
+/* ═══════════════════════════════════════════
+   CLEAR
+═══════════════════════════════════════════ */
+function clearCanvas() {
+  if (!confirm(`Limpar a tela "${STEPS[currentIdx].name}"?`)) return;
+  ctx.globalAlpha = 1;
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.fillStyle = '#0a0f1e';
+  ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+  pushUndo();
+}
+
+/* ═══════════════════════════════════════════
+   NAVIGATION
+═══════════════════════════════════════════ */
+function prevStep() {
+  if (currentIdx > 0) loadStep(currentIdx - 1);
+}
+
+function nextStep() {
+  if (currentIdx < STEPS.length - 1) loadStep(currentIdx + 1);
+  else showPreview();
+}
+
+function updateBottomBar() {
+  const s = STEPS[currentIdx];
+  document.getElementById('step-info').textContent = `${s.icon}  ${currentIdx+1} / ${STEPS.length}  —  ${s.name}`;
+  document.getElementById('btn-prev').disabled = currentIdx === 0;
+  document.getElementById('btn-next').textContent = currentIdx === STEPS.length-1 ? '👁 Preview →' : 'Next →';
+  document.getElementById('btn-next').className = 'nav-btn primary';
+}
+
+/* ═══════════════════════════════════════════
+   STEP NAV RENDER
+═══════════════════════════════════════════ */
+function renderStepNav() {
+  const nav = document.getElementById('steps-nav');
+  nav.innerHTML = '';
+  STEPS.forEach((step, i) => {
+    if (i > 0) {
+      const arr = document.createElement('div');
+      arr.className = 'step-arrow';
+      nav.appendChild(arr);
+    }
+    const btn = document.createElement('button');
+    btn.className = buildStepClass(i);
+    btn.innerHTML = `<span class="step-num">${i+1}</span><span>${step.name}</span>`;
+    btn.onclick = () => loadStep(i);
+    nav.appendChild(btn);
+  });
+}
+
+function buildStepClass(i) {
+  const id = STEPS[i].id;
+  return 'step-btn'
+    + (i === currentIdx ? ' active' : '')
+    + (canvasData[id] ? ' done' : '');
+}
+
+function updateStepNav() {
+  document.querySelectorAll('.step-btn').forEach((btn, i) => {
+    btn.className = buildStepClass(i);
+  });
+  document.querySelector('.step-btn.active')
+    ?.scrollIntoView({ behavior:'smooth', inline:'center', block:'nearest' });
+}
+
+/* ═══════════════════════════════════════════
+   CONTROLS WIRING
+═══════════════════════════════════════════ */
+// Tool buttons
+document.querySelectorAll('.tool-btn[data-tool]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    tool = btn.dataset.tool;
+    document.querySelectorAll('.tool-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+  });
+});
+
+// Brush size
+document.getElementById('brush-size').addEventListener('input', function() {
+  brushSize = parseInt(this.value);
+  document.getElementById('size-val').textContent = brushSize;
+});
+
+// Opacity
+document.getElementById('opacity-slider').addEventListener('input', function() {
+  opacity = parseInt(this.value) / 100;
+  document.getElementById('opacity-val').textContent = this.value + '%';
+});
+
+// Filled checkbox
+document.getElementById('filled-check').addEventListener('change', function() {
+  filled = this.checked;
+});
+
+// Keyboard shortcuts
+document.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+  const map = { p:'pencil', e:'eraser', f:'fill', r:'rect', o:'ellipse', l:'line', t:'text' };
+  if (map[e.key.toLowerCase()]) {
+    tool = map[e.key.toLowerCase()];
+    document.querySelectorAll('.tool-btn').forEach(b => b.classList.remove('active'));
+    document.querySelector(`.tool-btn[data-tool="${tool}"]`)?.classList.add('active');
+  }
+  if ((e.ctrlKey || e.metaKey) && e.key === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); }
+});
+
+/* ═══════════════════════════════════════════
+   PREVIEW
+═══════════════════════════════════════════ */
+function showPreview() {
+  saveCurrentStep();
+  const grid = document.getElementById('preview-grid');
+  grid.innerHTML = '';
+
+  STEPS.forEach(step => {
+    const wrap  = document.createElement('div');
+    wrap.className = 'preview-item';
+    wrap.title = step.name;
+
+    const c = document.createElement('canvas');
+    c.width = 108; c.height = 192;
+    const cctx = c.getContext('2d');
+
+    if (canvasData[step.id]) {
+      const img = new Image();
+      img.onload = () => cctx.drawImage(img, 0, 0, 108, 192);
+      img.src = canvasData[step.id];
+    } else {
+      cctx.fillStyle = '#0a0f1e';
+      cctx.fillRect(0, 0, 108, 192);
+      cctx.fillStyle = 'rgba(255,255,255,.1)';
+      cctx.font = '11px Arial';
+      cctx.textAlign = 'center';
+      cctx.fillText('Empty', 54, 100);
+    }
+
+    // Click preview item → go to that step
+    wrap.onclick = () => { closePreview(); loadStep(STEPS.indexOf(step)); };
+
+    const label = document.createElement('div');
+    label.className = 'preview-label';
+    label.textContent = `${step.icon} ${step.name}`;
+
+    wrap.appendChild(c);
+    wrap.appendChild(label);
+    grid.appendChild(wrap);
+  });
+
+  document.getElementById('preview-overlay').style.display = 'flex';
+}
+
+function closePreview() {
+  document.getElementById('preview-overlay').style.display = 'none';
+}
+
+// Close on backdrop click
+document.getElementById('preview-overlay').addEventListener('click', e => {
+  if (e.target === document.getElementById('preview-overlay')) closePreview();
+});
+
+/* ═══════════════════════════════════════════
+   EXPORT ZIP
+═══════════════════════════════════════════ */
+async function exportZip() {
+  saveCurrentStep();
+
+  const filled = STEPS.filter(s => canvasData[s.id]);
+  if (!filled.length) { alert('Nenhuma tela foi criada ainda.'); return; }
+
+  const zip    = new JSZip();
+  const folder = zip.folder('sacoa-theme');
+
+  STEPS.forEach(step => {
+    const data = canvasData[step.id];
+    if (data) {
+      folder.file(`${step.id}.png`, data.split(',')[1], { base64: true });
+    }
+  });
+
+  // Also add a manifest JSON
+  const manifest = STEPS.map(s => ({
+    id:   s.id,
+    name: s.name,
+    file: canvasData[s.id] ? `${s.id}.png` : null,
+  }));
+  folder.file('manifest.json', JSON.stringify(manifest, null, 2));
+
+  const blob = await zip.generateAsync({ type:'blob', compression:'DEFLATE', compressionOptions:{ level:6 } });
+  const url  = URL.createObjectURL(blob);
+  const a    = document.createElement('a');
+  a.href     = url;
+  a.download = 'sacoa-theme.zip';
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+}
+
+/* ═══════════════════════════════════════════
+   INIT
+═══════════════════════════════════════════ */
+function init() {
+  renderStepNav();
+  resizeCanvas();
+  // Load first step (draws default background)
+  ctx.fillStyle = '#0a0f1e';
+  ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+  pushUndo();
+  updateBottomBar();
+  document.getElementById('step-desc').textContent = STEPS[0].desc;
+}
+
+init();
+</script>
+</body>
+</html>
