@@ -29,6 +29,82 @@
       flex-direction: column;
     }
 
+    /* ── SETUP OVERLAY ── */
+    #setup-overlay {
+      position: fixed; inset: 0; z-index: 500;
+      background: var(--bg);
+      display: flex; align-items: center; justify-content: center;
+      padding: 20px;
+    }
+    #setup-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+      width: 520px; max-width: 100%; padding: 36px 40px 32px;
+      box-shadow: 0 24px 64px rgba(0,0,0,.6);
+      display: flex; flex-direction: column; gap: 24px;
+    }
+    #setup-logo {
+      display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center;
+    }
+    #setup-logo .title { font-size: 22px; font-weight: 800; color: var(--text); letter-spacing: -.3px; }
+    #setup-logo .sub   { font-size: 12px; color: var(--subtle); letter-spacing: .5px; }
+    .setup-step {
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .setup-step-header {
+      display: flex; align-items: center; gap: 8px;
+    }
+    .setup-num {
+      width: 22px; height: 22px; border-radius: 50%; background: var(--border);
+      color: var(--muted); font-size: 11px; font-weight: 700;
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+      transition: background .2s, color .2s;
+    }
+    .setup-num.done { background: rgba(34,197,94,.2); color: #4ade80; }
+    .setup-step-label { font-size: 13px; font-weight: 600; color: var(--text); }
+    .setup-row { display: flex; gap: 8px; align-items: center; }
+    .setup-file-btn {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: var(--surface2); border: 1px solid var(--border);
+      color: var(--muted); padding: 7px 14px; border-radius: 6px;
+      cursor: pointer; font-size: 12px; font-weight: 500;
+      transition: background .15s, border-color .15s, color .15s;
+    }
+    .setup-file-btn:hover { background: var(--border); color: var(--text); border-color: var(--border-h); }
+    .setup-status {
+      font-size: 11px; color: var(--muted); display: flex; align-items: center; gap: 5px;
+      padding: 6px 10px; border-radius: 5px; background: var(--bg);
+      border: 1px solid var(--border); flex: 1; min-width: 0;
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    .setup-status.ok  { color: #4ade80; border-color: rgba(34,197,94,.3); background: rgba(34,197,94,.05); }
+    #setup-notice {
+      background: rgba(251,191,36,.07); border: 1px solid rgba(251,191,36,.25);
+      border-radius: 8px; padding: 12px 14px;
+      display: flex; gap: 10px; align-items: flex-start;
+    }
+    #setup-notice .icon { font-size: 16px; flex-shrink: 0; margin-top: 1px; }
+    #setup-notice .body { font-size: 11px; color: #c0a840; line-height: 1.65; }
+    #setup-notice .body strong { color: #fbbf24; }
+    #setup-notice code {
+      background: rgba(251,191,36,.15); padding: 1px 5px; border-radius: 3px;
+      font-family: monospace; font-size: 10.5px;
+    }
+    #setup-open-btn {
+      width: 100%; padding: 12px; border-radius: 8px; border: none;
+      background: var(--accent); color: #fff; font-size: 14px; font-weight: 700;
+      cursor: pointer; transition: background .15s, opacity .15s;
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+    }
+    #setup-open-btn:disabled { opacity: .35; cursor: not-allowed; }
+    #setup-open-btn:not(:disabled):hover { background: #2563eb; }
+    #setup-skip {
+      text-align: center; font-size: 11px; color: var(--subtle);
+    }
+    #setup-skip a {
+      color: var(--muted); cursor: pointer; text-decoration: underline;
+    }
+    #setup-skip a:hover { color: var(--text); }
+
     /* ── SCROLLBAR ── */
     ::-webkit-scrollbar { width: 5px; height: 5px; }
     ::-webkit-scrollbar-track { background: transparent; }
@@ -371,23 +447,90 @@
 </head>
 <body>
 
+<!-- ═══════════════ SETUP OVERLAY ═══════════════ -->
+<div id="setup-overlay">
+  <div id="setup-card">
+
+    <div id="setup-logo">
+      <span style="font-size:36px;">🖥</span>
+      <span class="title">Kiosk UI Editor</span>
+      <span class="sub">Load your files to begin</span>
+    </div>
+
+    <!-- Step 1 – INI -->
+    <div class="setup-step">
+      <div class="setup-step-header">
+        <span class="setup-num" id="snum-ini">1</span>
+        <span class="setup-step-label">Load the .ini configuration file</span>
+      </div>
+      <div class="setup-row">
+        <label class="setup-file-btn">
+          📂 Choose .ini file
+          <input type="file" id="setup-ini-input" accept=".ini,.INI" style="display:none">
+        </label>
+        <span class="setup-status" id="setup-ini-status">No file selected</span>
+      </div>
+    </div>
+
+    <!-- Step 2 – Images -->
+    <div class="setup-step">
+      <div class="setup-step-header">
+        <span class="setup-num" id="snum-img">2</span>
+        <span class="setup-step-label">Load the screens image folder</span>
+      </div>
+      <div class="setup-row">
+        <label class="setup-file-btn" title="Select the entire screens folder at once">
+          📁 Choose folder
+          <input type="file" id="setup-img-folder" webkitdirectory multiple style="display:none">
+        </label>
+        <label class="setup-file-btn" title="Select individual image files">
+          🖼 Choose files
+          <input type="file" id="setup-img-files" accept="image/*,.jpg,.jpeg,.png,.bmp,.gif" multiple style="display:none">
+        </label>
+        <span class="setup-status" id="setup-img-status">No images loaded</span>
+      </div>
+    </div>
+
+    <!-- Notice -->
+    <div id="setup-notice">
+      <span class="icon">⚠️</span>
+      <div class="body">
+        <strong>Important:</strong> The background filenames referenced inside the <code>.ini</code>
+        file (e.g. <code>Background=01-Start-Multi.jpg</code>) must <strong>exactly match</strong>
+        the image filenames in your screens folder.
+        Matching is <strong>case-insensitive</strong>, so <code>Start.JPG</code> and
+        <code>start.jpg</code> are treated the same.
+      </div>
+    </div>
+
+    <button id="setup-open-btn" disabled onclick="openEditor()">
+      Open Editor →
+    </button>
+
+    <div id="setup-skip">
+      Already have files loaded? <a onclick="openEditor()">Skip and open editor</a>
+    </div>
+
+  </div>
+</div>
+
 <!-- HEADER -->
 <div id="header">
   <a href="index.html" style="display:inline-flex;align-items:center;gap:5px;color:var(--subtle);font-size:12px;text-decoration:none;padding:4px 10px;border-radius:5px;border:1px solid var(--border);transition:color .15s,border-color .15s;" onmouseover="this.style.color='var(--accent-lt)';this.style.borderColor='var(--accent)'" onmouseout="this.style.color='var(--subtle)';this.style.borderColor='var(--border)'">← Menu</a>
   <span id="logo">🖥 Kiosk UI Editor</span>
 
-  <label class="upload-btn" id="ini-label">
+  <label class="upload-btn" id="ini-label" title="Reload .ini file">
     📂 Load INI
     <input type="file" id="ini-input" accept=".ini,.INI" style="display:none">
   </label>
   <span id="ini-name" style="color:var(--subtle);font-size:11px;max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"></span>
 
-  <label class="upload-btn" id="img-label" title="Selecionar pasta inteira de imagens">
-    📁 Pasta de Imagens
+  <label class="upload-btn" id="img-label" title="Select entire images folder">
+    📁 Images Folder
     <input type="file" id="img-folder-input" webkitdirectory multiple style="display:none">
   </label>
-  <label class="upload-btn" title="Selecionar arquivos de imagem individualmente">
-    🖼 Imagens (arquivos)
+  <label class="upload-btn" title="Select individual image files">
+    🖼 Images (files)
     <input type="file" id="img-files-input" accept="image/*,.jpg,.jpeg,.png,.bmp,.gif" multiple style="display:none">
   </label>
   <span id="img-count" style="display:none"></span>
@@ -409,7 +552,7 @@
   <div id="sidebar">
     <div class="panel-title">Screens</div>
     <div id="screen-list">
-      <div style="padding:12px;color:var(--muted);font-size:12px;">Load an .ini file</div>
+      <div style="padding:12px;color:var(--muted);font-size:12px;">No .ini file loaded</div>
     </div>
     <div id="elem-section" style="display:none;">
       <div class="panel-title">Elements</div>
@@ -428,15 +571,15 @@
   <div id="canvas-area">
     <div id="empty-state">
       <span>📋</span>
-      <span style="font-size:15px;color:var(--subtle);">Load an .ini file to begin</span>
-      <span style="font-size:12px;">Then load the images folder for backgrounds</span>
+      <span style="font-size:15px;color:var(--subtle);">Select a screen from the sidebar</span>
+      <span style="font-size:12px;">Load images to see backgrounds</span>
     </div>
     <div id="canvas-wrap" style="display:none;"></div>
   </div>
 
   <!-- PROPERTY PANEL -->
   <div id="prop-panel">
-    <div id="prop-hint">Click an element on the canvas or in the list to edit its properties.</div>
+    <div id="prop-hint">Click an element on the canvas or in the Elements list to edit its properties.</div>
     <div id="prop-content" style="display:none;"></div>
   </div>
 
@@ -594,11 +737,26 @@ const $coordsTip   = document.getElementById('coords-tip');
 /* ═══════════════════════════════════════════════════════════════
    FILE UPLOADS
 ═══════════════════════════════════════════════════════════════ */
-document.getElementById('ini-input').addEventListener('change', function(e) {
-  const file = e.target.files[0];
+/* ═══════════════════════════════════════════════════════════════
+   SETUP PAGE
+═══════════════════════════════════════════════════════════════ */
+function openEditor() {
+  document.getElementById('setup-overlay').style.display = 'none';
+}
+
+function checkSetupReady() {
+  const ready = iniData !== null && Object.keys(images).length > 0;
+  document.getElementById('setup-open-btn').disabled = !ready;
+}
+
+function handleIniFile(file) {
   if (!file) return;
   iniName = file.name;
   $iniName.textContent = file.name;
+  // Setup UI feedback
+  const s = document.getElementById('setup-ini-status');
+  s.textContent = '⏳ Loading…';
+  s.className = 'setup-status';
   const reader = new FileReader();
   reader.onload = ev => {
     iniData = parseINI(ev.target.result);
@@ -609,29 +767,57 @@ document.getElementById('ini-input').addEventListener('change', function(e) {
     buildScreenList();
     const first = getScreenSections()[0];
     if (first) selectScreen(first);
+    // Mark step 1 done
+    s.textContent = '✓ ' + file.name;
+    s.className = 'setup-status ok';
+    document.getElementById('snum-ini').classList.add('done');
+    checkSetupReady();
   };
   reader.readAsText(file);
+}
+
+// Header INI input
+document.getElementById('ini-input').addEventListener('change', function(e) {
+  handleIniFile(e.target.files[0]);
+});
+// Setup INI input
+document.getElementById('setup-ini-input').addEventListener('change', function(e) {
+  handleIniFile(e.target.files[0]);
 });
 
 // Allow selecting multiple image files (no folder API needed)
 function handleImageFiles(files) {
   Object.values(images).forEach(u => URL.revokeObjectURL(u));
   images = {};
+  // f.name is just the filename (no path) — exactly what we need
   Array.from(files).forEach(f => {
-    // webkitdirectory devolve o path relativo em webkitRelativePath,
-    // mas f.name é só o nome do arquivo — exatamente o que precisamos
     images[f.name.toLowerCase()] = URL.createObjectURL(f);
   });
   const count = Object.keys(images).length;
-  $imgCount.textContent = `${count} imagem${count !== 1 ? 's' : ''} carregada${count !== 1 ? 's' : ''}`;
+  const msg = `${count} image${count !== 1 ? 's' : ''} loaded`;
+  $imgCount.textContent = msg;
   $imgCount.style.display = 'inline';
+  // Update setup UI
+  const s = document.getElementById('setup-img-status');
+  s.textContent = '✓ ' + msg;
+  s.className = 'setup-status ok';
+  document.getElementById('snum-img').classList.add('done');
+  checkSetupReady();
   if (curScreen) renderCanvas();
 }
 
+// Header image inputs
 document.getElementById('img-folder-input').addEventListener('change', function(e) {
   handleImageFiles(e.target.files);
 });
 document.getElementById('img-files-input').addEventListener('change', function(e) {
+  handleImageFiles(e.target.files);
+});
+// Setup image inputs
+document.getElementById('setup-img-folder').addEventListener('change', function(e) {
+  handleImageFiles(e.target.files);
+});
+document.getElementById('setup-img-files').addEventListener('change', function(e) {
   handleImageFiles(e.target.files);
 });
 
