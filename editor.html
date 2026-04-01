@@ -105,34 +105,6 @@
     }
     #setup-skip a:hover { color: var(--text); }
 
-    /* ── MODE SELECTION ── */
-    .mode-row { display: flex; gap: 8px; }
-    .mode-btn {
-      flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px;
-      padding: 14px 10px; background: var(--bg); border: 1px solid var(--border);
-      border-radius: 8px; cursor: pointer; font-size: 12px; font-weight: 600;
-      color: var(--muted); transition: border-color .15s, background .15s, color .15s;
-    }
-    .mode-btn:hover   { border-color: var(--accent); color: var(--text); background: rgba(59,130,246,.05); }
-    .mode-btn.selected { border-color: var(--accent); background: rgba(59,130,246,.1); color: var(--text); }
-    .mode-btn .mode-icon { font-size: 24px; line-height: 1; }
-    .setup-ip-input {
-      flex: 1; background: var(--bg); border: 1px solid var(--border); border-radius: 6px;
-      padding: 7px 11px; font-size: 13px; color: var(--text); outline: none;
-      transition: border-color .15s; font-family: monospace;
-    }
-    .setup-ip-input:focus { border-color: var(--accent); }
-    .net-hint { font-size: 11px; color: var(--subtle); margin-top: 6px; font-family: monospace; }
-    .ini-file-list { display: flex; flex-direction: column; gap: 4px; max-height: 130px; overflow-y: auto; margin-top: 4px; }
-    .ini-file-item {
-      display: flex; align-items: center; gap: 8px;
-      padding: 8px 12px; border-radius: 6px; border: 1px solid var(--border);
-      background: var(--bg); cursor: pointer; font-size: 12px; color: var(--muted);
-      transition: border-color .15s, color .15s, background .15s;
-    }
-    .ini-file-item:hover    { border-color: var(--accent); color: var(--text); background: rgba(59,130,246,.05); }
-    .ini-file-item.selected { border-color: var(--accent); color: var(--text); background: rgba(59,130,246,.1); }
-
     /* ── SCROLLBAR ── */
     ::-webkit-scrollbar { width: 5px; height: 5px; }
     ::-webkit-scrollbar-track { background: transparent; }
@@ -485,110 +457,37 @@
       <span class="sub">Load your files to begin</span>
     </div>
 
-    <!-- ── MODE SELECTION ── -->
+    <!-- Step 1 – INI -->
     <div class="setup-step">
       <div class="setup-step-header">
-        <span class="setup-num" id="snum-mode">1</span>
-        <span class="setup-step-label">Where is this tool running?</span>
+        <span class="setup-num" id="snum-ini">1</span>
+        <span class="setup-step-label">Load the .ini configuration file</span>
       </div>
-      <div class="mode-row">
-        <button class="mode-btn" id="mode-server-btn" onclick="selectMode('server')">
-          <span class="mode-icon">🖥</span>
-          Server
-        </button>
-        <button class="mode-btn" id="mode-local-btn" onclick="selectMode('local')">
-          <span class="mode-icon">💻</span>
-          Local Machine
-        </button>
+      <div class="setup-row">
+        <label class="setup-file-btn">
+          📂 Choose .ini file
+          <input type="file" id="setup-ini-input" accept=".ini,.INI" style="display:none">
+        </label>
+        <span class="setup-status" id="setup-ini-status">No file selected</span>
       </div>
     </div>
 
-    <!-- ── SERVER MODE STEPS ── -->
-    <div id="server-steps" style="display:none;flex-direction:column;gap:20px;">
-
-      <!-- S1: IP -->
-      <div class="setup-step">
-        <div class="setup-step-header">
-          <span class="setup-num" id="snum-ip">2</span>
-          <span class="setup-step-label">Server hostname or IP address</span>
-        </div>
-        <div class="setup-row">
-          <input class="setup-ip-input" id="setup-ip" type="text" placeholder="e.g. SACOAW25 or 192.168.1.100" oninput="onIpInput()">
-          <label class="setup-file-btn" id="browse-net-btn" style="display:none" title="Navigate to the Kioskv15 config folder on the server">
-            📁 Browse folder
-            <input type="file" id="setup-net-folder" webkitdirectory multiple style="display:none">
-          </label>
-        </div>
-        <div id="net-path-hint" class="net-hint" style="display:none;"></div>
+    <!-- Step 2 – Images -->
+    <div class="setup-step">
+      <div class="setup-step-header">
+        <span class="setup-num" id="snum-img">2</span>
+        <span class="setup-step-label">Load the screens image folder</span>
       </div>
-
-      <!-- S2: INI file list -->
-      <div class="setup-step" id="server-ini-step" style="display:none;">
-        <div class="setup-step-header">
-          <span class="setup-num" id="snum-sini">3</span>
-          <span class="setup-step-label">Select FrontEnd .ini file</span>
-        </div>
-        <div id="ini-file-list" class="ini-file-list"></div>
-        <div id="no-fe-msg" style="display:none;font-size:11px;color:#f87171;margin-top:6px;">
-          No FrontEnd .ini files found. Make sure you selected the correct folder.
-        </div>
-      </div>
-
-      <!-- S3: Images -->
-      <div class="setup-step" id="server-img-step" style="display:none;">
-        <div class="setup-step-header">
-          <span class="setup-num" id="snum-simg">4</span>
-          <span class="setup-step-label">Load screen images</span>
-        </div>
-        <div class="setup-row">
-          <label class="setup-file-btn">
-            📁 Choose folder
-            <input type="file" id="setup-simg-folder" webkitdirectory multiple style="display:none">
-          </label>
-          <label class="setup-file-btn">
-            🖼 Choose files
-            <input type="file" id="setup-simg-files" accept="image/*,.jpg,.jpeg,.png,.bmp,.gif" multiple style="display:none">
-          </label>
-          <span class="setup-status" id="setup-simg-status">No images loaded</span>
-        </div>
-      </div>
-    </div>
-
-    <!-- ── LOCAL MODE STEPS ── -->
-    <div id="local-steps" style="display:none;flex-direction:column;gap:20px;">
-
-      <!-- L1: INI -->
-      <div class="setup-step">
-        <div class="setup-step-header">
-          <span class="setup-num" id="snum-ini">2</span>
-          <span class="setup-step-label">Load the .ini configuration file</span>
-        </div>
-        <div class="setup-row">
-          <label class="setup-file-btn">
-            📂 Choose .ini file
-            <input type="file" id="setup-ini-input" accept=".ini,.INI" style="display:none">
-          </label>
-          <span class="setup-status" id="setup-ini-status">No file selected</span>
-        </div>
-      </div>
-
-      <!-- L2: Images -->
-      <div class="setup-step">
-        <div class="setup-step-header">
-          <span class="setup-num" id="snum-img">3</span>
-          <span class="setup-step-label">Load the screens image folder</span>
-        </div>
-        <div class="setup-row">
-          <label class="setup-file-btn" title="Select the entire screens folder at once">
-            📁 Choose folder
-            <input type="file" id="setup-img-folder" webkitdirectory multiple style="display:none">
-          </label>
-          <label class="setup-file-btn" title="Select individual image files">
-            🖼 Choose files
-            <input type="file" id="setup-img-files" accept="image/*,.jpg,.jpeg,.png,.bmp,.gif" multiple style="display:none">
-          </label>
-          <span class="setup-status" id="setup-img-status">No images loaded</span>
-        </div>
+      <div class="setup-row">
+        <label class="setup-file-btn" title="Select the entire screens folder at once">
+          📁 Choose folder
+          <input type="file" id="setup-img-folder" webkitdirectory multiple style="display:none">
+        </label>
+        <label class="setup-file-btn" title="Select individual image files">
+          🖼 Choose files
+          <input type="file" id="setup-img-files" accept="image/*,.jpg,.jpeg,.png,.bmp,.gif" multiple style="display:none">
+        </label>
+        <span class="setup-status" id="setup-img-status">No images loaded</span>
       </div>
     </div>
 
@@ -838,8 +737,6 @@ const $coordsTip   = document.getElementById('coords-tip');
 /* ═══════════════════════════════════════════════════════════════
    SETUP PAGE
 ═══════════════════════════════════════════════════════════════ */
-let setupMode = null; // 'server' | 'local'
-
 function openEditor() {
   document.getElementById('setup-overlay').style.display = 'none';
 }
@@ -849,88 +746,13 @@ function checkSetupReady() {
   document.getElementById('setup-open-btn').disabled = !ready;
 }
 
-function selectMode(mode) {
-  setupMode = mode;
-  document.getElementById('mode-server-btn').classList.toggle('selected', mode === 'server');
-  document.getElementById('mode-local-btn').classList.toggle('selected', mode === 'local');
-  document.getElementById('snum-mode').classList.add('done');
-  const ss = document.getElementById('server-steps');
-  const ls = document.getElementById('local-steps');
-  ss.style.display = mode === 'server' ? 'flex' : 'none';
-  ls.style.display  = mode === 'local'  ? 'flex' : 'none';
-  checkSetupReady();
-}
-
-// ── SERVER MODE ────────────────────────────────────────────────
-function onIpInput() {
-  const ip = document.getElementById('setup-ip').value.trim();
-  const btn  = document.getElementById('browse-net-btn');
-  const hint = document.getElementById('net-path-hint');
-  if (ip) {
-    btn.style.display = '';
-    hint.style.display = '';
-    hint.textContent = '📂 Navigate to: \\\\' + ip + '\\Sys\\Dcs\\Config\\Kioskv15\\';
-  } else {
-    btn.style.display = 'none';
-    hint.style.display = 'none';
-  }
-}
-
-document.getElementById('setup-net-folder').addEventListener('change', function(e) {
-  const files = Array.from(e.target.files);
-  const iniFiles = files.filter(f => /frontend/i.test(f.name) && /\.ini$/i.test(f.name));
-
-  const listEl = document.getElementById('ini-file-list');
-  const step   = document.getElementById('server-ini-step');
-  const noFe   = document.getElementById('no-fe-msg');
-
-  step.style.display = '';
-  listEl.innerHTML   = '';
-  noFe.style.display = 'none';
-
-  if (iniFiles.length === 0) {
-    noFe.style.display = '';
-    return;
-  }
-
-  document.getElementById('snum-ip').classList.add('done');
-
-  iniFiles.forEach(file => {
-    const item = document.createElement('div');
-    item.className = 'ini-file-item';
-    item.innerHTML = '<span>📄</span><span>' + file.name + '</span>';
-    item.addEventListener('click', () => {
-      listEl.querySelectorAll('.ini-file-item').forEach(i => i.classList.remove('selected'));
-      item.classList.add('selected');
-      handleIniFile(file, /* isServer */ true);
-      document.getElementById('snum-sini').classList.add('done');
-      document.getElementById('server-img-step').style.display = '';
-    });
-    listEl.appendChild(item);
-  });
-
-  // Auto-select if only one file found
-  if (iniFiles.length === 1) listEl.querySelector('.ini-file-item').click();
-});
-
-// Server image pickers
-document.getElementById('setup-simg-folder').addEventListener('change', function(e) {
-  handleImageFiles(e.target.files, 'setup-simg-status', 'snum-simg');
-});
-document.getElementById('setup-simg-files').addEventListener('change', function(e) {
-  handleImageFiles(e.target.files, 'setup-simg-status', 'snum-simg');
-});
-
-// ── FILE HANDLERS ──────────────────────────────────────────────
-function handleIniFile(file, isServer) {
+function handleIniFile(file) {
   if (!file) return;
   iniName = file.name;
   $iniName.textContent = file.name;
-  // Update status in the active mode's UI
-  const statusId = isServer ? null : 'setup-ini-status';
-  const s = statusId ? document.getElementById(statusId) : null;
-  if (s) { s.textContent = '⏳ Loading…'; s.className = 'setup-status'; }
-
+  const s = document.getElementById('setup-ini-status');
+  s.textContent = '⏳ Loading…';
+  s.className = 'setup-status';
   const reader = new FileReader();
   reader.onload = ev => {
     iniData = parseINI(ev.target.result);
@@ -941,33 +763,28 @@ function handleIniFile(file, isServer) {
     buildScreenList();
     const first = getScreenSections()[0];
     if (first) selectScreen(first);
-    if (s) {
-      s.textContent = '✓ ' + file.name;
-      s.className = 'setup-status ok';
-    }
-    if (!isServer) document.getElementById('snum-ini')?.classList.add('done');
+    s.textContent = '✓ ' + file.name;
+    s.className = 'setup-status ok';
+    document.getElementById('snum-ini').classList.add('done');
     checkSetupReady();
   };
   reader.readAsText(file);
 }
 
-function handleImageFiles(files, statusId, stepNumId) {
-  // Default IDs for local mode
-  statusId  = statusId  || 'setup-img-status';
-  stepNumId = stepNumId || 'snum-img';
-
+function handleImageFiles(files) {
   Object.values(images).forEach(u => URL.revokeObjectURL(u));
   images = {};
   Array.from(files).forEach(f => {
     images[f.name.toLowerCase()] = URL.createObjectURL(f);
   });
   const count = Object.keys(images).length;
-  const msg = count + ' image' + (count !== 1 ? 's' : '') + ' loaded';
+  const msg = `${count} image${count !== 1 ? 's' : ''} loaded`;
   $imgCount.textContent = msg;
   $imgCount.style.display = 'inline';
-  const s = document.getElementById(statusId);
-  if (s) { s.textContent = '✓ ' + msg; s.className = 'setup-status ok'; }
-  document.getElementById(stepNumId)?.classList.add('done');
+  const s = document.getElementById('setup-img-status');
+  s.textContent = '✓ ' + msg;
+  s.className = 'setup-status ok';
+  document.getElementById('snum-img').classList.add('done');
   checkSetupReady();
   if (curScreen) renderCanvas();
 }
@@ -976,7 +793,7 @@ function handleImageFiles(files, statusId, stepNumId) {
 document.getElementById('ini-input').addEventListener('change', function(e) {
   handleIniFile(e.target.files[0]);
 });
-// Setup local INI input
+// Setup INI input
 document.getElementById('setup-ini-input').addEventListener('change', function(e) {
   handleIniFile(e.target.files[0]);
 });
@@ -988,7 +805,7 @@ document.getElementById('img-folder-input').addEventListener('change', function(
 document.getElementById('img-files-input').addEventListener('change', function(e) {
   handleImageFiles(e.target.files);
 });
-// Setup local image inputs
+// Setup image inputs
 document.getElementById('setup-img-folder').addEventListener('change', function(e) {
   handleImageFiles(e.target.files);
 });
