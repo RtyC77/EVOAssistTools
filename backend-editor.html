@@ -1,0 +1,862 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Backend Editor — Sacoa</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:          #0a0f1e;
+      --surface:     #111827;
+      --surface2:    #1a2236;
+      --border:      #1e2d45;
+      --border-h:    #2e4268;
+      --text:        #e8edf5;
+      --muted:       #8899b4;
+      --subtle:      #4a6080;
+      --sacoa-red:   #c0312b;
+      --sacoa-red-h: #e03c35;
+      --sacoa-glow:  rgba(192, 49, 43, 0.25);
+    }
+
+    html, body {
+      height: 100%;
+      font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      overflow: hidden;
+    }
+
+    /* ── SETUP OVERLAY ── */
+    #setup-overlay {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      background: var(--bg);
+      background-image:
+        linear-gradient(rgba(192,49,43,.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(192,49,43,.04) 1px, transparent 1px);
+      background-size: 48px 48px;
+    }
+
+    .setup-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 48px 40px;
+      max-width: 460px;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 18px;
+      box-shadow: 0 24px 80px rgba(0,0,0,.6);
+    }
+
+    .setup-icon { font-size: 40px; line-height: 1; }
+
+    .setup-card h1 {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .setup-card p {
+      font-size: 13px;
+      color: var(--muted);
+      text-align: center;
+      line-height: 1.7;
+    }
+
+    .setup-card code {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 1px 5px;
+      font-size: 12px;
+    }
+
+    .btn-primary {
+      background: var(--sacoa-red);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 11px 28px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background .15s;
+    }
+    .btn-primary:hover { background: var(--sacoa-red-h); }
+    .btn-primary:disabled { opacity: .45; cursor: not-allowed; }
+
+    .setup-back {
+      font-size: 12px;
+      color: var(--muted);
+      text-decoration: none;
+      margin-top: 4px;
+    }
+    .setup-back:hover { color: var(--text); }
+
+    #no-support {
+      display: none;
+      font-size: 12px;
+      color: #f87171;
+      text-align: center;
+      line-height: 1.6;
+    }
+
+    /* ── EDITOR ── */
+    #editor {
+      display: none;
+      flex-direction: column;
+      height: 100vh;
+    }
+
+    /* ── TOPBAR ── */
+    #topbar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 0 16px;
+      height: 48px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    #topbar-back {
+      font-size: 12px;
+      color: var(--muted);
+      text-decoration: none;
+      padding: 4px 10px;
+      border-radius: 6px;
+      white-space: nowrap;
+      transition: background .15s, color .15s;
+    }
+    #topbar-back:hover { background: var(--border); color: var(--text); }
+
+    #filename {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+      flex: 1;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    #save-status {
+      font-size: 12px;
+      color: #4ade80;
+      opacity: 0;
+      transition: opacity .4s;
+      white-space: nowrap;
+    }
+    #save-status.show { opacity: 1; }
+
+    #save-btn {
+      background: var(--sacoa-red);
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      padding: 6px 18px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background .15s;
+    }
+    #save-btn:hover { background: var(--sacoa-red-h); }
+    #save-btn:disabled { opacity: .5; cursor: not-allowed; }
+
+    /* ── BODY LAYOUT ── */
+    #layout {
+      display: flex;
+      flex: 1;
+      overflow: hidden;
+    }
+
+    /* ── SIDEBAR ── */
+    #sidebar {
+      width: 210px;
+      flex-shrink: 0;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    #sidebar-search-wrap {
+      padding: 10px 8px 6px;
+      flex-shrink: 0;
+    }
+
+    #sidebar-search {
+      width: 100%;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 10px;
+      font-size: 12px;
+      color: var(--text);
+      outline: none;
+      transition: border-color .15s;
+    }
+    #sidebar-search:focus { border-color: var(--sacoa-red); }
+    #sidebar-search::placeholder { color: var(--subtle); }
+
+    .sidebar-label {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      color: var(--subtle);
+      padding: 6px 10px 4px;
+      flex-shrink: 0;
+    }
+
+    #section-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 4px 6px 12px;
+    }
+
+    .section-btn {
+      display: block;
+      width: 100%;
+      text-align: left;
+      background: none;
+      border: none;
+      border-radius: 6px;
+      padding: 7px 10px;
+      font-size: 12px;
+      color: var(--muted);
+      cursor: pointer;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      transition: background .1s, color .1s;
+    }
+    .section-btn:hover { background: var(--surface2); color: var(--text); }
+    .section-btn.active {
+      background: var(--surface2);
+      color: var(--text);
+      border-left: 2px solid var(--sacoa-red);
+      padding-left: 8px;
+    }
+
+    /* ── CONTENT ── */
+    #content {
+      flex: 1;
+      overflow-y: auto;
+      padding: 28px 36px 48px;
+    }
+
+    .section-heading {
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--text);
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      margin-bottom: 4px;
+    }
+
+    .section-heading .key-count {
+      font-size: 11px;
+      font-weight: 400;
+      color: var(--muted);
+    }
+
+    .section-divider {
+      height: 1px;
+      background: var(--border);
+      margin: 10px 0 20px;
+    }
+
+    .entry-comment {
+      font-size: 12px;
+      color: var(--subtle);
+      font-style: italic;
+      line-height: 1.5;
+      padding: 1px 0;
+      word-break: break-all;
+    }
+
+    .entry-blank { height: 10px; }
+
+    .entry-keyval {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      padding: 9px 0;
+      border-bottom: 1px solid rgba(30, 45, 69, 0.5);
+    }
+
+    .entry-key {
+      width: 240px;
+      flex-shrink: 0;
+    }
+
+    .entry-key-name {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+      word-break: break-all;
+    }
+
+    .entry-key-desc {
+      font-size: 11px;
+      color: var(--subtle);
+      line-height: 1.5;
+      margin-top: 2px;
+    }
+
+    .entry-input {
+      flex: 1;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 10px;
+      font-size: 13px;
+      color: var(--text);
+      font-family: 'Cascadia Code', 'Fira Code', 'Consolas', monospace;
+      transition: border-color .15s, box-shadow .15s;
+    }
+    .entry-input:focus {
+      outline: none;
+      border-color: var(--sacoa-red);
+      box-shadow: 0 0 0 2px var(--sacoa-glow);
+    }
+
+    /* ── SCROLLBAR ── */
+    ::-webkit-scrollbar { width: 5px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+  </style>
+</head>
+<body>
+
+<!-- SETUP OVERLAY -->
+<div id="setup-overlay">
+  <div class="setup-card">
+    <div class="setup-icon">⚙️</div>
+    <h1>Kiosk Backend Editor</h1>
+    <p>
+      Open a backend <code>.ini</code> configuration file.<br>
+      You can edit all parameters and save changes directly back to the file.
+    </p>
+    <button class="btn-primary" id="open-file-btn">Open .ini File</button>
+    <div id="no-support">
+      Your browser does not support direct file saving.<br>
+      Please use Chrome or Edge.
+    </div>
+    <a class="setup-back" href="index.html">← Back to Menu</a>
+  </div>
+</div>
+
+<!-- EDITOR -->
+<div id="editor">
+  <div id="topbar">
+    <a id="topbar-back" href="index.html">← Menu</a>
+    <span id="filename">—</span>
+    <span id="save-status">✓ Saved</span>
+    <button id="save-btn">💾 Save</button>
+  </div>
+  <div id="layout">
+    <div id="sidebar">
+      <div id="sidebar-search-wrap">
+        <input id="sidebar-search" type="text" placeholder="Filter sections…" autocomplete="off">
+      </div>
+      <div class="sidebar-label">Sections</div>
+      <div id="section-list"></div>
+    </div>
+    <div id="content"></div>
+  </div>
+</div>
+
+<script>
+  'use strict';
+
+  let fileHandle = null;
+  let blocks = [];
+  let activeIdx = 0;
+  let idCounter = 0;
+
+  // ── Check File System Access API support ───────────────────────────────────
+  if (!window.showOpenFilePicker) {
+    document.getElementById('no-support').style.display = 'block';
+    document.getElementById('open-file-btn').disabled = true;
+  }
+
+  // ── Event listeners ────────────────────────────────────────────────────────
+  document.getElementById('open-file-btn').addEventListener('click', openFile);
+  document.getElementById('save-btn').addEventListener('click', saveFile);
+  document.getElementById('sidebar-search').addEventListener('input', filterSidebar);
+  document.addEventListener('keydown', e => {
+    if ((e.ctrlKey || e.metaKey) && e.key === 's') { e.preventDefault(); saveFile(); }
+  });
+
+  // ── INI Parser ─────────────────────────────────────────────────────────────
+  // Parses into blocks. Each block = one [Section] header + its lines.
+  // Preserves raw line content for lossless rebuild.
+  function parseINI(text) {
+    const lines = text.split(/\r?\n/);
+    const result = [];
+    let current = null;
+
+    for (const raw of lines) {
+      const trimmed = raw.trim();
+      const sectionMatch = trimmed.match(/^\[(.+)\]$/);
+
+      if (sectionMatch) {
+        current = { name: sectionMatch[1], entries: [] };
+        result.push(current);
+      } else {
+        if (!current) {
+          current = { name: '__preamble__', entries: [] };
+          result.push(current);
+        }
+        if (!trimmed) {
+          current.entries.push({ type: 'blank', raw, id: idCounter++ });
+        } else if (trimmed[0] === '#' || trimmed[0] === ';') {
+          current.entries.push({ type: 'comment', raw, id: idCounter++ });
+        } else {
+          const eqIdx = raw.indexOf('=');
+          if (eqIdx !== -1) {
+            current.entries.push({
+              type: 'keyval',
+              raw,
+              key: raw.slice(0, eqIdx),       // preserve original spacing
+              value: raw.slice(eqIdx + 1),
+              id: idCounter++
+            });
+          } else {
+            current.entries.push({ type: 'comment', raw, id: idCounter++ });
+          }
+        }
+      }
+    }
+
+    // Number duplicate section names for display
+    const seen = {};
+    for (const b of result) {
+      if (b.name === '__preamble__') { b.displayName = '(File Header)'; continue; }
+      seen[b.name] = (seen[b.name] || 0) + 1;
+      b.displayName = b.name; // placeholder, fixed below
+    }
+    const order = {};
+    for (const b of result) {
+      if (b.name === '__preamble__') continue;
+      order[b.name] = (order[b.name] || 0) + 1;
+      b.displayName = seen[b.name] > 1 ? `${b.name} (${order[b.name]})` : b.name;
+    }
+
+    return result;
+  }
+
+  // ── INI Builder ────────────────────────────────────────────────────────────
+  // Reads current input values from DOM to reconstruct the file.
+  function buildINI() {
+    const lines = [];
+    for (const block of blocks) {
+      if (block.name !== '__preamble__') {
+        lines.push(`[${block.name}]`);
+      }
+      for (const entry of block.entries) {
+        if (entry.type === 'keyval') {
+          const el = document.getElementById('ei' + entry.id);
+          const val = el ? el.value : entry.value;
+          lines.push(`${entry.key}=${val}`);
+        } else {
+          lines.push(entry.raw);
+        }
+      }
+    }
+    return lines.join('\n');
+  }
+
+  // ── Open file ──────────────────────────────────────────────────────────────
+  async function openFile() {
+    try {
+      [fileHandle] = await window.showOpenFilePicker({
+        types: [{ description: 'INI Configuration Files', accept: { 'text/plain': ['.ini', '.INI', '.cfg'] } }],
+        multiple: false
+      });
+      await loadFromHandle();
+    } catch (e) {
+      if (e.name !== 'AbortError') console.error('Open error:', e);
+    }
+  }
+
+  async function loadFromHandle(preserveSection) {
+    const file = await fileHandle.getFile();
+    const text = await file.text();
+    idCounter = 0;
+    blocks = parseINI(text);
+
+    document.getElementById('filename').textContent = file.name;
+    document.getElementById('setup-overlay').style.display = 'none';
+    document.getElementById('editor').style.display = 'flex';
+    document.getElementById('sidebar-search').value = '';
+
+    renderSidebar();
+
+    const targetIdx = (preserveSection !== undefined)
+      ? Math.min(preserveSection, blocks.length - 1)
+      : 0;
+    selectBlock(targetIdx);
+  }
+
+  // ── Save ───────────────────────────────────────────────────────────────────
+  async function saveFile() {
+    if (!fileHandle) return;
+    const btn = document.getElementById('save-btn');
+    btn.disabled = true;
+
+    const text = buildINI();
+    const savedIdx = activeIdx;
+
+    try {
+      const writable = await fileHandle.createWritable();
+      await writable.write(text);
+      await writable.close();
+
+      const status = document.getElementById('save-status');
+      status.classList.add('show');
+      setTimeout(() => status.classList.remove('show'), 2500);
+
+      // Reload from disk to refresh all inputs
+      await loadFromHandle(savedIdx);
+    } catch (e) {
+      if (e.name === 'NotAllowedError') {
+        alert('Write permission denied. Please grant access to save the file.');
+      } else {
+        console.error('Save error:', e);
+        alert('Failed to save: ' + e.message);
+      }
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  // ── Sidebar ────────────────────────────────────────────────────────────────
+  function renderSidebar() {
+    const list = document.getElementById('section-list');
+    list.innerHTML = '';
+    blocks.forEach((block, i) => {
+      // Skip empty preamble
+      if (block.name === '__preamble__' && block.entries.every(e => e.type === 'blank')) return;
+      const btn = document.createElement('button');
+      btn.className = 'section-btn' + (i === activeIdx ? ' active' : '');
+      btn.textContent = block.displayName;
+      btn.dataset.idx = i;
+      btn.addEventListener('click', () => selectBlock(i));
+      list.appendChild(btn);
+    });
+  }
+
+  function filterSidebar() {
+    const q = document.getElementById('sidebar-search').value.toLowerCase();
+    document.querySelectorAll('.section-btn').forEach(btn => {
+      btn.style.display = btn.textContent.toLowerCase().includes(q) ? '' : 'none';
+    });
+  }
+
+  // ── Content ────────────────────────────────────────────────────────────────
+  function selectBlock(idx) {
+    activeIdx = idx;
+    document.querySelectorAll('.section-btn').forEach(btn => {
+      btn.classList.toggle('active', parseInt(btn.dataset.idx) === idx);
+    });
+    // Scroll active button into view in sidebar
+    const activeBtn = document.querySelector(`.section-btn[data-idx="${idx}"]`);
+    if (activeBtn) activeBtn.scrollIntoView({ block: 'nearest' });
+    renderContent(blocks[idx]);
+    document.getElementById('content').scrollTop = 0;
+  }
+
+  // ── Parameter documentation ────────────────────────────────────────────────
+  // Keys: 'section::param' (lowercase) for section-specific, or just 'param' as fallback.
+  const PARAM_DOCS = {
+    // ── Generic keys used across many sections ─────────────────────────────
+    'enabled':                        'Enables or disables this module. Values: 0 = disabled, 1 = enabled.',
+    'comport':                        'COM port number used for serial communication with this device.',
+    'comsettings':                    'Serial communication settings for this device (e.g. 9600,N,8,1 → baud rate, parity, data bits, stop bits).',
+    'comsettingsvalue':               'Serial communication settings string.',
+    'engine':                         'Driver or engine implementation to use for this device.',
+    'drivername':                     'Full class name or identifier of the software driver used to communicate with this device.',
+    'encoding':                       'Card encoding format. Values: DYNAMAG, MAGTEK, PLAINTEXT.',
+    'readertype':                     'Numeric identifier for the card reader model/type.',
+    'lowlevelogenabled':              'Enables detailed low-level communication logging for this device. Values: 0 = off, 1 = on.',
+    'lowlevellogenenabled':           'Enables detailed low-level communication logging. Values: 0 = off, 1 = on.',
+    'lowlevellogenabled':             'Enables detailed low-level communication logging. Values: 0 = off, 1 = on.',
+
+    // ── [General] ──────────────────────────────────────────────────────────
+    'general::cardprice':                              'Price charged for issuing a new card. Set to 0 if no card fee applies.',
+    'general::cardpriceincludedinproduct':             'When 1, the card fee is bundled into the product price and not charged separately.',
+    'general::printrefundvoucherforonlinepurchase':    'Controls whether a refund voucher is printed for online purchases. 1 = print, 0 = do not print.',
+    'general::collectkioskprintmode':                 'Destination for CollectKiosk receipts. 1 = Both (default), 2 = Printer only, 3 = Fiscal Interface only.',
+    'general::dispenseonlycardinvalidrange':          'When True, only playcards with numbers in the valid range defined in SCard.ini will be dispensed. Invalid cards are captured and retried.',
+    'general::dispenseonlycardinvalidrangeretimes':   'Maximum number of invalid-range cards to dispense before aborting the fulfillment and printing a refund voucher. Default = 3.',
+    'general::dispenseonlycardinvalidrangeretitimes': 'Maximum number of invalid-range cards to dispense before aborting. Default = 3.',
+    'general::dispenseonlycardinvalidrangeretitimes': 'Maximum number of invalid-range cards before abort. Default = 3.',
+    'general::dispenseonlycardinvalidrangeretry':     'Maximum retry count for dispensing cards in valid range. Default = 3.',
+    'general::dispenseonlycardinvalidrangeretry times':'Maximum retries for valid-range card dispense. Default = 3.',
+    'general::accessmode':                            'Data access mode for backend operations. 1 = local, 2 = remote/network.',
+    'general::defaulttaxrate':                        'Default tax rate percentage applied to transactions.',
+    'general::defaulttaxtype':                        'Tax type identifier. Maps to a tax configuration in the database.',
+
+    // ── [BusinessRules] ────────────────────────────────────────────────────
+    'businessrules::rechargebasemode':                    '1 = amount entered is added to card charge and all taxes.\n2 = card charge is deducted from credits; amount entered is the credit value.\n3 = amount entered is the final total price, taxes included.',
+    'businessrules::chargecardpricethresholdamount':      'Minimum recharge amount required to waive the card fee. (Mantis #4681)',
+    'businessrules::chargecardpricecountertype':          'Counter type used to post the waived card fee when the threshold is met. (Mantis #4681)',
+    'businessrules::waivecardpricethresholdamount':       'Threshold amount above which the card fee is waived. 0 = feature disabled.',
+    'businessrules::waivecardpricecardsquantitythreshold':'Minimum number of cards in a transaction to waive the card fee. 0 = feature disabled.',
+    'businessrules::waivecardpriceforomboproducts':       'When 1, the card fee is waived for combo product purchases.',
+    'businessrules::waivecardpriceforomboproducts':       'When 1, card fee is waived for combo products.',
+    'businessrules::waivecardpriceforcomboproducts':      'When 1, card fee is waived for combo product purchases.',
+
+    // ── [PaymentService] ───────────────────────────────────────────────────
+    'paymentservice::coinacceptorenabled':   'Enables or disables the coin acceptor hardware. 1 = enabled, 0 = disabled.',
+    'paymentservice::billacceptorenabled':   'Enables or disables the bill acceptor hardware. 1 = enabled, 0 = disabled.',
+    'paymentservice::inactivitytimeout':     'Seconds of inactivity before the payment service resets. 0 = no timeout.',
+    'paymentservice::treasuryenabled':       'Enables the Treasury module for cash tracking and reconciliation.',
+    'paymentservice::treasuryconnstring':    'Database connection string for the Treasury service.',
+    'paymentservice::treasuryusername':      'Encrypted username for Treasury database authentication.',
+    'paymentservice::treasurypassword':      'Encrypted password for Treasury database authentication.',
+
+    // ── [BarcodeReader] ────────────────────────────────────────────────────
+    'barcodereader::enabled':             'Enables or disables the barcode scanner.',
+    'barcodereader::drivertype':          'Driver type for the scanner. DEFAULT = standard driver, EMULATOR = software emulator.',
+    'barcodereader::scannertype':         'Scanner model. 0 = Emulator, 1 = Metrologic, 2 = Motorola Symbol, 3 = Honeywell.',
+    'barcodereader::barcodetranslation':  'Barcode translation mode. Must always be 0.',
+    'barcodereader::port':                'COM port where the barcode scanner is connected.',
+    'barcodereader::settings':            'COM port communication settings for the barcode scanner.',
+
+    // ── [Hopper] ───────────────────────────────────────────────────────────
+    'hopper::enabled':              'Enables or disables the card hopper (dispenser) hardware.',
+    'hopper::comport':              'COM port for communication with the hopper. Not required when Engine=CRT591HDD and Mode=USB.',
+    'hopper::comsettings':          'Serial communication settings for the hopper port.',
+    'hopper::lowlevellogened':      'Enables detailed low-level hopper communication logging.',
+    'hopper::lowlevellogenaabled':  'Enables low-level hopper log.',
+    'hopper::cardtype':             'Type of card loaded in the hopper. Values: MifareS50, Ultralight, MAG.',
+    'hopper::capturetimeout':       'Seconds to wait for the customer to remove a dispensed card before it is automatically recaptured.',
+    'hopper::disablehopperomerror': 'When True, the hopper module starts in disabled state instead of raising a fatal error.',
+    'hopper::disablehopperonerror': 'When True, the hopper module starts in disabled state instead of raising a fatal error.',
+    'hopper::ontop':                'Keeps the hopper emulator form always on top of other windows. 0 = normal, 1 = always on top.',
+    'hopper::hidden':               'Hides the hopper emulator form. 0 = visible, 1 = hidden.',
+    'hopper::allwaysavailable':     'Emulator mode: cards never run out, error bin never fills, no errors are raised. 0 = realistic, 1 = unlimited.',
+    'hopper::mode':                 'Connection mode for CRT-591-HDD double stacker. 1 = Serial, 2 = USB.',
+    'hopper::captimetout':          'Seconds before an unretrieved dispensed card is captured back.',
+    'hopper::capturetmeout':        'Seconds before an unretrieved dispensed card is captured back.',
+
+    // ── [PlaycardReader] ───────────────────────────────────────────────────
+    'playcardreader::comport':                    'COM port used by the playcard reader.',
+    'playcardreader::comsettings':                'Serial settings for the playcard reader port.',
+    'playcardreader::drivername':                 'Driver class for the playcard reader. INTERNAL_EMULATOR uses a built-in software emulator.',
+    'playcardreader::encoding':                   'Card encoding format. DYNAMAG = Magtek dynamic encryption, MAGTEK = standard Magtek, PLAINTEXT = unencrypted.',
+    'playcardreader::secondaryreaderenabled':     'Enables a second independent playcard reader.',
+    'playcardreader::secondaryreaderdrivername':  'Driver for the secondary playcard reader.',
+    'playcardreader::secondaryreadercomport':     'COM port for the secondary playcard reader.',
+    'playcardreader::secondaryreadercomsettings': 'Serial settings for the secondary playcard reader.',
+
+    // ── [CreditCardReader] ─────────────────────────────────────────────────
+    'creditcardreader::enabled':               'Enables or disables the credit card reader hardware.',
+    'creditcardreader::drivername':            'Driver class for the credit card reader.',
+    'creditcardreader::encoding':              'Card encoding format used by the credit card reader.',
+    'creditcardreader::readertype':            'Numeric identifier for the credit card reader model.',
+    'creditcardreader::comport':               'COM port for the credit card reader.',
+    'creditcardreader::comsettings':           'Serial settings for the credit card reader.',
+    'creditcardreader::readnonfinancialcards': 'When 1, the reader also accepts non-financial (loyalty/playcard) card swipes.',
+    'creditcardreader::raisecreditcardevent':  'When 1, raises a software event whenever a card is swiped, for use by other modules.',
+
+    // ── [CreditCard] ───────────────────────────────────────────────────────
+    'creditcard::enabled':               'Enables or disables credit card payment processing.',
+    'creditcard::oosenabled':            'Out-of-Service mode. When 1, the kiosk can continue operating offline when the payment processor is unreachable.',
+    'creditcard::authorizerconnstring':  'Connection string passed to the selected payment authorizer provider. Format and required fields vary by provider (see commented examples).',
+    'creditcard::useinternalemulator':   '0 = use real authorizer. 1 = use built-in emulator that approves/declines based on amount ranges: 0–10 Approved, 10–20 Declined, 20–30 Invalid, 30–40 Partial, >40 Approved.',
+    'creditcard::batchclosewithbatchsummary': 'When False, the Ctrl+Shift+F11 batch close only closes the transaction without printing a summary. Default = True.',
+    'creditcard::captureransactions':    'Enables tokenised transaction capture for deferred processing.',
+    'creditcard::capturetransactions':   'Enables tokenised transaction capture.',
+    'creditcard::printreceipt':          'Controls receipt printing after a credit card transaction. 1 = always print.',
+    'creditcard::receiptprinting':       'Enables receipt printing for credit card transactions.',
+    'creditcard::currencyid':            'Currency identifier from cnfCurrencies table used to record this payment.',
+
+    // ── [CreditCard_Secondary] ─────────────────────────────────────────────
+    'creditcard_secondary::enabled':              'Enables or disables the secondary credit card processor (e.g. a second payment brand or region).',
+    'creditcard_secondary::oosenabled':           'Out-of-Service mode for the secondary processor.',
+    'creditcard_secondary::authorizerconnstring': 'Connection string for the secondary payment authorizer.',
+    'creditcard_secondary::useinternalemulator':  '0 = use real authorizer. 1 = software emulator that responds based on amount.',
+    'creditcard_secondary::currencyid':           'Currency identifier for secondary credit card payments.',
+
+    // ── [Printer] ──────────────────────────────────────────────────────────
+    'printer::enabled':                  'Enables or disables the receipt printer.',
+    'printer::comport':                  'COM port used by the printer.',
+    'printer::comsettings':              'Serial communication settings for the printer port.',
+    'printer::engine':                   'Printer engine. EMU = emulator, Windows = WinPrinter (network/USB), SERIAL = serial port printer, FISCAL_ARG = Argentine fiscal printer.',
+    'printer::winprinterqrcode':         'URL encoded into QR codes on receipts when Engine=Windows.',
+    'printer::ignorepaperlow':           'When 1, the printer does not halt operation when paper-low status is detected.',
+    'printer::bypassprinterstauscheck':  'When True, allows BE methods to proceed even if the printer reports an error status.',
+    'printer::bypassprinterstatuscheck': 'When True, allows BE methods to proceed even if the printer reports an error status.',
+    'printer::disableprinteromerror':    'When True, the printer module starts disabled instead of raising a fatal error.',
+    'printer::disableprinteronerror':    'When True, the printer module starts disabled on error instead of halting.',
+    'printer::receiptsavingenabled':     'When True, a copy of each receipt is saved to disk for audit purposes.',
+    'printer::use fpe in voucher id':    'Enables Format-Preserving Encryption for voucher identifiers printed on receipts.',
+
+    // ── [BillAcceptor] ─────────────────────────────────────────────────────
+    'billacceptor::enabled':                   'Enables or disables the bill (banknote) acceptor hardware.',
+    'billacceptor::comport':                   'COM port used by the bill acceptor.',
+    'billacceptor::comsettings':               'Serial communication settings for the bill acceptor.',
+    'billacceptor::engine':                    'Bill acceptor driver. Emulator = software emulator, DCSSmileyBv20.Driver, MarsGL4_v200.clsMarsGL4, NV9, CashCode, etc.',
+    'billacceptor::disablebillacceptoronerror':'When True, the bill acceptor starts in disabled state on error instead of halting the kiosk.',
+
+    // ── [CoinAcceptor] ─────────────────────────────────────────────────────
+    'coinacceptor::enabled':       'Enables or disables the coin acceptor hardware.',
+    'coinacceptor::comport':       'COM port used by the coin acceptor.',
+    'coinacceptor::acceptortype':  'Protocol used by the coin acceptor. cctalk = ccTalk hardware, cctalkdotnet = .NET ccTalk driver.',
+    'coinacceptor::deviceid':      'Device ID on the ccTalk bus. Used when multiple ccTalk devices share the same port.',
+    'coinacceptor::emulationmode': 'When 1, runs the coin acceptor in software emulation mode (no physical hardware required).',
+    'coinacceptor::debugmode':     'When 1, enables verbose debug logging for the coin acceptor.',
+
+    // ── [BillsTable] ───────────────────────────────────────────────────────
+    'billscode1': 'Denomination value for bill slot 1 (e.g. 1 = $1 bill).',
+    'billscode2': 'Denomination value for bill slot 2.',
+    'billscode3': 'Denomination value for bill slot 3.',
+    'billscode4': 'Denomination value for bill slot 4.',
+    'billscode5': 'Denomination value for bill slot 5.',
+    'billscode6': 'Denomination value for bill slot 6.',
+    'billscode7': 'Denomination value for bill slot 7.',
+    'billscode8': 'Denomination value for bill slot 8.',
+    'billscode9': 'Denomination value for bill slot 9.',
+    'billstable::billcode1': 'Denomination value for bill slot 1.',
+    'billstable::billcode2': 'Denomination value for bill slot 2.',
+    'billstable::billcode3': 'Denomination value for bill slot 3.',
+    'billstable::billcode4': 'Denomination value for bill slot 4.',
+    'billstable::billcode5': 'Denomination value for bill slot 5.',
+    'billstable::billcode6': 'Denomination value for bill slot 6.',
+    'billstable::billcode7': 'Denomination value for bill slot 7.',
+    'billstable::billcode8': 'Denomination value for bill slot 8.',
+    'billstable::billcode9': 'Denomination value for bill slot 9.',
+
+    // ── [CoinsTable] ───────────────────────────────────────────────────────
+    'coinstable::coincode1': 'Denomination value for coin slot 1 (e.g. 0.05 = 5¢).',
+    'coinstable::coincode2': 'Denomination value for coin slot 2.',
+    'coinstable::coincode3': 'Denomination value for coin slot 3.',
+    'coinstable::coincode4': 'Denomination value for coin slot 4.',
+    'coinstable::coincode5': 'Denomination value for coin slot 5.',
+    'coinstable::coincode6': 'Denomination value for coin slot 6.',
+
+    // ── [OnlinePurchaseWS] ─────────────────────────────────────────────────
+    'onlinepurchasews::checkurl':          'URL to check whether the online purchase web service is available.',
+    'onlinepurchasews::codevalidatorurl':  'URL to validate a coupon/promo code and retrieve associated products.',
+    'onlinepurchasews::flagcodeurl':       'URL to mark a coupon/promo code as used after a successful purchase.',
+
+    // ── [CartPurchasingService] ────────────────────────────────────────────
+    'cartpurchasingservice::shoppingcartproductsonmultiplecardsbutteronset': 'Buttonset shown when the AddToAll button (button 6) is selected. 1 = Shopping Cart Buy buttonset, 2 = Shopping Cart Recharge buttonset. Default = 2.',
+    'cartpurchasingservice::shoppingcartproductsonmultiplecardsbutantonset': 'Buttonset for AddToAll. 1 = Buy, 2 = Recharge. Default = 2.',
+    'cartpurchasingservice::shoppingcartproductsonmultiplecardsbuttonset':   'Buttonset shown when AddToAll (button 6) is selected. 1 = Buy buttonset, 2 = Recharge buttonset. Default = 2.',
+
+    // ── [PurchasingService] ────────────────────────────────────────────────
+    'purchasingservice::deletefileontimeout': 'Controls whether the WaitForPickupFile process deletes the pending file when the timeout expires and the file was not collected by the Roaming module. Default = True.',
+
+    // ── [FulfillmentService] ───────────────────────────────────────────────
+    'fulfillmentservice::receiptprintmode':       '1 = always print (default), 2 = never print, 3 = print only when paid by credit card, 4 = always ask, 5 = ask when paid by credit card.',
+    'fulfillmentservice::cardstatustypecompare':  'Priority direction for card status types. 1 = higher value has priority, 2 = lower value has priority (default).',
+
+    // ── [FiscalInterface] ──────────────────────────────────────────────────
+    'fiscalinterface::fiscalinterfacehandlereceipts':  'When 0, BE prints invoices itself. When 1, BE skips invoice printing and delegates it to the fiscal driver.',
+    'fiscalinterface::fiscalinterfacehandlesreceipts': 'When 0, BE handles invoice printing. When 1, the fiscal driver handles printing and BE only prints non-invoice items (vouchers).',
+    'fiscalinterface::interfacetype':                  'Fiscal driver implementation. Examples: COLOMBIA, DCS.FiscalDriver.PT (Portugal), DCS.FiscalDriver.BR (Brazil), DCS.FiscalDriver.CO (Colombia gen2), DCS.FiscalDriver.GEN (generic).',
+    'fiscalinterface::checkregistertransaction':       'When True, BE calls the CanCompleteTransaction method on the fiscal driver before completing a sale, allowing the driver to request customer fiscal data.',
+
+    // ── [CRM] ──────────────────────────────────────────────────────────────
+    'crm::enabled': 'Enables or disables the CRM (Customer Relationship Management) integration.',
+
+    // ── [Roaming] ──────────────────────────────────────────────────────────
+    'roaming::enabled': 'Enables or disables the Roaming module, which syncs card data across multiple kiosks in the same location.',
+
+    // ── [ThirdPartySalesInterface] ─────────────────────────────────────────
+    'thirdpartysalesinterface::enabled':       'Enables integration with a third-party point-of-sale system.',
+    'thirdpartysalesinterface::interfacetype': 'Third-party POS system type. Example: CENTEREDGE.',
+
+    // ── [Loyalty3API] ──────────────────────────────────────────────────────
+    'loyalty3api::unlinkenabled':          'Enables the Unlink Card method, which removes a card from the Loyalty3 database so it can be reused. Values: 1/True/Enabled or 0/False/Disabled. Default = False.',
+    'loyalty3api::url':                    'API endpoint URL for the Unlink Card method. Supplied by Loyalty3.',
+    'loyalty3api::key':                    'API authentication key. Supplied by Loyalty3. Must be stored encrypted.',
+    'loyalty3api::usr':                    'API username/user parameter. Supplied by Loyalty3. Must be stored encrypted.',
+    'loyalty3api::pass':                   'API password parameter. Supplied by Loyalty3. Must be stored encrypted.',
+    'loyalty3api::timeout':                'Timeout in seconds for Loyalty3 API calls. The request is aborted if no response is received within this time. Default = 10.',
+    'loyalty3api::wsretytimes':            'Number of HTTP retry attempts when the Loyalty3 server is unreachable. Default = 1.',
+    'loyalty3api::wsretrytimes':           'Number of HTTP retry attempts when the Loyalty3 server is unreachable. Default = 1.',
+    'loyalty3api::captureardandcancel':    'When True: if unlink fails, capture the card and cancel the transaction. When False: if unlink fails, deliver the card and log the failure in [Loyalty3UnlinkFailures]. Default = False.',
+    'loyalty3api::capturecardandcancel':   'When True: capture card and cancel if unlink fails. When False: deliver card and log failure. Default = False.',
+    'loyalty3api::dispenseretytimes':      'Number of additional card dispense retries when the server cannot unlink a card. Unlinked cards are captured. Default = 2.',
+    'loyalty3api::dispenseretrytimes':     'Number of additional card dispense retries when unlink fails. Captured cards are recycled. Default = 2.',
+
+    // ── [CardRecharge] ─────────────────────────────────────────────────────
+    'cardrecharge::creditsconversiontableid': 'ID of the conversion table used to calculate credits from the recharge amount.',
+    'cardrecharge::extraconversiontableid':   'ID of the conversion table used to calculate extra/bonus counter units.',
+    'cardrecharge::extracountertype':         'Counter type (from the database) where extra/bonus units are added on recharge.',
+
+    // ── [PrintCollection] ──────────────────────────────────────────────────
+    'printcollection::decimals': 'Number of decimal places shown for monetary amounts on printed collection reports.',
+
+    // ── [PrinterTemplates] ─────────────────────────────────────────────────
+    'printertemplates::decimals': 'Number of decimal places used in printer receipt templates.',
+  };
+
+  function getParamDoc(section, key) {
+    const s = section.toLowerCase().trim();
+    const k = key.trim().toLowerCase();
+    return PARAM_DOCS[s + '::' + k] || PARAM_DOCS[k] || '';
+  }
+
+  function renderContent(block) {
+    const keyCount = block.entries.filter(e => e.type === 'keyval').length;
+    const title = block.name === '__preamble__' ? 'File Header' : block.displayName;
+
+    let html = `
+      <div class="section-heading">
+        ${esc(title)}
+        <span class="key-count">${keyCount} parameter${keyCount !== 1 ? 's' : ''}</span>
+      </div>
+      <div class="section-divider"></div>
+    `;
+
+    for (const entry of block.entries) {
+      if (entry.type === 'blank') {
+        html += `<div class="entry-blank"></div>`;
+      } else if (entry.type === 'comment') {
+        html += `<div class="entry-comment">${esc(entry.raw)}</div>`;
+      } else {
+        const desc = getParamDoc(block.name, entry.key);
+        html += `
+          <div class="entry-keyval">
+            <div class="entry-key">
+              <div class="entry-key-name">${esc(entry.key.trim())}</div>
+              ${desc ? `<div class="entry-key-desc">${esc(desc)}</div>` : ''}
+            </div>
+            <input class="entry-input" id="ei${entry.id}"
+                   value="${esc(entry.value)}" spellcheck="false" autocomplete="off">
+          </div>
+        `;
+      }
+    }
+
+    document.getElementById('content').innerHTML = html;
+  }
+
+  function esc(s) {
+    return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+</script>
+</body>
+</html>
