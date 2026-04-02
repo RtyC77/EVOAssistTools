@@ -2,8 +2,8 @@
   "version": "0.0.1",
   "configurations": [
     {
-      "name": "Kiosk UI Editor (static)",
-      "runtimeExecutable": "C:\\Users\\rodrigo.polatto\\Documents\\Kiosk User Interface Editor\\serve.cmd",
+      "name": "Sacoa Help Tools (static)",
+      "runtimeExecutable": "C:\\Users\\rodrigo.polatto\\Documents\\Sacoa Help Tools\\serve.cmd",
       "runtimeArgs": [],
       "port": 8080,
       "autoPort": false
