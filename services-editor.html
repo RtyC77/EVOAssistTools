@@ -610,7 +610,7 @@
     <div class="setup-desc">
       Select the root folder (e.g., <strong>Program Files</strong>) to get started.
       The tool will automatically locate all <strong>DCS</strong> service folders
-      and list every <strong>.json</strong> configuration file inside them.
+      and list every <strong>.json</strong> and <strong>.js</strong> configuration file inside them.
     </div>
 
     <div class="setup-steps">
@@ -620,7 +620,7 @@
       </div>
       <div class="setup-step-row">
         <span class="step-num">2</span>
-        <span>Browse and select any <code>.json</code> file from the sidebar.</span>
+        <span>Browse and select any <code>.json</code> or <code>.js</code> file from the sidebar.</span>
       </div>
       <div class="setup-step-row">
         <span class="step-num">3</span>
@@ -646,7 +646,7 @@
     <a class="topbar-back" href="index.html">← Back</a>
     <span class="topbar-divider">|</span>
     <span class="topbar-title">Services Editor</span>
-    <span class="topbar-badge">JSON</span>
+    <span class="topbar-badge">JSON / JS</span>
     <span id="topbar-folder"></span>
   </div>
 
@@ -844,7 +844,7 @@ async function collectJson(dirHandle, relPath) {
   for await (const [name, handle] of dirHandle.entries()) {
     const curPath = relPath ? relPath + '/' + name : name;
 
-    if (handle.kind === 'file' && name.toLowerCase().endsWith('.json')) {
+    if (handle.kind === 'file' && /\.(json|js)$/i.test(name)) {
       files.push({ name, relPath: curPath, handle, parentHandle: dirHandle });
     } else if (handle.kind === 'directory') {
       const sub = await collectJson(handle, curPath);
@@ -901,7 +901,7 @@ function renderSidebar(filter) {
 
       const label = file.relPath.includes('/') ? file.relPath : file.name;
       fileEl.innerHTML =
-        '<span class="tree-file-icon">{ }</span>' +
+        '<span class="tree-file-icon">' + (file.name.toLowerCase().endsWith('.js') ? 'JS' : '{ }') + '</span>' +
         '<span class="tree-file-label" title="' + esc(file.relPath) + '">' + highlight(esc(label), esc(q)) + '</span>' +
         '<span class="tree-file-dirty"></span>';
 
@@ -1125,7 +1125,7 @@ async function saveFile() {
                  pad(now.getHours()) +
                  pad(now.getMinutes()) +
                  pad(now.getSeconds());
-    const base       = activeEntry.name.replace(/\.json$/i, '');
+    const base       = activeEntry.name.replace(/\.(json|js)$/i, '');
     const backupName = base + '_' + ts + '.bak';
 
     // ── 3. Write backup ──────────────────────────────────────────────
