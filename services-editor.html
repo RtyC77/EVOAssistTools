@@ -767,7 +767,7 @@ async function pickFolder() {
 
   const btn = document.getElementById('btn-pick');
   btn.disabled = true;
-  setMsg('<span class="spinner"></span> Scanning for DCS service folders…');
+  setMsg('<span class="spinner"></span> Scanning for DCS service folders (searching subfolders)…');
 
   try {
     rootHandle = handle;
@@ -809,20 +809,33 @@ function setMsg(html, isError) {
 }
 
 // ── TREE BUILDING ────────────────────────────────────────────────────────────
+// Searches recursively (up to maxDepth levels) for any folder whose name
+// contains "DCS" (case-insensitive). Stops descending into a branch once a
+// DCS folder is found so we don't double-count nested DCS sub-folders.
 async function buildTree(rootH) {
   const tree = [];
+  await findDcsFolders(rootH, tree, 0, 5);
+  tree.sort((a, b) => a.folderName.localeCompare(b.folderName));
+  return tree;
+}
 
-  for await (const [name, handle] of rootH.entries()) {
-    if (handle.kind === 'directory' && name.toUpperCase().includes('DCS')) {
+async function findDcsFolders(dirHandle, tree, depth, maxDepth) {
+  if (depth > maxDepth) return;
+
+  for await (const [name, handle] of dirHandle.entries()) {
+    if (handle.kind !== 'directory') continue;
+
+    if (name.toUpperCase().includes('DCS')) {
+      // Found a DCS folder — collect its JSON files (don't recurse further for DCS discovery)
       const files = await collectJson(handle, '');
       if (files.length > 0) {
         tree.push({ folderName: name, folderHandle: handle, files });
       }
+    } else {
+      // Not a DCS folder — keep searching deeper
+      await findDcsFolders(handle, tree, depth + 1, maxDepth);
     }
   }
-
-  tree.sort((a, b) => a.folderName.localeCompare(b.folderName));
-  return tree;
 }
 
 async function collectJson(dirHandle, relPath) {
