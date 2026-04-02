@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Backend Editor — Internal Tools</title>
+  <title>Backend Editor — EVO ASSIST</title>
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
@@ -16,9 +16,9 @@
       --text:        #e8edf5;
       --muted:       #8899b4;
       --subtle:      #4a6080;
-      --sacoa-red:   #c0312b;
-      --sacoa-red-h: #e03c35;
-      --sacoa-glow:  rgba(192, 49, 43, 0.25);
+      --accent:      #2563eb;
+      --accent-h:    #3b82f6;
+      --accent-glow: rgba(37, 99, 235, 0.25);
     }
 
     html, body {
@@ -39,8 +39,8 @@
       z-index: 100;
       background: var(--bg);
       background-image:
-        linear-gradient(rgba(192,49,43,.04) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(192,49,43,.04) 1px, transparent 1px);
+        linear-gradient(rgba(37,99,235,.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(37,99,235,.04) 1px, transparent 1px);
       background-size: 48px 48px;
     }
 
@@ -82,7 +82,7 @@
     }
 
     .btn-primary {
-      background: var(--sacoa-red);
+      background: var(--accent);
       color: #fff;
       border: none;
       border-radius: 8px;
@@ -92,7 +92,7 @@
       cursor: pointer;
       transition: background .15s;
     }
-    .btn-primary:hover { background: var(--sacoa-red-h); }
+    .btn-primary:hover { background: var(--accent-h); }
     .btn-primary:disabled { opacity: .45; cursor: not-allowed; }
 
     .setup-back {
@@ -161,7 +161,7 @@
     #save-status.show { opacity: 1; }
 
     #save-btn {
-      background: var(--sacoa-red);
+      background: var(--accent);
       color: #fff;
       border: none;
       border-radius: 6px;
@@ -172,7 +172,7 @@
       white-space: nowrap;
       transition: background .15s;
     }
-    #save-btn:hover { background: var(--sacoa-red-h); }
+    #save-btn:hover { background: var(--accent-h); }
     #save-btn:disabled { opacity: .5; cursor: not-allowed; }
 
     /* ── BODY LAYOUT ── */
@@ -209,7 +209,7 @@
       outline: none;
       transition: border-color .15s;
     }
-    #sidebar-search:focus { border-color: var(--sacoa-red); }
+    #sidebar-search:focus { border-color: var(--accent); }
     #sidebar-search::placeholder { color: var(--subtle); }
 
     .sidebar-label {
@@ -248,7 +248,7 @@
     .section-btn.active {
       background: var(--surface2);
       color: var(--text);
-      border-left: 2px solid var(--sacoa-red);
+      border-left: 2px solid var(--accent);
       padding-left: 8px;
     }
 
@@ -333,8 +333,8 @@
     }
     .entry-input:focus {
       outline: none;
-      border-color: var(--sacoa-red);
-      box-shadow: 0 0 0 2px var(--sacoa-glow);
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px var(--accent-glow);
     }
 
     /* ── SCROLLBAR ── */

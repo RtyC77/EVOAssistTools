@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Services Editor — Internal Tools</title>
+  <title>Services Editor — EVO ASSIST</title>
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
@@ -16,9 +16,9 @@
       --text:        #e8edf5;
       --muted:       #8899b4;
       --subtle:      #4a6080;
-      --sacoa-red:   #c0312b;
-      --sacoa-red-h: #e03c35;
-      --sacoa-glow:  rgba(192, 49, 43, 0.25);
+      --accent:      #2563eb;
+      --accent-h:    #3b82f6;
+      --accent-glow: rgba(37, 99, 235, 0.25);
       --green:       #4ade80;
       --yellow:      #fbbf24;
     }
@@ -37,8 +37,8 @@
       position: fixed;
       inset: 0;
       background-image:
-        linear-gradient(rgba(192,49,43,.04) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(192,49,43,.04) 1px, transparent 1px);
+        linear-gradient(rgba(37,99,235,.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(37,99,235,.04) 1px, transparent 1px);
       background-size: 48px 48px;
       pointer-events: none;
       z-index: 0;
@@ -64,7 +64,7 @@
       max-width: 500px;
       width: 100%;
       text-align: center;
-      box-shadow: 0 32px 80px rgba(0,0,0,.6), 0 0 0 1px rgba(192,49,43,.1);
+      box-shadow: 0 32px 80px rgba(0,0,0,.6), 0 0 0 1px rgba(37,99,235,.1);
     }
 
     .setup-icon {
@@ -114,7 +114,7 @@
       width: 18px;
       height: 18px;
       border-radius: 50%;
-      background: var(--sacoa-red);
+      background: var(--accent);
       color: #fff;
       font-size: 10px;
       font-weight: 700;
@@ -131,7 +131,7 @@
       justify-content: center;
       gap: 8px;
       padding: 13px 32px;
-      background: var(--sacoa-red);
+      background: var(--accent);
       color: #fff;
       border: none;
       border-radius: 8px;
@@ -139,9 +139,9 @@
       font-weight: 700;
       cursor: pointer;
       transition: background .15s, transform .1s, box-shadow .15s;
-      box-shadow: 0 4px 16px var(--sacoa-glow);
+      box-shadow: 0 4px 16px var(--accent-glow);
     }
-    .btn-primary:hover { background: var(--sacoa-red-h); transform: translateY(-1px); box-shadow: 0 6px 24px var(--sacoa-glow); }
+    .btn-primary:hover { background: var(--accent-h); transform: translateY(-1px); box-shadow: 0 6px 24px var(--accent-glow); }
     .btn-primary:active { transform: translateY(0); }
     .btn-primary:disabled { opacity: .5; cursor: not-allowed; transform: none; box-shadow: none; }
 
@@ -160,7 +160,7 @@
       width: 14px;
       height: 14px;
       border: 2px solid var(--border);
-      border-top-color: var(--sacoa-red);
+      border-top-color: var(--accent);
       border-radius: 50%;
       animation: spin .6s linear infinite;
     }
@@ -360,10 +360,10 @@
     }
     .tree-file:hover { background: var(--surface2); }
     .tree-file.active {
-      background: rgba(192,49,43,.1);
-      border-right: 2px solid var(--sacoa-red);
+      background: rgba(37,99,235,.1);
+      border-right: 2px solid var(--accent);
     }
-    .tree-file.active .tree-file-label { color: var(--sacoa-red); }
+    .tree-file.active .tree-file-label { color: var(--accent); }
     .tree-file.active .tree-file-icon { filter: none; }
 
     .tree-file-icon {
@@ -493,11 +493,11 @@
 
     .btn-save {
       margin-left: auto;
-      background: var(--sacoa-red);
+      background: var(--accent);
       color: #fff;
-      border-color: var(--sacoa-red);
+      border-color: var(--accent);
     }
-    .btn-save:hover { background: var(--sacoa-red-h); border-color: var(--sacoa-red-h); color: #fff; }
+    .btn-save:hover { background: var(--accent-h); border-color: var(--accent-h); color: #fff; }
     .btn-save:disabled { opacity: .4; cursor: not-allowed; }
 
     /* Editor textarea */
@@ -523,10 +523,10 @@
       line-height: 1.75;
       resize: none;
       tab-size: 2;
-      caret-color: var(--sacoa-red);
+      caret-color: var(--accent);
     }
 
-    #json-editor::selection { background: rgba(192,49,43,.25); }
+    #json-editor::selection { background: rgba(37,99,235,.25); }
 
     /* Status bar */
     #status-bar {
@@ -542,11 +542,11 @@
 
     .status-dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
     .dot-ok  { background: var(--green); }
-    .dot-err { background: var(--sacoa-red); }
+    .dot-err { background: var(--accent); }
 
     .status-validity { display: flex; align-items: center; gap: 5px; }
     .validity-ok  { color: var(--green); }
-    .validity-err { color: var(--sacoa-red); }
+    .validity-err { color: var(--accent); }
 
     .status-sep { color: var(--border); }
     .status-chars { color: var(--subtle); }
@@ -588,7 +588,7 @@
     }
     #toast.show { opacity: 1; transform: translateY(0); }
     #toast.success { background: rgba(34,197,94,.12); color: #4ade80; border: 1px solid rgba(34,197,94,.25); }
-    #toast.error   { background: rgba(192,49,43,.15);  color: #ff6b6b; border: 1px solid rgba(192,49,43,.35); }
+    #toast.error   { background: rgba(37,99,235,.15);  color: #ff6b6b; border: 1px solid rgba(37,99,235,.35); }
     #toast.info    { background: var(--surface2); color: var(--muted); border: 1px solid var(--border); }
 
     /* ── SCROLLBAR ── */

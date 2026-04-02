@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Internal Tools</title>
+  <title>EVO ASSIST</title>
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
@@ -16,9 +16,9 @@
       --text:        #e8edf5;
       --muted:       #8899b4;
       --subtle:      #4a6080;
-      --sacoa-red:   #c0312b;
-      --sacoa-red-h: #e03c35;
-      --sacoa-glow:  rgba(192, 49, 43, 0.25);
+      --accent:      #2563eb;
+      --accent-h:    #3b82f6;
+      --accent-glow: rgba(37, 99, 235, 0.25);
     }
 
     html, body {
@@ -35,8 +35,8 @@
       position: fixed;
       inset: 0;
       background-image:
-        linear-gradient(rgba(192,49,43,.04) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(192,49,43,.04) 1px, transparent 1px);
+        linear-gradient(rgba(37,99,235,.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(37,99,235,.04) 1px, transparent 1px);
       background-size: 48px 48px;
       pointer-events: none;
       z-index: 0;
@@ -51,7 +51,7 @@
       align-items: center;
       padding: 52px 24px 40px;
       border-bottom: 1px solid var(--border);
-      background: linear-gradient(180deg, rgba(192,49,43,.08) 0%, transparent 100%);
+      background: linear-gradient(180deg, rgba(37,99,235,.08) 0%, transparent 100%);
     }
 
     .logo-wrap {
@@ -63,7 +63,7 @@
       content: '';
       position: absolute;
       inset: -20px;
-      background: radial-gradient(ellipse, var(--sacoa-glow) 0%, transparent 70%);
+      background: radial-gradient(ellipse, var(--accent-glow) 0%, transparent 70%);
       pointer-events: none;
     }
 
@@ -71,12 +71,12 @@
       height: 100px;
       object-fit: contain;
       position: relative;
-      filter: drop-shadow(0 4px 24px rgba(192,49,43,.5));
+      filter: drop-shadow(0 4px 24px rgba(37,99,235,.5));
       transition: filter .3s;
     }
 
     #sacoa-logo:hover {
-      filter: drop-shadow(0 4px 32px rgba(192,49,43,.8));
+      filter: drop-shadow(0 4px 32px rgba(37,99,235,.8));
     }
 
     /* Fallback quando a imagem não carrega */
@@ -89,9 +89,9 @@
     .logo-fallback-text {
       font-size: 48px;
       font-weight: 900;
-      color: var(--sacoa-red);
+      color: var(--accent);
       letter-spacing: -2px;
-      text-shadow: 0 4px 24px rgba(192,49,43,.5);
+      text-shadow: 0 4px 24px rgba(37,99,235,.5);
       font-style: italic;
     }
     .logo-fallback-sub {
@@ -131,7 +131,7 @@
       transition: background .15s, color .15s;
     }
     .nav-link:hover { background: var(--border); color: var(--text); }
-    .nav-link.active { background: var(--sacoa-red); color: #fff; }
+    .nav-link.active { background: var(--accent); color: #fff; }
 
     /* ── MAIN CONTENT ── */
     main {
@@ -192,7 +192,7 @@
       position: absolute;
       top: 0; left: 0; right: 0;
       height: 3px;
-      background: var(--sacoa-red);
+      background: var(--accent);
       transform: scaleX(0);
       transform-origin: left;
       transition: transform .25s;
@@ -207,8 +207,8 @@
     .tool-card:hover::before { transform: scaleX(1); }
 
     .tool-card.active-tool {
-      border-color: var(--sacoa-red);
-      box-shadow: 0 0 0 1px var(--sacoa-red), 0 8px 32px var(--sacoa-glow);
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px var(--accent), 0 8px 32px var(--accent-glow);
     }
 
     .tool-card.active-tool::before { transform: scaleX(1); }
@@ -266,7 +266,7 @@
       font-size: 16px;
       transition: color .2s, transform .2s;
     }
-    .tool-card:hover .tool-arrow { color: var(--sacoa-red); transform: translateX(4px); }
+    .tool-card:hover .tool-arrow { color: var(--accent); transform: translateX(4px); }
 
     /* ── FOOTER ── */
     footer {
@@ -281,7 +281,7 @@
     }
 
     footer a { color: var(--muted); text-decoration: none; }
-    footer a:hover { color: var(--sacoa-red); }
+    footer a:hover { color: var(--accent); }
 
     /* ── SCROLLBAR ── */
     ::-webkit-scrollbar { width: 5px; }
@@ -295,11 +295,11 @@
   <header>
     <div class="logo-wrap">
       <div class="logo-fallback">
-        <span class="logo-fallback-text">Internal</span>
-        <span class="logo-fallback-sub">Tools</span>
+        <span class="logo-fallback-text">EVO</span>
+        <span class="logo-fallback-sub">ASSIST</span>
       </div>
     </div>
-    <span class="header-tagline">Internal Tools</span>
+    <span class="header-tagline">EVO ASSIST</span>
   </header>
 
   <!-- NAV -->
@@ -379,7 +379,7 @@
 
   <!-- FOOTER -->
   <footer>
-    <span>© Internal Tools Platform</span>
+    <span>© EVO ASSIST Platform</span>
   </footer>
 
 </body>
