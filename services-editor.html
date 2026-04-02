@@ -1,0 +1,1160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Services Editor – Sacoa Tools</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:          #0a0f1e;
+      --surface:     #111827;
+      --surface2:    #1a2236;
+      --border:      #1e2d45;
+      --border-h:    #2e4268;
+      --text:        #e8edf5;
+      --muted:       #8899b4;
+      --subtle:      #4a6080;
+      --sacoa-red:   #c0312b;
+      --sacoa-red-h: #e03c35;
+      --sacoa-glow:  rgba(192, 49, 43, 0.25);
+      --green:       #4ade80;
+      --yellow:      #fbbf24;
+    }
+
+    html, body {
+      height: 100%;
+      font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      overflow: hidden;
+    }
+
+    /* ── BACKGROUND GRID ── */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(192,49,43,.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(192,49,43,.04) 1px, transparent 1px);
+      background-size: 48px 48px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* ── SETUP OVERLAY ── */
+    #setup-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .setup-card {
+      position: relative;
+      z-index: 1;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 52px 48px;
+      max-width: 500px;
+      width: 100%;
+      text-align: center;
+      box-shadow: 0 32px 80px rgba(0,0,0,.6), 0 0 0 1px rgba(192,49,43,.1);
+    }
+
+    .setup-icon {
+      font-size: 52px;
+      margin-bottom: 20px;
+      display: block;
+    }
+
+    .setup-title {
+      font-size: 24px;
+      font-weight: 800;
+      color: var(--text);
+      margin-bottom: 10px;
+      letter-spacing: -.3px;
+    }
+
+    .setup-desc {
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.7;
+      margin-bottom: 36px;
+    }
+
+    .setup-desc strong { color: var(--text); }
+
+    .setup-steps {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 36px;
+      text-align: left;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px 20px;
+    }
+
+    .setup-step-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .step-num {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--sacoa-red);
+      color: #fff;
+      font-size: 10px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 13px 32px;
+      background: var(--sacoa-red);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background .15s, transform .1s, box-shadow .15s;
+      box-shadow: 0 4px 16px var(--sacoa-glow);
+    }
+    .btn-primary:hover { background: var(--sacoa-red-h); transform: translateY(-1px); box-shadow: 0 6px 24px var(--sacoa-glow); }
+    .btn-primary:active { transform: translateY(0); }
+    .btn-primary:disabled { opacity: .5; cursor: not-allowed; transform: none; box-shadow: none; }
+
+    #setup-msg {
+      margin-top: 20px;
+      min-height: 20px;
+      font-size: 12px;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .spinner {
+      width: 14px;
+      height: 14px;
+      border: 2px solid var(--border);
+      border-top-color: var(--sacoa-red);
+      border-radius: 50%;
+      animation: spin .6s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── APP SHELL ── */
+    #app {
+      display: none;
+      flex-direction: column;
+      height: 100vh;
+      position: relative;
+      z-index: 1;
+    }
+
+    /* ── TOP BAR ── */
+    #topbar {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 0 20px;
+      height: 52px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .topbar-back {
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 12px;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 10px;
+      border-radius: 6px;
+      transition: background .15s, color .15s;
+      white-space: nowrap;
+    }
+    .topbar-back:hover { background: var(--border); color: var(--text); }
+
+    .topbar-divider { color: var(--border); font-size: 18px; }
+
+    .topbar-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text);
+      white-space: nowrap;
+    }
+
+    .topbar-badge {
+      font-size: 10px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 20px;
+      background: rgba(34,197,94,.12);
+      color: var(--green);
+      letter-spacing: .3px;
+    }
+
+    #topbar-folder {
+      margin-left: auto;
+      font-size: 11px;
+      color: var(--subtle);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 320px;
+    }
+
+    /* ── BODY (sidebar + editor) ── */
+    #body {
+      display: flex;
+      flex: 1;
+      overflow: hidden;
+    }
+
+    /* ── SIDEBAR ── */
+    #sidebar {
+      width: 270px;
+      flex-shrink: 0;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .sidebar-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 11px 16px;
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .sidebar-head-label {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      color: var(--subtle);
+    }
+
+    .sidebar-stat {
+      font-size: 10px;
+      color: var(--subtle);
+      background: var(--border);
+      padding: 2px 7px;
+      border-radius: 10px;
+    }
+
+    /* Search */
+    .sidebar-search {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .sidebar-search input {
+      width: 100%;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 10px;
+      font-size: 12px;
+      color: var(--text);
+      outline: none;
+      transition: border-color .15s;
+    }
+    .sidebar-search input::placeholder { color: var(--subtle); }
+    .sidebar-search input:focus { border-color: var(--border-h); }
+
+    /* Tree */
+    #sidebar-tree {
+      flex: 1;
+      overflow-y: auto;
+      padding: 6px 0 12px;
+    }
+
+    .tree-folder { }
+
+    .tree-folder-hdr {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 14px;
+      cursor: pointer;
+      user-select: none;
+      transition: background .1s;
+    }
+    .tree-folder-hdr:hover { background: var(--surface2); }
+
+    .tree-arrow {
+      font-size: 8px;
+      color: var(--subtle);
+      transition: transform .15s;
+      width: 10px;
+      flex-shrink: 0;
+    }
+    .tree-folder.open .tree-arrow { transform: rotate(90deg); }
+
+    .tree-folder-icon { font-size: 13px; flex-shrink: 0; }
+
+    .tree-folder-name {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      flex: 1;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .tree-folder.open .tree-folder-name { color: var(--text); }
+
+    .tree-folder-count {
+      font-size: 10px;
+      color: var(--subtle);
+      background: var(--border);
+      padding: 1px 5px;
+      border-radius: 10px;
+      flex-shrink: 0;
+    }
+
+    .tree-files { display: none; }
+    .tree-folder.open .tree-files { display: block; }
+
+    .tree-file {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 14px 5px 28px;
+      cursor: pointer;
+      transition: background .1s, color .1s;
+      overflow: hidden;
+    }
+    .tree-file:hover { background: var(--surface2); }
+    .tree-file.active {
+      background: rgba(192,49,43,.1);
+      border-right: 2px solid var(--sacoa-red);
+    }
+    .tree-file.active .tree-file-label { color: var(--sacoa-red); }
+    .tree-file.active .tree-file-icon { filter: none; }
+
+    .tree-file-icon {
+      font-size: 12px;
+      flex-shrink: 0;
+      opacity: .6;
+    }
+    .tree-file.active .tree-file-icon { opacity: 1; }
+
+    .tree-file-label {
+      font-size: 12px;
+      color: var(--muted);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      flex: 1;
+    }
+
+    .tree-file-dirty {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--yellow);
+      flex-shrink: 0;
+      display: none;
+    }
+    .tree-file.dirty .tree-file-dirty { display: block; }
+
+    /* No results */
+    .sidebar-empty {
+      padding: 24px 16px;
+      text-align: center;
+      font-size: 12px;
+      color: var(--subtle);
+    }
+
+    /* ── EDITOR PANE ── */
+    #editor-pane {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* Empty state */
+    #empty-state {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      color: var(--subtle);
+      user-select: none;
+    }
+
+    .empty-icon { font-size: 52px; opacity: .25; }
+    .empty-title { font-size: 15px; font-weight: 600; color: var(--subtle); }
+    .empty-hint { font-size: 12px; color: var(--subtle); opacity: .7; }
+
+    /* File header */
+    #file-header {
+      display: none;
+      padding: 16px 22px 14px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+      flex-shrink: 0;
+    }
+
+    .fh-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .fh-icon { font-size: 18px; }
+
+    .fh-info { flex: 1; overflow: hidden; }
+
+    .fh-name {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .fh-path {
+      font-size: 11px;
+      color: var(--subtle);
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Toolbar */
+    #toolbar {
+      display: none;
+      align-items: center;
+      gap: 6px;
+      padding: 9px 20px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface2);
+      flex-shrink: 0;
+    }
+
+    .btn-tool {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 12px;
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background .12s, color .12s, border-color .12s;
+      white-space: nowrap;
+    }
+    .btn-tool:hover { background: var(--border); color: var(--text); border-color: var(--border-h); }
+
+    .tool-sep { width: 1px; height: 18px; background: var(--border); margin: 0 2px; }
+
+    .btn-save {
+      margin-left: auto;
+      background: var(--sacoa-red);
+      color: #fff;
+      border-color: var(--sacoa-red);
+    }
+    .btn-save:hover { background: var(--sacoa-red-h); border-color: var(--sacoa-red-h); color: #fff; }
+    .btn-save:disabled { opacity: .4; cursor: not-allowed; }
+
+    /* Editor textarea */
+    #editor-wrap {
+      display: none;
+      flex: 1;
+      overflow: hidden;
+      position: relative;
+    }
+
+    #json-editor {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      background: #0d1117;
+      color: #c9d1d9;
+      border: none;
+      outline: none;
+      padding: 20px 24px;
+      font-family: 'Cascadia Code', 'Fira Code', 'Consolas', 'Courier New', monospace;
+      font-size: 13px;
+      line-height: 1.75;
+      resize: none;
+      tab-size: 2;
+      caret-color: var(--sacoa-red);
+    }
+
+    #json-editor::selection { background: rgba(192,49,43,.25); }
+
+    /* Status bar */
+    #status-bar {
+      display: none;
+      align-items: center;
+      gap: 10px;
+      padding: 5px 20px;
+      border-top: 1px solid var(--border);
+      background: var(--surface);
+      flex-shrink: 0;
+      font-size: 11px;
+    }
+
+    .status-dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+    .dot-ok  { background: var(--green); }
+    .dot-err { background: var(--sacoa-red); }
+
+    .status-validity { display: flex; align-items: center; gap: 5px; }
+    .validity-ok  { color: var(--green); }
+    .validity-err { color: var(--sacoa-red); }
+
+    .status-sep { color: var(--border); }
+    .status-chars { color: var(--subtle); }
+
+    .status-right {
+      margin-left: auto;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .status-unsaved { color: var(--yellow); display: flex; align-items: center; gap: 4px; }
+    .status-saved-ok { color: var(--green); display: flex; align-items: center; gap: 4px; }
+    .kbd {
+      display: inline-block;
+      padding: 1px 5px;
+      background: var(--border);
+      border-radius: 3px;
+      font-size: 10px;
+      color: var(--subtle);
+    }
+
+    /* ── TOAST ── */
+    #toast {
+      position: fixed;
+      bottom: 28px;
+      right: 28px;
+      padding: 12px 18px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 500;
+      z-index: 200;
+      opacity: 0;
+      transform: translateY(6px);
+      transition: opacity .2s, transform .2s;
+      pointer-events: none;
+      max-width: 420px;
+      line-height: 1.5;
+    }
+    #toast.show { opacity: 1; transform: translateY(0); }
+    #toast.success { background: rgba(34,197,94,.12); color: #4ade80; border: 1px solid rgba(34,197,94,.25); }
+    #toast.error   { background: rgba(192,49,43,.15);  color: #ff6b6b; border: 1px solid rgba(192,49,43,.35); }
+    #toast.info    { background: var(--surface2); color: var(--muted); border: 1px solid var(--border); }
+
+    /* ── SCROLLBAR ── */
+    ::-webkit-scrollbar { width: 5px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--border-h); }
+  </style>
+</head>
+<body>
+
+<!-- ══════════════════════════════════════════════════════════════════════════
+     SETUP OVERLAY
+════════════════════════════════════════════════════════════════════════════ -->
+<div id="setup-overlay">
+  <div class="setup-card">
+    <span class="setup-icon">🔧</span>
+    <div class="setup-title">Services Editor</div>
+    <div class="setup-desc">
+      Select the root folder (e.g., <strong>Program Files</strong>) to get started.
+      The tool will automatically locate all <strong>DCS</strong> service folders
+      and list every <strong>.json</strong> configuration file inside them.
+    </div>
+
+    <div class="setup-steps">
+      <div class="setup-step-row">
+        <span class="step-num">1</span>
+        <span>Select the root folder that contains the DCS service directories.</span>
+      </div>
+      <div class="setup-step-row">
+        <span class="step-num">2</span>
+        <span>Browse and select any <code>.json</code> file from the sidebar.</span>
+      </div>
+      <div class="setup-step-row">
+        <span class="step-num">3</span>
+        <span>Edit the content and save — a timestamped backup is created automatically before every save.</span>
+      </div>
+    </div>
+
+    <button class="btn-primary" id="btn-pick" onclick="pickFolder()">
+      📂 Select Folder
+    </button>
+
+    <div id="setup-msg"></div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════════════════
+     MAIN APP
+════════════════════════════════════════════════════════════════════════════ -->
+<div id="app">
+
+  <!-- TOP BAR -->
+  <div id="topbar">
+    <a class="topbar-back" href="index.html">← Back</a>
+    <span class="topbar-divider">|</span>
+    <span class="topbar-title">Services Editor</span>
+    <span class="topbar-badge">JSON</span>
+    <span id="topbar-folder"></span>
+  </div>
+
+  <!-- BODY -->
+  <div id="body">
+
+    <!-- SIDEBAR -->
+    <div id="sidebar">
+      <div class="sidebar-head">
+        <span class="sidebar-head-label">DCS Services</span>
+        <span class="sidebar-stat" id="sidebar-stat">–</span>
+      </div>
+      <div class="sidebar-search">
+        <input type="text" id="search-input" placeholder="Filter files…"
+               oninput="filterTree(this.value)" autocomplete="off" spellcheck="false">
+      </div>
+      <div id="sidebar-tree"></div>
+    </div>
+
+    <!-- EDITOR PANE -->
+    <div id="editor-pane">
+
+      <!-- Empty state -->
+      <div id="empty-state">
+        <div class="empty-icon">📄</div>
+        <div class="empty-title">No file selected</div>
+        <div class="empty-hint">Choose a .json file from the sidebar</div>
+      </div>
+
+      <!-- File header (hidden until file is opened) -->
+      <div id="file-header">
+        <div class="fh-row">
+          <span class="fh-icon">📄</span>
+          <div class="fh-info">
+            <div class="fh-name" id="fh-name"></div>
+            <div class="fh-path" id="fh-path"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Toolbar -->
+      <div id="toolbar">
+        <button class="btn-tool" onclick="formatJson()" title="Prettify JSON with 2-space indentation">✨ Format</button>
+        <button class="btn-tool" onclick="validateJson()" title="Check if JSON is valid">✓ Validate</button>
+        <div class="tool-sep"></div>
+        <button class="btn-tool" onclick="reloadFile()" title="Discard changes and reload from disk">↺ Reload</button>
+        <button class="btn-tool btn-save" id="btn-save" onclick="saveFile()" disabled title="Save and create backup (Ctrl+S)">
+          💾 Save
+        </button>
+      </div>
+
+      <!-- Editor -->
+      <div id="editor-wrap">
+        <textarea id="json-editor"
+                  spellcheck="false"
+                  autocomplete="off"
+                  autocorrect="off"
+                  autocapitalize="off"
+                  oninput="onEditorInput()"
+                  onkeydown="onEditorKeydown(event)"></textarea>
+      </div>
+
+      <!-- Status bar -->
+      <div id="status-bar">
+        <div class="status-validity" id="sv-ok" style="display:none">
+          <span class="status-dot dot-ok"></span>
+          <span class="validity-ok">Valid JSON</span>
+        </div>
+        <div class="status-validity" id="sv-err" style="display:none">
+          <span class="status-dot dot-err"></span>
+          <span class="validity-err" id="sv-err-msg">Invalid JSON</span>
+        </div>
+        <span class="status-sep">·</span>
+        <span class="status-chars" id="status-chars">0 chars</span>
+        <div class="status-right">
+          <div id="s-unsaved" class="status-unsaved" style="display:none">
+            ● Unsaved changes &nbsp;<span class="kbd">Ctrl+S</span>
+          </div>
+          <div id="s-saved" class="status-saved-ok" style="display:none">
+            ✓ Saved
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /editor-pane -->
+  </div><!-- /body -->
+</div><!-- /app -->
+
+<!-- TOAST -->
+<div id="toast"></div>
+
+<script>
+'use strict';
+
+// ── STATE ────────────────────────────────────────────────────────────────────
+let rootHandle  = null;
+let fileTree    = [];   // [{folderName, folderHandle, files:[{name,relPath,handle,parentHandle}]}]
+let allEntries  = [];   // flat list for search
+let activeEntry = null; // {name, relPath, handle, parentHandle, folderName, treeEl}
+let isDirty     = false;
+let hasSaved    = false;
+let validateTimer = null;
+
+// ── SETUP ────────────────────────────────────────────────────────────────────
+async function pickFolder() {
+  if (!('showDirectoryPicker' in window)) {
+    setMsg('⚠ Your browser does not support the File System Access API. Use Chrome or Edge.', true);
+    return;
+  }
+
+  let handle;
+  try {
+    handle = await showDirectoryPicker({ mode: 'readwrite', id: 'services-root' });
+  } catch (e) {
+    if (e.name !== 'AbortError') setMsg('⚠ ' + e.message, true);
+    return;
+  }
+
+  const btn = document.getElementById('btn-pick');
+  btn.disabled = true;
+  setMsg('<span class="spinner"></span> Scanning for DCS service folders…');
+
+  try {
+    rootHandle = handle;
+    fileTree   = await buildTree(rootHandle);
+    allEntries = fileTree.flatMap(f => f.files);
+
+    const totalFiles   = allEntries.length;
+    const totalFolders = fileTree.length;
+
+    if (totalFolders === 0) {
+      setMsg('⚠ No folders containing "DCS" were found. Try a different root folder.', true);
+      btn.disabled = false;
+      return;
+    }
+
+    // Launch app
+    document.getElementById('setup-overlay').style.display = 'none';
+    const app = document.getElementById('app');
+    app.style.display = 'flex';
+
+    document.getElementById('topbar-folder').textContent =
+      '📁 ' + rootHandle.name + ' — ' + totalFolders + ' folder' +
+      (totalFolders !== 1 ? 's' : '') + ', ' + totalFiles + ' file' +
+      (totalFiles !== 1 ? 's' : '');
+
+    renderSidebar();
+
+  } catch (e) {
+    setMsg('⚠ Error: ' + e.message, true);
+    btn.disabled = false;
+    console.error(e);
+  }
+}
+
+function setMsg(html, isError) {
+  const el = document.getElementById('setup-msg');
+  el.innerHTML = html;
+  el.style.color = isError ? '#ff6b6b' : '';
+}
+
+// ── TREE BUILDING ────────────────────────────────────────────────────────────
+async function buildTree(rootH) {
+  const tree = [];
+
+  for await (const [name, handle] of rootH.entries()) {
+    if (handle.kind === 'directory' && name.toUpperCase().includes('DCS')) {
+      const files = await collectJson(handle, '');
+      if (files.length > 0) {
+        tree.push({ folderName: name, folderHandle: handle, files });
+      }
+    }
+  }
+
+  tree.sort((a, b) => a.folderName.localeCompare(b.folderName));
+  return tree;
+}
+
+async function collectJson(dirHandle, relPath) {
+  const files = [];
+
+  for await (const [name, handle] of dirHandle.entries()) {
+    const curPath = relPath ? relPath + '/' + name : name;
+
+    if (handle.kind === 'file' && name.toLowerCase().endsWith('.json')) {
+      files.push({ name, relPath: curPath, handle, parentHandle: dirHandle });
+    } else if (handle.kind === 'directory') {
+      const sub = await collectJson(handle, curPath);
+      files.push(...sub);
+    }
+  }
+
+  files.sort((a, b) => a.relPath.localeCompare(b.relPath));
+  return files;
+}
+
+// ── SIDEBAR RENDERING ────────────────────────────────────────────────────────
+function renderSidebar(filter) {
+  const q       = (filter || '').toLowerCase().trim();
+  const treeEl  = document.getElementById('sidebar-tree');
+  const statEl  = document.getElementById('sidebar-stat');
+
+  treeEl.innerHTML = '';
+
+  let visibleFiles = 0;
+
+  fileTree.forEach((folder, fi) => {
+    const visFiles = folder.files.filter(f =>
+      !q || f.relPath.toLowerCase().includes(q)
+    );
+
+    if (visFiles.length === 0) return;
+    visibleFiles += visFiles.length;
+
+    const folderDiv = document.createElement('div');
+    folderDiv.className = 'tree-folder open';
+
+    // Header
+    const hdr = document.createElement('div');
+    hdr.className = 'tree-folder-hdr';
+    hdr.innerHTML =
+      '<span class="tree-arrow">▶</span>' +
+      '<span class="tree-folder-icon">📁</span>' +
+      '<span class="tree-folder-name" title="' + esc(folder.folderName) + '">' + esc(folder.folderName) + '</span>' +
+      '<span class="tree-folder-count">' + visFiles.length + '</span>';
+    hdr.addEventListener('click', () => folderDiv.classList.toggle('open'));
+
+    // Files
+    const filesDiv = document.createElement('div');
+    filesDiv.className = 'tree-files';
+
+    visFiles.forEach(file => {
+      const fj = folder.files.indexOf(file);
+
+      const fileEl = document.createElement('div');
+      fileEl.className = 'tree-file';
+      fileEl.dataset.fi = fi;
+      fileEl.dataset.fj = fj;
+
+      const label = file.relPath.includes('/') ? file.relPath : file.name;
+      fileEl.innerHTML =
+        '<span class="tree-file-icon">{ }</span>' +
+        '<span class="tree-file-label" title="' + esc(file.relPath) + '">' + highlight(esc(label), esc(q)) + '</span>' +
+        '<span class="tree-file-dirty"></span>';
+
+      fileEl.addEventListener('click', () => openFile(fi, fj, fileEl));
+
+      // Re-apply active state if this was the previously selected file
+      if (activeEntry &&
+          activeEntry.folderName === folder.folderName &&
+          activeEntry.relPath === file.relPath) {
+        fileEl.classList.add('active');
+        activeEntry.treeEl = fileEl;
+        if (isDirty) fileEl.classList.add('dirty');
+      }
+
+      filesDiv.appendChild(fileEl);
+    });
+
+    folderDiv.appendChild(hdr);
+    folderDiv.appendChild(filesDiv);
+    treeEl.appendChild(folderDiv);
+  });
+
+  if (visibleFiles === 0) {
+    treeEl.innerHTML = '<div class="sidebar-empty">No files match "' + esc(q) + '"</div>';
+  }
+
+  statEl.textContent = visibleFiles + ' file' + (visibleFiles !== 1 ? 's' : '');
+}
+
+function filterTree(q) {
+  renderSidebar(q);
+}
+
+// Highlights matching substring in yellow
+function highlight(text, q) {
+  if (!q) return text;
+  const idx = text.toLowerCase().indexOf(q);
+  if (idx === -1) return text;
+  return text.slice(0, idx) +
+    '<mark style="background:rgba(251,191,36,.25);color:var(--yellow);border-radius:2px">' +
+    text.slice(idx, idx + q.length) + '</mark>' +
+    text.slice(idx + q.length);
+}
+
+// ── OPEN FILE ────────────────────────────────────────────────────────────────
+async function openFile(fi, fj, clickedEl) {
+  if (isDirty) {
+    if (!confirm('You have unsaved changes. Discard them and open another file?')) return;
+  }
+
+  // Deactivate previous
+  document.querySelectorAll('.tree-file.active').forEach(el => {
+    el.classList.remove('active', 'dirty');
+  });
+  clickedEl.classList.add('active');
+
+  const folder = fileTree[fi];
+  const file   = folder.files[fj];
+
+  activeEntry = { ...file, folderName: folder.folderName, treeEl: clickedEl };
+  isDirty  = false;
+  hasSaved = false;
+
+  let content;
+  try {
+    const f = await file.handle.getFile();
+    content  = await f.text();
+  } catch (e) {
+    showToast('Failed to read file: ' + e.message, 'error');
+    return;
+  }
+
+  // Show editor panels
+  document.getElementById('empty-state').style.display = 'none';
+  document.getElementById('file-header').style.display = 'block';
+  document.getElementById('toolbar').style.display     = 'flex';
+  document.getElementById('editor-wrap').style.display = 'block';
+  document.getElementById('status-bar').style.display  = 'flex';
+
+  // Fill header
+  document.getElementById('fh-name').textContent =
+    file.name;
+  document.getElementById('fh-path').textContent =
+    folder.folderName + (file.relPath !== file.name ? '  /  ' + file.relPath : '');
+
+  // Fill editor
+  document.getElementById('json-editor').value = content;
+  document.getElementById('json-editor').focus();
+
+  // Reset state
+  updateDirty();
+  scheduleValidate(0);
+}
+
+// ── EDITOR EVENTS ────────────────────────────────────────────────────────────
+function onEditorKeydown(e) {
+  // Ctrl+S → save
+  if ((e.ctrlKey || e.metaKey) && e.key === 's') {
+    e.preventDefault();
+    saveFile();
+    return;
+  }
+  // Tab → 2 spaces
+  if (e.key === 'Tab') {
+    e.preventDefault();
+    const ta    = e.target;
+    const start = ta.selectionStart;
+    const end   = ta.selectionEnd;
+    ta.value = ta.value.slice(0, start) + '  ' + ta.value.slice(end);
+    ta.selectionStart = ta.selectionEnd = start + 2;
+  }
+}
+
+function onEditorInput() {
+  if (!isDirty) {
+    isDirty = true;
+    updateDirty();
+  }
+  scheduleValidate(350);
+  updateCharCount();
+}
+
+function scheduleValidate(delay) {
+  clearTimeout(validateTimer);
+  validateTimer = setTimeout(runValidate, delay);
+}
+
+function runValidate() {
+  const val = document.getElementById('json-editor').value;
+  let valid = true;
+  let errMsg = '';
+  try { JSON.parse(val); } catch (e) { valid = false; errMsg = e.message; }
+  document.getElementById('sv-ok').style.display    = valid ? 'flex' : 'none';
+  document.getElementById('sv-err').style.display   = valid ? 'none' : 'flex';
+  document.getElementById('sv-err-msg').textContent = 'Invalid JSON' + (errMsg ? ': ' + errMsg : '');
+  updateCharCount();
+}
+
+function updateCharCount() {
+  const len = document.getElementById('json-editor').value.length;
+  document.getElementById('status-chars').textContent =
+    len.toLocaleString() + ' char' + (len !== 1 ? 's' : '');
+}
+
+function updateDirty() {
+  document.getElementById('s-unsaved').style.display = isDirty ? 'flex' : 'none';
+  document.getElementById('s-saved').style.display   = (!isDirty && hasSaved) ? 'flex' : 'none';
+  document.getElementById('btn-save').disabled       = !isDirty;
+
+  // Sidebar dot
+  if (activeEntry && activeEntry.treeEl) {
+    activeEntry.treeEl.classList.toggle('dirty', isDirty);
+  }
+}
+
+// ── TOOLBAR ACTIONS ──────────────────────────────────────────────────────────
+function formatJson() {
+  const ta = document.getElementById('json-editor');
+  try {
+    const parsed = JSON.parse(ta.value);
+    ta.value = JSON.stringify(parsed, null, 2);
+    if (!isDirty) { isDirty = true; updateDirty(); }
+    scheduleValidate(0);
+    showToast('JSON formatted', 'success');
+  } catch (e) {
+    showToast('Cannot format — invalid JSON: ' + e.message, 'error');
+  }
+}
+
+function validateJson() {
+  const val = document.getElementById('json-editor').value;
+  try {
+    JSON.parse(val);
+    showToast('✓ Valid JSON', 'success');
+  } catch (e) {
+    showToast('✗ Invalid JSON: ' + e.message, 'error');
+  }
+}
+
+async function reloadFile() {
+  if (!activeEntry) return;
+  if (isDirty && !confirm('Discard all changes and reload from disk?')) return;
+
+  try {
+    const f = await activeEntry.handle.getFile();
+    document.getElementById('json-editor').value = await f.text();
+    isDirty  = false;
+    hasSaved = false;
+    updateDirty();
+    scheduleValidate(0);
+    showToast('File reloaded from disk', 'info');
+  } catch (e) {
+    showToast('Reload failed: ' + e.message, 'error');
+  }
+}
+
+async function saveFile() {
+  if (!activeEntry || !isDirty) return;
+
+  const content = document.getElementById('json-editor').value;
+
+  // Must be valid JSON before saving
+  try {
+    JSON.parse(content);
+  } catch (e) {
+    showToast('✗ Cannot save — fix invalid JSON first: ' + e.message, 'error');
+    return;
+  }
+
+  try {
+    // ── 1. Read original content for backup ──────────────────────────
+    const originalFile    = await activeEntry.handle.getFile();
+    const originalContent = await originalFile.text();
+
+    // ── 2. Build backup filename ─────────────────────────────────────
+    const now  = new Date();
+    const pad  = n => String(n).padStart(2, '0');
+    const ts   = now.getFullYear().toString() +
+                 pad(now.getMonth() + 1) +
+                 pad(now.getDate()) + '_' +
+                 pad(now.getHours()) +
+                 pad(now.getMinutes()) +
+                 pad(now.getSeconds());
+    const base       = activeEntry.name.replace(/\.json$/i, '');
+    const backupName = base + '_' + ts + '.bak';
+
+    // ── 3. Write backup ──────────────────────────────────────────────
+    const backupHandle   = await activeEntry.parentHandle.getFileHandle(backupName, { create: true });
+    const backupWritable = await backupHandle.createWritable();
+    await backupWritable.write(originalContent);
+    await backupWritable.close();
+
+    // ── 4. Write new content ─────────────────────────────────────────
+    const writable = await activeEntry.handle.createWritable();
+    await writable.write(content);
+    await writable.close();
+
+    isDirty  = false;
+    hasSaved = true;
+    updateDirty();
+    showToast('✓ Saved!  Backup → ' + backupName, 'success');
+
+  } catch (e) {
+    showToast('Save failed: ' + e.message, 'error');
+    console.error(e);
+  }
+}
+
+// ── TOAST ────────────────────────────────────────────────────────────────────
+let toastTimer;
+function showToast(msg, type) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className   = 'show ' + (type || 'info');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { el.className = (type || 'info'); }, 4000);
+}
+
+// ── UTILS ────────────────────────────────────────────────────────────────────
+function esc(s) {
+  return String(s)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+</script>
+</body>
+</html>
