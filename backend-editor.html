@@ -4,6 +4,9 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Backend Editor — EVO ASSIST</title>
+  <script>
+  (function(){try{var s=JSON.parse(localStorage.getItem('evo_session'));if(!s||!s.token||(Date.now()-s.loginTime)>86400000){localStorage.removeItem('evo_session');location.replace('index.html');}}catch(e){location.replace('index.html');}})();
+  </script>
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
@@ -359,17 +362,18 @@
       Your browser does not support direct file saving.<br>
       Please use Chrome or Edge.
     </div>
-    <a class="setup-back" href="index.html">← Back to Menu</a>
+    <a class="setup-back" href="dashboard.html">← Back to Menu</a>
   </div>
 </div>
 
 <!-- EDITOR -->
 <div id="editor">
   <div id="topbar">
-    <a id="topbar-back" href="index.html">← Menu</a>
+    <a id="topbar-back" href="dashboard.html">← Menu</a>
     <span id="filename">—</span>
     <span id="save-status">✓ Saved</span>
     <button id="save-btn">💾 Save</button>
+    <button onclick="localStorage.removeItem('evo_session');location.href='index.html'" style="margin-left:auto;padding:5px 12px;background:transparent;color:#4a6080;border:1px solid #1e2d45;border-radius:6px;font-size:11px;font-weight:500;cursor:pointer;" onmouseover="this.style.color='#e8edf5';this.style.borderColor='#2e4268'" onmouseout="this.style.color='#4a6080';this.style.borderColor='#1e2d45'">↩ Logout</button>
   </div>
   <div id="layout">
     <div id="sidebar">
