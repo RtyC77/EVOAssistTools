@@ -1,6 +1,10 @@
 $port = if ($env:PORT) { [int]$env:PORT } else { 8080 }
 $root = $PSScriptRoot
 
+# ── Logs directory ─────────────────────────────────────────────────────────────
+$logsDir = Join-Path $root 'Logs'
+if (-not (Test-Path $logsDir)) { New-Item -ItemType Directory -Path $logsDir | Out-Null }
+
 # ── Detect LAN IP ──────────────────────────────────────────────────────────────
 $lanIP = (Get-NetIPAddress -AddressFamily IPv4 |
           Where-Object { $_.InterfaceAlias -notmatch 'Loopback|Bluetooth|vEthernet' -and
@@ -15,10 +19,8 @@ try {
   $existing = Get-NetFirewallRule -DisplayName $ruleName -ErrorAction SilentlyContinue
   if (-not $existing) {
     New-NetFirewallRule -DisplayName $ruleName `
-                        -Direction Inbound `
-                        -Protocol TCP `
-                        -LocalPort $port `
-                        -Action Allow `
+                        -Direction Inbound -Protocol TCP `
+                        -LocalPort $port -Action Allow `
                         -ErrorAction Stop | Out-Null
     Write-Host "Firewall rule added for port $port."
   }
@@ -40,6 +42,19 @@ $mimeTypes = @{
   '.ico'  = 'image/x-icon'
 }
 
+# ── Helpers ────────────────────────────────────────────────────────────────────
+function Send-Response($stream, $status, $contentType, $bodyBytes) {
+  $hdrs = [System.Text.Encoding]::UTF8.GetBytes(
+    "HTTP/1.1 $status`r`nContent-Type: $contentType`r`nContent-Length: $($bodyBytes.Length)`r`nAccess-Control-Allow-Origin: *`r`nCache-Control: no-cache`r`nConnection: close`r`n`r`n"
+  )
+  $stream.Write($hdrs, 0, $hdrs.Length)
+  $stream.Write($bodyBytes, 0, $bodyBytes.Length)
+}
+
+function Json-Response($stream, $json) {
+  Send-Response $stream '200 OK' 'application/json; charset=utf-8' ([System.Text.Encoding]::UTF8.GetBytes($json))
+}
+
 # ── Start TCP listener on all interfaces ───────────────────────────────────────
 $endpoint = [System.Net.IPEndPoint]::new([System.Net.IPAddress]::Any, $port)
 $listener = [System.Net.Sockets.TcpListener]::new($endpoint)
@@ -51,8 +66,7 @@ Write-Host ""
 Write-Host "  Local   : http://127.0.0.1:$port"
 Write-Host "  Network : http://${lanIP}:$port"
 Write-Host ""
-Write-Host "  Other computers on the network can access:"
-Write-Host "  http://${lanIP}:$port"
+Write-Host "  Logs folder : $logsDir"
 Write-Host ""
 Write-Host "  Press Ctrl+C to stop the server."
 Write-Host ""
@@ -63,47 +77,96 @@ while ($true) {
   try {
     $client = $listener.AcceptTcpClient()
     $stream = $client.GetStream()
-    $stream.ReadTimeout  = 2000
+    $stream.ReadTimeout  = 3000
     $stream.WriteTimeout = 5000
 
-    # Read request
-    $buf  = New-Object byte[] 16384
+    # Read request (up to 32KB — enough for any log POST body)
+    $buf  = New-Object byte[] 32768
     $read = $stream.Read($buf, 0, $buf.Length)
     if ($read -le 0) { $client.Close(); continue }
     $req  = [System.Text.Encoding]::UTF8.GetString($buf, 0, $read)
 
-    # Parse URL
+    # Parse request line
     $firstLine = $req.Split("`n")[0].Trim()
     $parts     = $firstLine.Split(' ')
+    $method    = if ($parts.Length -ge 1) { $parts[0].ToUpper() } else { 'GET' }
     $urlPath   = if ($parts.Length -ge 2) { $parts[1] } else { '/' }
     $urlPath   = $urlPath.Split('?')[0]
-    if ($urlPath -eq '/') { $urlPath = '/index.html' }
 
-    # Prevent path traversal
-    $filePath = [System.IO.Path]::GetFullPath((Join-Path $root $urlPath.TrimStart('/')))
-    if (-not $filePath.StartsWith($root)) {
-      $body = [System.Text.Encoding]::UTF8.GetBytes('403 Forbidden')
-      $head = [System.Text.Encoding]::UTF8.GetBytes("HTTP/1.1 403 Forbidden`r`nContent-Length: $($body.Length)`r`nConnection: close`r`n`r`n")
-      $stream.Write($head, 0, $head.Length)
-      $stream.Write($body, 0, $body.Length)
-      $client.Close(); continue
+    # ── CORS preflight ──────────────────────────────────────────────────────────
+    if ($method -eq 'OPTIONS') {
+      $h = [System.Text.Encoding]::UTF8.GetBytes(
+        "HTTP/1.1 204 No Content`r`nAccess-Control-Allow-Origin: *`r`nAccess-Control-Allow-Methods: GET,POST,OPTIONS`r`nAccess-Control-Allow-Headers: Content-Type`r`nConnection: close`r`n`r`n"
+      )
+      $stream.Write($h, 0, $h.Length)
     }
 
-    # Serve file or 404
-    if (Test-Path $filePath -PathType Leaf) {
-      $ext  = [System.IO.Path]::GetExtension($filePath).ToLower()
-      $mime = if ($mimeTypes.ContainsKey($ext)) { $mimeTypes[$ext] } else { 'application/octet-stream' }
-      $body = [System.IO.File]::ReadAllBytes($filePath)
-      $head = [System.Text.Encoding]::UTF8.GetBytes(
-        "HTTP/1.1 200 OK`r`nContent-Type: $mime`r`nContent-Length: $($body.Length)`r`nCache-Control: no-cache`r`nConnection: close`r`n`r`n"
-      )
-      $stream.Write($head, 0, $head.Length)
-      $stream.Write($body, 0, $body.Length)
-    } else {
-      $body = [System.Text.Encoding]::UTF8.GetBytes('404 Not Found')
-      $head = [System.Text.Encoding]::UTF8.GetBytes("HTTP/1.1 404 Not Found`r`nContent-Length: $($body.Length)`r`nConnection: close`r`n`r`n")
-      $stream.Write($head, 0, $head.Length)
-      $stream.Write($body, 0, $body.Length)
+    # ── API: POST /api/log — append entry to user's .txt file ──────────────────
+    elseif ($urlPath -eq '/api/log' -and $method -eq 'POST') {
+      try {
+        $sep     = $req.IndexOf("`r`n`r`n")
+        $bodyStr = if ($sep -ge 0) { $req.Substring($sep + 4).Trim() } else { '' }
+        $entry   = $bodyStr | ConvertFrom-Json
+
+        # Sanitize username → safe filename  (admin → admin, user@x.com → user_at_x.com)
+        $safeUser = ([string]$entry.user) -replace '@', '_at_' -replace '[<>:"/\\|?*\x00-\x1f]', '_'
+        $logFile  = Join-Path $logsDir "$safeUser.txt"
+
+        # Format timestamp from Unix ms epoch
+        $dt    = [DateTimeOffset]::FromUnixTimeMilliseconds([long]$entry.ts).ToLocalTime()
+        $tsStr = $dt.ToString('yyyy-MM-dd HH:mm:ss')
+        $line  = "[$tsStr] [$($entry.tool)] $($entry.action) | $($entry.details)"
+
+        Add-Content -Path $logFile -Value $line -Encoding UTF8
+        Json-Response $stream '{"ok":true}'
+      } catch {
+        Json-Response $stream '{"ok":false}'
+      }
+    }
+
+    # ── API: GET /api/logs — return all users' log files as JSON ───────────────
+    elseif ($urlPath -eq '/api/logs' -and $method -eq 'GET') {
+      try {
+        $arr   = [System.Collections.ArrayList]@()
+        $files = Get-ChildItem -Path $logsDir -Filter '*.txt' -ErrorAction SilentlyContinue | Sort-Object Name
+        foreach ($f in $files) {
+          $lines   = @(Get-Content -Path $f.FullName -Encoding UTF8 -ErrorAction SilentlyContinue)
+          $display = $f.BaseName -replace '_at_', '@'
+          [void]$arr.Add([PSCustomObject]@{ user = $display; lines = $lines })
+        }
+        $json = if ($arr.Count -eq 0) { '[]' } else { ConvertTo-Json -InputObject @($arr) -Depth 4 -Compress }
+        Json-Response $stream $json
+      } catch {
+        Json-Response $stream '[]'
+      }
+    }
+
+    # ── API: POST /api/logs/clear — delete all log files ───────────────────────
+    elseif ($urlPath -eq '/api/logs/clear' -and $method -eq 'POST') {
+      try {
+        Get-ChildItem -Path $logsDir -Filter '*.txt' | Remove-Item -Force
+        Json-Response $stream '{"ok":true}'
+      } catch {
+        Json-Response $stream '{"ok":false}'
+      }
+    }
+
+    # ── Static file serving ────────────────────────────────────────────────────
+    else {
+      if ($urlPath -eq '/') { $urlPath = '/index.html' }
+
+      $filePath = [System.IO.Path]::GetFullPath((Join-Path $root $urlPath.TrimStart('/')))
+      if (-not $filePath.StartsWith($root)) {
+        Send-Response $stream '403 Forbidden' 'text/plain' ([System.Text.Encoding]::UTF8.GetBytes('403 Forbidden'))
+      }
+      elseif (Test-Path $filePath -PathType Leaf) {
+        $ext  = [System.IO.Path]::GetExtension($filePath).ToLower()
+        $mime = if ($mimeTypes.ContainsKey($ext)) { $mimeTypes[$ext] } else { 'application/octet-stream' }
+        Send-Response $stream "200 OK" $mime ([System.IO.File]::ReadAllBytes($filePath))
+      }
+      else {
+        Send-Response $stream '404 Not Found' 'text/plain' ([System.Text.Encoding]::UTF8.GetBytes('404 Not Found'))
+      }
     }
 
     $stream.Flush()

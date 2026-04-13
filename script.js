@@ -101,12 +101,19 @@ function secureToken() {
 // ── AUDIT LOG ─────────────────────────────────────────────────────────────────
 function addAuditLog(tool, action, details) {
   try {
-    const s    = JSON.parse(localStorage.getItem(STORAGE_SESSION) || 'null');
-    const user = s ? s.email : 'unknown';
-    const logs = JSON.parse(localStorage.getItem(STORAGE_AUDIT) || '[]');
-    logs.unshift({ ts: Date.now(), user, tool, action, details });
+    const s     = JSON.parse(localStorage.getItem(STORAGE_SESSION) || 'null');
+    const user  = s ? s.email : 'unknown';
+    const entry = { ts: Date.now(), user, tool, action, details };
+    const logs  = JSON.parse(localStorage.getItem(STORAGE_AUDIT) || '[]');
+    logs.unshift(entry);
     if (logs.length > MAX_AUDIT) logs.length = MAX_AUDIT;
     localStorage.setItem(STORAGE_AUDIT, JSON.stringify(logs));
+    // Persist to server log file (fire-and-forget)
+    fetch('/api/log', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(entry)
+    }).catch(function() {});
   } catch(e) { /* non-blocking */ }
 }
 

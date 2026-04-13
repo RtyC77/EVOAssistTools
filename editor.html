@@ -714,12 +714,18 @@ function elemBorder(name, selected) { return `rgba(${elemRgb(name)},${selected ?
 ═══════════════════════════════════════════════════════════════ */
 function auditLog(action, details) {
   try {
-    const s    = JSON.parse(localStorage.getItem('evo_session') || 'null');
-    const user = s ? s.email : 'unknown';
-    const logs = JSON.parse(localStorage.getItem('evo_audit') || '[]');
-    logs.unshift({ ts: Date.now(), user, tool: 'Kiosk UI Editor', action, details });
+    const s     = JSON.parse(localStorage.getItem('evo_session') || 'null');
+    const user  = s ? s.email : 'unknown';
+    const entry = { ts: Date.now(), user, tool: 'Kiosk UI Editor', action, details };
+    const logs  = JSON.parse(localStorage.getItem('evo_audit') || '[]');
+    logs.unshift(entry);
     if (logs.length > 1000) logs.length = 1000;
     localStorage.setItem('evo_audit', JSON.stringify(logs));
+    fetch('/api/log', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(entry)
+    }).catch(function() {});
   } catch(e) {}
 }
 auditLog('open_tool', 'Opened Kiosk UI Editor');

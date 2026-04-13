@@ -709,10 +709,16 @@
       try {
         var s = JSON.parse(localStorage.getItem('evo_session'));
         var user = s ? s.email : 'unknown';
+        var entry = { ts: Date.now(), user: user, tool: 'Auth', action: 'logout', details: 'User logged out' };
         var logs = JSON.parse(localStorage.getItem('evo_audit') || '[]');
-        logs.unshift({ ts: Date.now(), user: user, tool: 'Auth', action: 'logout', details: 'User logged out' });
+        logs.unshift(entry);
         if (logs.length > 1000) logs.length = 1000;
         localStorage.setItem('evo_audit', JSON.stringify(logs));
+        fetch('/api/log', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(entry)
+        }).catch(function() {});
       } catch(e) {}
       localStorage.removeItem('evo_session');
       location.href = 'index.html';
@@ -739,29 +745,61 @@
     document.getElementById('btn-export-csv').addEventListener('click', exportCSV);
     document.getElementById('btn-clear-logs').addEventListener('click', function() {
       if (!confirm('Clear ALL audit logs? This cannot be undone.')) return;
-      localStorage.removeItem('evo_audit');
-      renderTable();
+      fetch('/api/logs/clear', { method: 'POST' })
+        .then(function() { _cachedLogs = []; populateFilters(); renderTable(); })
+        .catch(function() { alert('Failed to clear logs.'); });
     });
 
+    // ── Cached log entries (fetched from server) ──────────────────────────────
+    var _cachedLogs = [];
+
     function openLogs() {
-      populateFilters();
-      renderTable();
       overlay.classList.add('open');
+      fetchAndRender();
     }
 
     function closeLogs() {
       overlay.classList.remove('open');
     }
 
-    function getLogs() {
-      try { return JSON.parse(localStorage.getItem('evo_audit') || '[]'); }
-      catch(e) { return []; }
+    // Parse a server log line: [YYYY-MM-DD HH:MM:SS] [Tool] action | details
+    var _lineRe = /^\[(.+?)\] \[(.+?)\] ([^|]+?)\s*\|\s*(.*)$/;
+
+    function fetchAndRender() {
+      logsCount.textContent = 'Loading…';
+      fetch('/api/logs')
+        .then(function(r) { return r.json(); })
+        .then(function(data) {
+          // data = [{user, lines:[...]}, ...]
+          var entries = [];
+          data.forEach(function(ud) {
+            (ud.lines || []).forEach(function(line) {
+              var m = _lineRe.exec(line);
+              if (m) {
+                entries.push({
+                  tsStr:   m[1],
+                  tool:    m[2],
+                  action:  m[3].trim(),
+                  details: m[4].trim(),
+                  user:    ud.user
+                });
+              }
+            });
+          });
+          // Sort newest first
+          entries.sort(function(a, b) { return b.tsStr < a.tsStr ? -1 : b.tsStr > a.tsStr ? 1 : 0; });
+          _cachedLogs = entries;
+          populateFilters();
+          renderTable();
+        })
+        .catch(function() {
+          logsCount.textContent = 'Error loading logs';
+        });
     }
 
     function populateFilters() {
-      var logs = getLogs();
-      var users = Array.from(new Set(logs.map(function(l) { return l.user; }))).sort();
-      var tools = Array.from(new Set(logs.map(function(l) { return l.tool; }))).sort();
+      var users = Array.from(new Set(_cachedLogs.map(function(l) { return l.user; }))).sort();
+      var tools = Array.from(new Set(_cachedLogs.map(function(l) { return l.tool; }))).sort();
 
       var selUser = filterUser.value;
       var selTool = filterTool.value;
@@ -797,22 +835,14 @@
       return 'badge-default';
     }
 
-    function fmtDate(ts) {
-      var d = new Date(ts);
-      var pad = function(n) { return String(n).padStart(2, '0'); };
-      return d.getFullYear() + '-' + pad(d.getMonth()+1) + '-' + pad(d.getDate())
-           + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds());
-    }
-
     function renderTable() {
-      var logs = getLogs();
       var uf = filterUser.value;
       var tf = filterTool.value;
       var af = filterAct.value;
 
-      var filtered = logs.filter(function(l) {
-        if (uf && l.user !== uf) return false;
-        if (tf && l.tool !== tf) return false;
+      var filtered = _cachedLogs.filter(function(l) {
+        if (uf && l.user   !== uf) return false;
+        if (tf && l.tool   !== tf) return false;
         if (af && l.action !== af) return false;
         return true;
       });
@@ -825,7 +855,7 @@
 
         var tdTs = document.createElement('td');
         tdTs.className = 'log-ts';
-        tdTs.textContent = fmtDate(l.ts);
+        tdTs.textContent = l.tsStr;
 
         var tdUser = document.createElement('td');
         tdUser.className = 'log-user';
@@ -861,14 +891,13 @@
     }
 
     function exportCSV() {
-      var logs = getLogs();
       var rows = [['Time','User','Tool','Action','Details']];
-      logs.forEach(function(l) {
+      _cachedLogs.forEach(function(l) {
         rows.push([
-          fmtDate(l.ts),
-          l.user || '',
-          l.tool || '',
-          l.action || '',
+          l.tsStr,
+          l.user    || '',
+          l.tool    || '',
+          l.action  || '',
           (l.details || '').replace(/"/g, '""')
         ]);
       });
