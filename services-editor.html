@@ -784,7 +784,7 @@ async function pickFolder() {
 
   const btn = document.getElementById('btn-pick');
   btn.disabled = true;
-  setMsg('<span class="spinner"></span> Scanning for DCS service folders (searching subfolders)…');
+  setMsg('Scanning for DCS service folders (searching subfolders)…');
 
   try {
     rootHandle = handle;
@@ -820,9 +820,18 @@ async function pickFolder() {
   }
 }
 
-function setMsg(html, isError) {
+function setMsg(text, isError) {
   const el = document.getElementById('setup-msg');
-  el.innerHTML = html;
+  el.textContent = '';
+  if (!isError && text.includes('Scanning')) {
+    // Show spinner + text safely — no user input involved
+    const sp = document.createElement('span');
+    sp.className = 'spinner';
+    el.appendChild(sp);
+    el.appendChild(document.createTextNode(' ' + text.replace(/<[^>]+>/g, '')));
+  } else {
+    el.textContent = text;
+  }
   el.style.color = isError ? '#ff6b6b' : '';
 }
 
