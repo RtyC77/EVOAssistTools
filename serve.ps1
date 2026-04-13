@@ -127,14 +127,19 @@ while ($true) {
     # ── API: GET /api/logs — return all users' log files as JSON ───────────────
     elseif ($urlPath -eq '/api/logs' -and $method -eq 'GET') {
       try {
-        $arr   = [System.Collections.ArrayList]@()
         $files = Get-ChildItem -Path $logsDir -Filter '*.txt' -ErrorAction SilentlyContinue | Sort-Object Name
+        # Build JSON manually — avoids PowerShell single-element array serialization bug
+        $parts = [System.Collections.ArrayList]@()
         foreach ($f in $files) {
-          $lines   = @(Get-Content -Path $f.FullName -Encoding UTF8 -ErrorAction SilentlyContinue)
-          $display = $f.BaseName -replace '_at_', '@'
-          [void]$arr.Add([PSCustomObject]@{ user = $display; lines = $lines })
+          $rawLines = @(Get-Content -Path $f.FullName -Encoding UTF8 -ErrorAction SilentlyContinue)
+          $display  = $f.BaseName -replace '_at_', '@'
+          $escaped  = $display -replace '\\', '\\' -replace '"', '\"'
+          $lineArr  = '[' + (($rawLines | ForEach-Object {
+            '"' + ($_ -replace '\\', '\\' -replace '"', '\"') + '"'
+          }) -join ',') + ']'
+          [void]$parts.Add("{`"user`":`"$escaped`",`"lines`":$lineArr}")
         }
-        $json = if ($arr.Count -eq 0) { '[]' } else { ConvertTo-Json -InputObject @($arr) -Depth 4 -Compress }
+        $json = '[' + ($parts -join ',') + ']'
         Json-Response $stream $json
       } catch {
         Json-Response $stream '[]'

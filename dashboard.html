@@ -417,8 +417,18 @@
       font-weight: 600;
     }
 
+    .logs-refresh-info {
+      font-size: 11px;
+      color: var(--subtle);
+      white-space: nowrap;
+    }
+
+    .logs-refresh-info strong {
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
     .logs-close {
-      margin-left: auto;
       background: none;
       border: none;
       color: var(--subtle);
@@ -573,6 +583,8 @@
       <div class="logs-header">
         <span class="logs-title">📋 Activity Logs</span>
         <span class="logs-count" id="logs-count">0 entries</span>
+        <span class="logs-refresh-info" id="logs-refresh-info">Next update in <strong id="logs-countdown">15</strong>s</span>
+        <button class="btn-log-action" id="btn-refresh-now" style="margin-left:auto;margin-right:8px;">↺ Refresh</button>
         <button class="logs-close" id="logs-close" aria-label="Close">✕</button>
       </div>
       <div class="logs-filters">
@@ -725,16 +737,21 @@
     }
 
     // ── LOGS MODAL ────────────────────────────────────────────────────────────
-    var overlay    = document.getElementById('logs-overlay');
-    var logsCount  = document.getElementById('logs-count');
-    var logsTbody  = document.getElementById('logs-tbody');
-    var logsEmpty  = document.getElementById('logs-empty');
-    var filterUser = document.getElementById('filter-user');
-    var filterTool = document.getElementById('filter-tool');
-    var filterAct  = document.getElementById('filter-action');
+    var overlay      = document.getElementById('logs-overlay');
+    var logsCount    = document.getElementById('logs-count');
+    var logsTbody    = document.getElementById('logs-tbody');
+    var logsEmpty    = document.getElementById('logs-empty');
+    var filterUser   = document.getElementById('filter-user');
+    var filterTool   = document.getElementById('filter-tool');
+    var filterAct    = document.getElementById('filter-action');
+    var logsCountdown = document.getElementById('logs-countdown');
 
     document.getElementById('btn-logs').addEventListener('click', openLogs);
     document.getElementById('logs-close').addEventListener('click', closeLogs);
+    document.getElementById('btn-refresh-now').addEventListener('click', function() {
+      resetCountdown();
+      fetchAndRender();
+    });
     overlay.addEventListener('click', function(e) { if (e.target === overlay) closeLogs(); });
     document.addEventListener('keydown', function(e) { if (e.key === 'Escape') closeLogs(); });
 
@@ -751,15 +768,41 @@
     });
 
     // ── Cached log entries (fetched from server) ──────────────────────────────
-    var _cachedLogs = [];
+    var _cachedLogs     = [];
+    var _refreshTimer   = null;
+    var _countdownSecs  = 15;
+
+    function resetCountdown() {
+      _countdownSecs = 15;
+      if (logsCountdown) logsCountdown.textContent = _countdownSecs;
+    }
+
+    function startAutoRefresh() {
+      stopAutoRefresh();
+      resetCountdown();
+      _refreshTimer = setInterval(function() {
+        _countdownSecs--;
+        if (logsCountdown) logsCountdown.textContent = _countdownSecs;
+        if (_countdownSecs <= 0) {
+          resetCountdown();
+          fetchAndRender();
+        }
+      }, 1000);
+    }
+
+    function stopAutoRefresh() {
+      if (_refreshTimer) { clearInterval(_refreshTimer); _refreshTimer = null; }
+    }
 
     function openLogs() {
       overlay.classList.add('open');
       fetchAndRender();
+      startAutoRefresh();
     }
 
     function closeLogs() {
       overlay.classList.remove('open');
+      stopAutoRefresh();
     }
 
     // Parse a server log line: [YYYY-MM-DD HH:MM:SS] [Tool] action | details
@@ -768,8 +811,12 @@
     function fetchAndRender() {
       logsCount.textContent = 'Loading…';
       fetch('/api/logs')
-        .then(function(r) { return r.json(); })
+        .then(function(r) {
+          if (!r.ok) throw new Error('HTTP ' + r.status);
+          return r.json();
+        })
         .then(function(data) {
+          if (!Array.isArray(data)) throw new Error('Unexpected response format');
           // data = [{user, lines:[...]}, ...]
           var entries = [];
           data.forEach(function(ud) {
@@ -792,8 +839,12 @@
           populateFilters();
           renderTable();
         })
-        .catch(function() {
-          logsCount.textContent = 'Error loading logs';
+        .catch(function(err) {
+          logsCount.textContent = '⚠ Server unreachable — restart serve.cmd';
+          logsTbody.innerHTML = '';
+          logsEmpty.textContent = 'Cannot connect to the log server. Make sure serve.cmd is running, then refresh.';
+          logsEmpty.style.display = 'block';
+          document.getElementById('logs-table').style.display = 'none';
         });
     }
 
