@@ -1,0 +1,12 @@
+# Runtime log files
+Logs/
+
+# Local test / scratch folders
+Kiosk Testes/
+
+# Claude Code local config
+.claude/
+
+# Windows
+Thumbs.db
+desktop.ini
