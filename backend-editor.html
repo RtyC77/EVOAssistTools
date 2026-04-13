@@ -390,6 +390,19 @@
 <script>
   'use strict';
 
+  // ── AUDIT LOG ──────────────────────────────────────────────────────────────
+  function auditLog(action, details) {
+    try {
+      const s    = JSON.parse(localStorage.getItem('evo_session') || 'null');
+      const user = s ? s.email : 'unknown';
+      const logs = JSON.parse(localStorage.getItem('evo_audit') || '[]');
+      logs.unshift({ ts: Date.now(), user, tool: 'Backend Editor', action, details });
+      if (logs.length > 1000) logs.length = 1000;
+      localStorage.setItem('evo_audit', JSON.stringify(logs));
+    } catch(e) {}
+  }
+  auditLog('open_tool', 'Opened Kiosk Backend Editor');
+
   let fileHandle = null;
   let blocks = [];
   let activeIdx = 0;
@@ -496,6 +509,7 @@
         multiple: false
       });
       await loadFromHandle();
+      auditLog('open_file', 'Opened: ' + fileHandle.name);
     } catch (e) {
       if (e.name !== 'AbortError') console.error('Open error:', e);
     }
@@ -538,9 +552,12 @@
       status.classList.add('show');
       setTimeout(() => status.classList.remove('show'), 2500);
 
+      auditLog('save', 'Saved: ' + fileHandle.name);
+
       // Reload from disk to refresh all inputs
       await loadFromHandle(savedIdx);
     } catch (e) {
+      auditLog('save_failed', 'Save failed: ' + (fileHandle ? fileHandle.name : '?') + ' — ' + e.message);
       if (e.name === 'NotAllowedError') {
         alert('Write permission denied. Please grant access to save the file.');
       } else {

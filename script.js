@@ -160,36 +160,57 @@ async function doLogin(emailRaw, password) {
 }
 
 // ── REGISTER ──────────────────────────────────────────────────────────────────
-async function doRegister(emailRaw, password, passwordConfirm) {
-  const email = emailRaw.trim().toLowerCase();
+async function doRegister(nameRaw, usernameRaw, emailRaw, password, passwordConfirm) {
+  const name     = nameRaw.trim();
+  const username = usernameRaw.trim();
+  const email    = emailRaw.trim().toLowerCase();
 
-  if (!email || !password || !passwordConfirm)
+  if (!name || !username || !email || !password || !passwordConfirm)
     return { ok: false, msg: 'Please fill in all fields.' };
+
+  if (name.length < 2)
+    return { ok: false, msg: 'Full name must be at least 2 characters.' };
+
+  if (!/^[a-zA-Z0-9_.-]+$/.test(username))
+    return { ok: false, msg: 'Username may only contain letters, numbers, underscores, dots and hyphens.' };
+
+  if (username.length < 3)
+    return { ok: false, msg: 'Username must be at least 3 characters.' };
+
+  // Strict domain + format validation
+  if (!/^[a-zA-Z0-9._%+\-]+@lanevo\.com\.br$/.test(email))
+    return { ok: false, msg: 'Only @lanevo.com.br accounts are allowed to register.' };
 
   if (password !== passwordConfirm)
     return { ok: false, msg: 'Passwords do not match.' };
 
-  // Strict domain + format validation
-  if (!/^[a-zA-Z0-9._%+\-]+@lanevo\.com\.br$/.test(email))
-    return { ok: false, msg: `Only @lanevo.com.br accounts are allowed to register.` };
+  // Password strength rules
+  if (password.length < 10)
+    return { ok: false, msg: 'Password must be at least 10 characters long.' };
 
-  if (password.length < 8)
-    return { ok: false, msg: 'Password must be at least 8 characters long.' };
+  if (!/[a-z]/.test(password))
+    return { ok: false, msg: 'Password must contain at least one lowercase letter.' };
+
+  if (!/[A-Z]/.test(password))
+    return { ok: false, msg: 'Password must contain at least one uppercase letter.' };
 
   if (!/[0-9]/.test(password))
     return { ok: false, msg: 'Password must contain at least one number.' };
 
-  if (!/[A-Z]/.test(password))
-    return { ok: false, msg: 'Password must contain at least one uppercase letter.' };
+  if (!/[^a-zA-Z0-9]/.test(password))
+    return { ok: false, msg: 'Password must contain at least one special character.' };
 
   const users = getUsers();
   if (users.some(u => u.email === email))
     return { ok: false, msg: 'An account with this email already exists.' };
 
+  if (users.some(u => u.username && u.username.toLowerCase() === username.toLowerCase()))
+    return { ok: false, msg: 'That username is already taken.' };
+
   const passwordHash = await hashPassword(password);
-  users.push({ email, passwordHash, role: 'user', createdAt: Date.now() });
+  users.push({ name, username, email, passwordHash, role: 'user', createdAt: Date.now() });
   saveUsers(users);
-  addAuditLog('Auth', 'register', `New account created: ${email}`);
+  addAuditLog('Auth', 'register', `New account created: ${name} (@${username}) — ${email}`);
   return { ok: true };
 }
 
@@ -224,6 +245,8 @@ document.addEventListener('DOMContentLoaded', async () => {
   const regForm      = document.getElementById('register-form');
   const loginEmailEl = document.getElementById('login-email');
   const loginPwEl    = document.getElementById('login-password');
+  const regNameEl    = document.getElementById('reg-name');
+  const regUserEl    = document.getElementById('reg-username');
   const regEmailEl   = document.getElementById('reg-email');
   const regPwEl      = document.getElementById('reg-password');
   const regPwCEl     = document.getElementById('reg-password-confirm');
@@ -236,11 +259,15 @@ document.addEventListener('DOMContentLoaded', async () => {
   const regOkBox     = document.getElementById('reg-success-box');
 
   // ── PASSWORD RULES LIVE CHECK ──────────────────────────────────────────────
+  const RULES = ['rule-len', 'rule-lower', 'rule-upper', 'rule-num', 'rule-special'];
+
   regPwEl.addEventListener('input', () => {
-    const val = regPwEl.value;
-    setRule('rule-len',   val.length >= 8);
-    setRule('rule-num',   /[0-9]/.test(val));
-    setRule('rule-upper', /[A-Z]/.test(val));
+    const v = regPwEl.value;
+    setRule('rule-len',     v.length >= 10);
+    setRule('rule-lower',   /[a-z]/.test(v));
+    setRule('rule-upper',   /[A-Z]/.test(v));
+    setRule('rule-num',     /[0-9]/.test(v));
+    setRule('rule-special', /[^a-zA-Z0-9]/.test(v));
   });
 
   function setRule(id, ok) {
@@ -251,8 +278,9 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 
   // ── PASSWORD TOGGLES ───────────────────────────────────────────────────────
-  document.getElementById('toggle-pw').addEventListener('click', () => togglePw(loginPwEl, 'toggle-pw'));
-  document.getElementById('toggle-reg-pw').addEventListener('click', () => togglePw(regPwEl, 'toggle-reg-pw'));
+  document.getElementById('toggle-pw').addEventListener('click',       () => togglePw(loginPwEl, 'toggle-pw'));
+  document.getElementById('toggle-reg-pw').addEventListener('click',   () => togglePw(regPwEl,   'toggle-reg-pw'));
+  document.getElementById('toggle-reg-pw2').addEventListener('click',  () => togglePw(regPwCEl,  'toggle-reg-pw2'));
 
   function togglePw(input, btnId) {
     const show = input.type === 'password';
@@ -303,7 +331,10 @@ document.addEventListener('DOMContentLoaded', async () => {
     regOkBox.style.display = 'none';
     setLoading(btnRegister, true);
 
-    const result = await doRegister(regEmailEl.value, regPwEl.value, regPwCEl ? regPwCEl.value : regPwEl.value);
+    const result = await doRegister(
+      regNameEl.value, regUserEl.value, regEmailEl.value,
+      regPwEl.value, regPwCEl.value
+    );
 
     setLoading(btnRegister, false);
 
@@ -314,7 +345,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     regOkBox.style.display = 'block';
     regForm.reset();
-    ['rule-len', 'rule-num', 'rule-upper'].forEach(id => {
+    RULES.forEach(id => {
       const el = document.getElementById(id);
       if (el) { el.classList.remove('rule-ok'); el.textContent = '✗ ' + el.textContent.slice(2); }
     });

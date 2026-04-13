@@ -710,6 +710,21 @@ function elemBg(name, selected)  { return `rgba(${elemRgb(name)},${selected ? .5
 function elemBorder(name, selected) { return `rgba(${elemRgb(name)},${selected ? 1 : .7})`; }
 
 /* ═══════════════════════════════════════════════════════════════
+   AUDIT LOG
+═══════════════════════════════════════════════════════════════ */
+function auditLog(action, details) {
+  try {
+    const s    = JSON.parse(localStorage.getItem('evo_session') || 'null');
+    const user = s ? s.email : 'unknown';
+    const logs = JSON.parse(localStorage.getItem('evo_audit') || '[]');
+    logs.unshift({ ts: Date.now(), user, tool: 'Kiosk UI Editor', action, details });
+    if (logs.length > 1000) logs.length = 1000;
+    localStorage.setItem('evo_audit', JSON.stringify(logs));
+  } catch(e) {}
+}
+auditLog('open_tool', 'Opened Kiosk UI Editor');
+
+/* ═══════════════════════════════════════════════════════════════
    APP STATE
 ═══════════════════════════════════════════════════════════════ */
 let iniData   = null;
@@ -770,6 +785,7 @@ function handleIniFile(file) {
     s.textContent = '✓ ' + file.name;
     s.className = 'setup-status ok';
     document.getElementById('snum-ini').classList.add('done');
+    auditLog('open_file', 'Loaded INI: ' + file.name);
     checkSetupReady();
   };
   reader.readAsText(file);
@@ -789,6 +805,7 @@ function handleImageFiles(files) {
   s.textContent = '✓ ' + msg;
   s.className = 'setup-status ok';
   document.getElementById('snum-img').classList.add('done');
+  auditLog('load_images', 'Loaded ' + count + ' image(s)');
   checkSetupReady();
   if (curScreen) renderCanvas();
 }
@@ -837,10 +854,12 @@ document.getElementById('show-labels').addEventListener('change', function() {
 $exportBtn.addEventListener('click', () => {
   if (!iniData) return;
   const txt = buildINI(iniData);
+  const exportName = iniName.replace(/(\.\w+)?$/, '_edited.ini');
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([txt], { type: 'text/plain' }));
-  a.download = iniName.replace(/(\.\w+)?$/, '_edited.ini');
+  a.download = exportName;
   a.click();
+  auditLog('export', 'Exported INI: ' + exportName);
 });
 
 /* ═══════════════════════════════════════════════════════════════

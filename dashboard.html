@@ -528,12 +528,14 @@
       letter-spacing: .5px;
       white-space: nowrap;
     }
-    .badge-login    { background: rgba(34,197,94,.15);  color: #4ade80; }
+    .badge-login    { background: rgba(34,197,94,.15);   color: #4ade80; }
     .badge-logout   { background: rgba(100,116,139,.15); color: #94a3b8; }
-    .badge-register { background: rgba(37,99,235,.15);  color: #93c5fd; }
-    .badge-save     { background: rgba(251,191,36,.15); color: #fbbf24; }
-    .badge-failed   { background: rgba(239,68,68,.15);  color: #fca5a5; }
-    .badge-default  { background: var(--border);        color: var(--muted); }
+    .badge-register { background: rgba(37,99,235,.15);   color: #93c5fd; }
+    .badge-save     { background: rgba(251,191,36,.15);  color: #fbbf24; }
+    .badge-export   { background: rgba(168,85,247,.15);  color: #c084fc; }
+    .badge-open     { background: rgba(20,184,166,.15);  color: #2dd4bf; }
+    .badge-failed   { background: rgba(239,68,68,.15);   color: #fca5a5; }
+    .badge-default  { background: var(--border);         color: var(--muted); }
 
     .logs-empty {
       padding: 48px;
@@ -585,8 +587,14 @@
           <option value="login">login</option>
           <option value="logout">logout</option>
           <option value="register">register</option>
-          <option value="save">save</option>
           <option value="login_failed">login_failed</option>
+          <option value="open_tool">open_tool</option>
+          <option value="open_folder">open_folder</option>
+          <option value="open_file">open_file</option>
+          <option value="load_images">load_images</option>
+          <option value="save">save</option>
+          <option value="save_failed">save_failed</option>
+          <option value="export">export</option>
         </select>
         <div class="logs-filters-sep"></div>
         <button class="btn-log-action" id="btn-export-csv">⬇ Export CSV</button>
@@ -778,11 +786,14 @@
     function badgeClass(action) {
       if (!action) return 'badge-default';
       var a = action.toLowerCase();
-      if (a === 'login')        return 'badge-login';
-      if (a === 'logout')       return 'badge-logout';
-      if (a === 'register')     return 'badge-register';
-      if (a === 'save')         return 'badge-save';
-      if (a.indexOf('fail') >= 0) return 'badge-failed';
+      if (a === 'login')                       return 'badge-login';
+      if (a === 'logout')                      return 'badge-logout';
+      if (a === 'register')                    return 'badge-register';
+      if (a === 'save')                        return 'badge-save';
+      if (a === 'export')                      return 'badge-export';
+      if (a === 'open_tool' || a === 'open_folder' || a === 'open_file') return 'badge-open';
+      if (a === 'load_images')                 return 'badge-open';
+      if (a.indexOf('fail') >= 0)              return 'badge-failed';
       return 'badge-default';
     }
 

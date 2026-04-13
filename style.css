@@ -124,7 +124,7 @@ body::before {
 /* ── CARD ────────────────────────────────────────────────────────────────── */
 .card {
   width: 100%;
-  max-width: 420px;
+  max-width: 480px;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 16px;
@@ -184,6 +184,12 @@ body::before {
 .shake { animation: shake .4s ease; }
 
 /* ── FORM FIELDS ─────────────────────────────────────────────────────────── */
+.field-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+
 .field {
   margin-bottom: 18px;
 }
@@ -332,9 +338,10 @@ body::before {
 .link-btn:hover { color: #93c5fd; text-decoration: underline; }
 
 /* ── RESPONSIVE ──────────────────────────────────────────────────────────── */
-@media (max-width: 460px) {
+@media (max-width: 520px) {
   .card { padding: 28px 22px 24px; }
   .logo-evo { font-size: 52px; }
+  .field-row { grid-template-columns: 1fr; gap: 0; }
 }
 
 /* ── SCROLLBAR ───────────────────────────────────────────────────────────── */

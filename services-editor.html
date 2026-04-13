@@ -745,6 +745,19 @@
 <script>
 'use strict';
 
+// ── AUDIT LOG ────────────────────────────────────────────────────────────────
+function auditLog(action, details) {
+  try {
+    const s    = JSON.parse(localStorage.getItem('evo_session') || 'null');
+    const user = s ? s.email : 'unknown';
+    const logs = JSON.parse(localStorage.getItem('evo_audit') || '[]');
+    logs.unshift({ ts: Date.now(), user, tool: 'Services Editor', action, details });
+    if (logs.length > 1000) logs.length = 1000;
+    localStorage.setItem('evo_audit', JSON.stringify(logs));
+  } catch(e) {}
+}
+auditLog('open_tool', 'Opened Services Editor');
+
 // ── STATE ────────────────────────────────────────────────────────────────────
 let rootHandle  = null;
 let fileTree    = [];   // [{folderName, folderHandle, files:[{name,relPath,handle,parentHandle}]}]
@@ -798,6 +811,7 @@ async function pickFolder() {
       (totalFiles !== 1 ? 's' : '');
 
     renderSidebar();
+    auditLog('open_folder', 'Scanned: ' + rootHandle.name + ' — ' + totalFolders + ' folder(s), ' + totalFiles + ' file(s)');
 
   } catch (e) {
     setMsg('⚠ Error: ' + e.message, true);
@@ -995,6 +1009,8 @@ async function openFile(fi, fj, clickedEl) {
   document.getElementById('json-editor').value = content;
   document.getElementById('json-editor').focus();
 
+  auditLog('open_file', 'Opened: ' + file.relPath + ' in ' + folder.folderName);
+
   // Reset state
   updateDirty();
   scheduleValidate(0);
@@ -1146,9 +1162,11 @@ async function saveFile() {
     isDirty  = false;
     hasSaved = true;
     updateDirty();
+    auditLog('save', 'Saved: ' + activeEntry.name + ' in ' + activeEntry.folderName + ' (backup: ' + backupName + ')');
     showToast('✓ Saved!  Backup → ' + backupName, 'success');
 
   } catch (e) {
+    auditLog('save_failed', 'Save failed: ' + (activeEntry ? activeEntry.name : '?') + ' — ' + e.message);
     showToast('Save failed: ' + e.message, 'error');
     console.error(e);
   }
