@@ -348,6 +348,199 @@
     ::-webkit-scrollbar { width: 5px; }
     ::-webkit-scrollbar-track { background: transparent; }
     ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+    /* ── LOGS BUTTON ── */
+    .btn-logs {
+      display: none; /* shown only for admin via JS */
+      align-items: center;
+      gap: 5px;
+      padding: 5px 12px;
+      background: transparent;
+      color: var(--accent-h);
+      border: 1px solid rgba(37,99,235,.4);
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background .15s, color .15s, border-color .15s;
+    }
+    .btn-logs:hover { background: rgba(37,99,235,.12); border-color: var(--accent); color: #93c5fd; }
+
+    /* ── LOGS MODAL ── */
+    #logs-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 200;
+      background: rgba(5,9,20,.85);
+      backdrop-filter: blur(4px);
+      align-items: flex-start;
+      justify-content: center;
+      padding: 32px 16px;
+      overflow-y: auto;
+    }
+    #logs-overlay.open { display: flex; }
+
+    #logs-modal {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      width: 100%;
+      max-width: 960px;
+      box-shadow: 0 32px 80px rgba(0,0,0,.7);
+      display: flex;
+      flex-direction: column;
+      max-height: calc(100vh - 64px);
+    }
+
+    .logs-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 18px 22px;
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .logs-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .logs-count {
+      font-size: 11px;
+      background: rgba(37,99,235,.15);
+      color: var(--accent-h);
+      padding: 2px 8px;
+      border-radius: 10px;
+      font-weight: 600;
+    }
+
+    .logs-close {
+      margin-left: auto;
+      background: none;
+      border: none;
+      color: var(--subtle);
+      font-size: 20px;
+      cursor: pointer;
+      padding: 4px 8px;
+      border-radius: 6px;
+      line-height: 1;
+      transition: color .15s, background .15s;
+    }
+    .logs-close:hover { color: var(--text); background: var(--border); }
+
+    .logs-filters {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 12px 22px;
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+      flex-wrap: wrap;
+    }
+
+    .logs-filters select,
+    .logs-filters input {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 5px 10px;
+      font-size: 12px;
+      color: var(--text);
+      outline: none;
+      transition: border-color .15s;
+    }
+    .logs-filters select:focus,
+    .logs-filters input:focus { border-color: var(--border-h); }
+
+    .logs-filters-sep { flex: 1; }
+
+    .btn-log-action {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 12px;
+      background: transparent;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--muted);
+      cursor: pointer;
+      transition: background .15s, color .15s;
+    }
+    .btn-log-action:hover { background: var(--border); color: var(--text); }
+    .btn-log-action.danger { border-color: rgba(239,68,68,.4); color: #fca5a5; }
+    .btn-log-action.danger:hover { background: rgba(239,68,68,.12); }
+
+    .logs-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 0;
+    }
+
+    #logs-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+
+    #logs-table thead th {
+      position: sticky;
+      top: 0;
+      background: var(--surface2);
+      padding: 10px 16px;
+      text-align: left;
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--subtle);
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    #logs-table tbody tr {
+      border-bottom: 1px solid rgba(30,45,69,.5);
+      transition: background .1s;
+    }
+    #logs-table tbody tr:hover { background: var(--surface2); }
+
+    #logs-table tbody td {
+      padding: 9px 16px;
+      vertical-align: middle;
+      color: var(--muted);
+    }
+
+    .log-ts { color: var(--subtle); white-space: nowrap; font-family: monospace; font-size: 11px; }
+    .log-user { color: var(--text); font-weight: 500; }
+    .log-details { color: var(--subtle); max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    .log-badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 10px;
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .5px;
+      white-space: nowrap;
+    }
+    .badge-login    { background: rgba(34,197,94,.15);  color: #4ade80; }
+    .badge-logout   { background: rgba(100,116,139,.15); color: #94a3b8; }
+    .badge-register { background: rgba(37,99,235,.15);  color: #93c5fd; }
+    .badge-save     { background: rgba(251,191,36,.15); color: #fbbf24; }
+    .badge-failed   { background: rgba(239,68,68,.15);  color: #fca5a5; }
+    .badge-default  { background: var(--border);        color: var(--muted); }
+
+    .logs-empty {
+      padding: 48px;
+      text-align: center;
+      color: var(--subtle);
+      font-size: 13px;
+    }
   </style>
 </head>
 <body>
@@ -367,9 +560,55 @@
     <div class="nav-spacer"></div>
     <div class="nav-user">
       <span class="nav-user-email" id="nav-user-email"></span>
+      <button class="btn-logs" id="btn-logs">📋 Logs</button>
       <button class="btn-logout" onclick="logout()">↩ Logout</button>
     </div>
   </nav>
+
+  <!-- LOGS MODAL -->
+  <div id="logs-overlay">
+    <div id="logs-modal">
+      <div class="logs-header">
+        <span class="logs-title">📋 Activity Logs</span>
+        <span class="logs-count" id="logs-count">0 entries</span>
+        <button class="logs-close" id="logs-close" aria-label="Close">✕</button>
+      </div>
+      <div class="logs-filters">
+        <select id="filter-user">
+          <option value="">All users</option>
+        </select>
+        <select id="filter-tool">
+          <option value="">All tools</option>
+        </select>
+        <select id="filter-action">
+          <option value="">All actions</option>
+          <option value="login">login</option>
+          <option value="logout">logout</option>
+          <option value="register">register</option>
+          <option value="save">save</option>
+          <option value="login_failed">login_failed</option>
+        </select>
+        <div class="logs-filters-sep"></div>
+        <button class="btn-log-action" id="btn-export-csv">⬇ Export CSV</button>
+        <button class="btn-log-action danger" id="btn-clear-logs">🗑 Clear Logs</button>
+      </div>
+      <div class="logs-body">
+        <table id="logs-table">
+          <thead>
+            <tr>
+              <th>Time</th>
+              <th>User</th>
+              <th>Tool</th>
+              <th>Action</th>
+              <th>Details</th>
+            </tr>
+          </thead>
+          <tbody id="logs-tbody"></tbody>
+        </table>
+        <div class="logs-empty" id="logs-empty" style="display:none">No log entries found.</div>
+      </div>
+    </div>
+  </div>
 
   <!-- MAIN -->
   <main>
@@ -445,19 +684,193 @@
   </footer>
 
   <script>
-    // Show logged-in user email in nav
-    (function() {
-      try {
-        var s = JSON.parse(localStorage.getItem('evo_session'));
-        if (s && s.email) {
-          document.getElementById('nav-user-email').textContent = s.email;
-        }
-      } catch(e) {}
-    })();
+    // ── SESSION INIT ──────────────────────────────────────────────────────────
+    var _session = null;
+    try { _session = JSON.parse(localStorage.getItem('evo_session')); } catch(e) {}
+
+    if (_session && _session.email) {
+      document.getElementById('nav-user-email').textContent = _session.email;
+    }
+
+    if (_session && _session.role === 'admin') {
+      var btnLogs = document.getElementById('btn-logs');
+      btnLogs.style.display = 'inline-flex';
+    }
 
     function logout() {
+      try {
+        var s = JSON.parse(localStorage.getItem('evo_session'));
+        var user = s ? s.email : 'unknown';
+        var logs = JSON.parse(localStorage.getItem('evo_audit') || '[]');
+        logs.unshift({ ts: Date.now(), user: user, tool: 'Auth', action: 'logout', details: 'User logged out' });
+        if (logs.length > 1000) logs.length = 1000;
+        localStorage.setItem('evo_audit', JSON.stringify(logs));
+      } catch(e) {}
       localStorage.removeItem('evo_session');
       location.href = 'index.html';
+    }
+
+    // ── LOGS MODAL ────────────────────────────────────────────────────────────
+    var overlay    = document.getElementById('logs-overlay');
+    var logsCount  = document.getElementById('logs-count');
+    var logsTbody  = document.getElementById('logs-tbody');
+    var logsEmpty  = document.getElementById('logs-empty');
+    var filterUser = document.getElementById('filter-user');
+    var filterTool = document.getElementById('filter-tool');
+    var filterAct  = document.getElementById('filter-action');
+
+    document.getElementById('btn-logs').addEventListener('click', openLogs);
+    document.getElementById('logs-close').addEventListener('click', closeLogs);
+    overlay.addEventListener('click', function(e) { if (e.target === overlay) closeLogs(); });
+    document.addEventListener('keydown', function(e) { if (e.key === 'Escape') closeLogs(); });
+
+    filterUser.addEventListener('change', renderTable);
+    filterTool.addEventListener('change', renderTable);
+    filterAct.addEventListener('change', renderTable);
+
+    document.getElementById('btn-export-csv').addEventListener('click', exportCSV);
+    document.getElementById('btn-clear-logs').addEventListener('click', function() {
+      if (!confirm('Clear ALL audit logs? This cannot be undone.')) return;
+      localStorage.removeItem('evo_audit');
+      renderTable();
+    });
+
+    function openLogs() {
+      populateFilters();
+      renderTable();
+      overlay.classList.add('open');
+    }
+
+    function closeLogs() {
+      overlay.classList.remove('open');
+    }
+
+    function getLogs() {
+      try { return JSON.parse(localStorage.getItem('evo_audit') || '[]'); }
+      catch(e) { return []; }
+    }
+
+    function populateFilters() {
+      var logs = getLogs();
+      var users = Array.from(new Set(logs.map(function(l) { return l.user; }))).sort();
+      var tools = Array.from(new Set(logs.map(function(l) { return l.tool; }))).sort();
+
+      var selUser = filterUser.value;
+      var selTool = filterTool.value;
+
+      filterUser.innerHTML = '<option value="">All users</option>';
+      users.forEach(function(u) {
+        var o = document.createElement('option');
+        o.value = u; o.textContent = u;
+        if (u === selUser) o.selected = true;
+        filterUser.appendChild(o);
+      });
+
+      filterTool.innerHTML = '<option value="">All tools</option>';
+      tools.forEach(function(t) {
+        var o = document.createElement('option');
+        o.value = t; o.textContent = t;
+        if (t === selTool) o.selected = true;
+        filterTool.appendChild(o);
+      });
+    }
+
+    function badgeClass(action) {
+      if (!action) return 'badge-default';
+      var a = action.toLowerCase();
+      if (a === 'login')        return 'badge-login';
+      if (a === 'logout')       return 'badge-logout';
+      if (a === 'register')     return 'badge-register';
+      if (a === 'save')         return 'badge-save';
+      if (a.indexOf('fail') >= 0) return 'badge-failed';
+      return 'badge-default';
+    }
+
+    function fmtDate(ts) {
+      var d = new Date(ts);
+      var pad = function(n) { return String(n).padStart(2, '0'); };
+      return d.getFullYear() + '-' + pad(d.getMonth()+1) + '-' + pad(d.getDate())
+           + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds());
+    }
+
+    function renderTable() {
+      var logs = getLogs();
+      var uf = filterUser.value;
+      var tf = filterTool.value;
+      var af = filterAct.value;
+
+      var filtered = logs.filter(function(l) {
+        if (uf && l.user !== uf) return false;
+        if (tf && l.tool !== tf) return false;
+        if (af && l.action !== af) return false;
+        return true;
+      });
+
+      logsCount.textContent = filtered.length + ' entr' + (filtered.length === 1 ? 'y' : 'ies');
+
+      var frag = document.createDocumentFragment();
+      filtered.forEach(function(l) {
+        var tr = document.createElement('tr');
+
+        var tdTs = document.createElement('td');
+        tdTs.className = 'log-ts';
+        tdTs.textContent = fmtDate(l.ts);
+
+        var tdUser = document.createElement('td');
+        tdUser.className = 'log-user';
+        tdUser.textContent = l.user || '—';
+
+        var tdTool = document.createElement('td');
+        tdTool.textContent = l.tool || '—';
+
+        var tdAct = document.createElement('td');
+        var badge = document.createElement('span');
+        badge.className = 'log-badge ' + badgeClass(l.action);
+        badge.textContent = l.action || '—';
+        tdAct.appendChild(badge);
+
+        var tdDet = document.createElement('td');
+        tdDet.className = 'log-details';
+        tdDet.title = l.details || '';
+        tdDet.textContent = l.details || '—';
+
+        tr.appendChild(tdTs);
+        tr.appendChild(tdUser);
+        tr.appendChild(tdTool);
+        tr.appendChild(tdAct);
+        tr.appendChild(tdDet);
+        frag.appendChild(tr);
+      });
+
+      logsTbody.innerHTML = '';
+      logsTbody.appendChild(frag);
+
+      logsEmpty.style.display = filtered.length === 0 ? 'block' : 'none';
+      document.getElementById('logs-table').style.display = filtered.length === 0 ? 'none' : 'table';
+    }
+
+    function exportCSV() {
+      var logs = getLogs();
+      var rows = [['Time','User','Tool','Action','Details']];
+      logs.forEach(function(l) {
+        rows.push([
+          fmtDate(l.ts),
+          l.user || '',
+          l.tool || '',
+          l.action || '',
+          (l.details || '').replace(/"/g, '""')
+        ]);
+      });
+      var csv = rows.map(function(r) {
+        return r.map(function(c) { return '"' + c + '"'; }).join(',');
+      }).join('\n');
+      var blob = new Blob([csv], { type: 'text/csv' });
+      var url  = URL.createObjectURL(blob);
+      var a    = document.createElement('a');
+      a.href = url;
+      a.download = 'evo_audit_' + new Date().toISOString().slice(0,10) + '.csv';
+      a.click();
+      URL.revokeObjectURL(url);
     }
   </script>
 
