@@ -1,5 +1,6 @@
-$port = if ($env:PORT) { [int]$env:PORT } else { 8080 }
-$root = $PSScriptRoot
+$port     = if ($env:PORT) { [int]$env:PORT } else { 8080 }
+$root     = $PSScriptRoot
+$apiToken = 'EvoAssist2025InternalToken'   # shared secret for API endpoints
 
 # ── Logs directory ─────────────────────────────────────────────────────────────
 $logsDir = Join-Path $root 'Logs'
@@ -93,10 +94,19 @@ while ($true) {
     $urlPath   = if ($parts.Length -ge 2) { $parts[1] } else { '/' }
     $urlPath   = $urlPath.Split('?')[0]
 
+    # ── Helper: extract a specific header value from the raw request ───────────
+    function Get-Header($rawReq, $name) {
+      foreach ($line in $rawReq.Split("`n")) {
+        $trimmed = $line.Trim()
+        if ($trimmed -match "^$name\s*:\s*(.+)$") { return $Matches[1].Trim() }
+      }
+      return $null
+    }
+
     # ── CORS preflight ──────────────────────────────────────────────────────────
     if ($method -eq 'OPTIONS') {
       $h = [System.Text.Encoding]::UTF8.GetBytes(
-        "HTTP/1.1 204 No Content`r`nAccess-Control-Allow-Origin: *`r`nAccess-Control-Allow-Methods: GET,POST,OPTIONS`r`nAccess-Control-Allow-Headers: Content-Type`r`nConnection: close`r`n`r`n"
+        "HTTP/1.1 204 No Content`r`nAccess-Control-Allow-Origin: *`r`nAccess-Control-Allow-Methods: GET,POST,OPTIONS`r`nAccess-Control-Allow-Headers: Content-Type,X-Evo-Token`r`nConnection: close`r`n`r`n"
       )
       $stream.Write($h, 0, $h.Length)
     }
@@ -104,18 +114,28 @@ while ($true) {
     # ── API: POST /api/log — append entry to user's .txt file ──────────────────
     elseif ($urlPath -eq '/api/log' -and $method -eq 'POST') {
       try {
+        $tok = Get-Header $req 'X-Evo-Token'
+        if ($tok -ne $apiToken) { Json-Response $stream '{"ok":false,"err":"unauthorized"}'; continue }
+
         $sep     = $req.IndexOf("`r`n`r`n")
         $bodyStr = if ($sep -ge 0) { $req.Substring($sep + 4).Trim() } else { '' }
         $entry   = $bodyStr | ConvertFrom-Json
 
-        # Sanitize username → safe filename  (admin → admin, user@x.com → user_at_x.com)
-        $safeUser = ([string]$entry.user) -replace '@', '_at_' -replace '[<>:"/\\|?*\x00-\x1f]', '_'
+        # Require non-empty user field
+        $userStr = ([string]$entry.user).Trim()
+        if ($userStr -eq '') { Json-Response $stream '{"ok":false,"err":"missing user"}'; continue }
+
+        # Sanitize username → safe filename (admin → admin, user@x.com → user_at_x.com)
+        $safeUser = $userStr -replace '@', '_at_' -replace '[<>:"/\\|?*\x00-\x1f]', '_'
         $logFile  = Join-Path $logsDir "$safeUser.txt"
 
         # Format timestamp from Unix ms epoch
-        $dt    = [DateTimeOffset]::FromUnixTimeMilliseconds([long]$entry.ts).ToLocalTime()
-        $tsStr = $dt.ToString('yyyy-MM-dd HH:mm:ss')
-        $line  = "[$tsStr] [$($entry.tool)] $($entry.action) | $($entry.details)"
+        $dt     = [DateTimeOffset]::FromUnixTimeMilliseconds([long]$entry.ts).ToLocalTime()
+        $tsStr  = $dt.ToString('yyyy-MM-dd HH:mm:ss')
+        # Escape pipe in action/details so the log-line parser never splits wrong
+        $action  = ([string]$entry.action)  -replace '\|', '&#124;'
+        $details = ([string]$entry.details) -replace '\|', '&#124;'
+        $line   = "[$tsStr] [$($entry.tool)] $action | $details"
 
         Add-Content -Path $logFile -Value $line -Encoding UTF8
         Json-Response $stream '{"ok":true}'
@@ -127,6 +147,9 @@ while ($true) {
     # ── API: GET /api/logs — return all users' log files as JSON ───────────────
     elseif ($urlPath -eq '/api/logs' -and $method -eq 'GET') {
       try {
+        $tok = Get-Header $req 'X-Evo-Token'
+        if ($tok -ne $apiToken) { Json-Response $stream '{"ok":false,"err":"unauthorized"}'; continue }
+
         $files = Get-ChildItem -Path $logsDir -Filter '*.txt' -ErrorAction SilentlyContinue | Sort-Object Name
         # Build JSON manually — avoids PowerShell single-element array serialization bug
         $parts = [System.Collections.ArrayList]@()
@@ -149,6 +172,9 @@ while ($true) {
     # ── API: POST /api/logs/clear — delete all log files ───────────────────────
     elseif ($urlPath -eq '/api/logs/clear' -and $method -eq 'POST') {
       try {
+        $tok = Get-Header $req 'X-Evo-Token'
+        if ($tok -ne $apiToken) { Json-Response $stream '{"ok":false,"err":"unauthorized"}'; continue }
+
         Get-ChildItem -Path $logsDir -Filter '*.txt' | Remove-Item -Force
         Json-Response $stream '{"ok":true}'
       } catch {
@@ -161,11 +187,20 @@ while ($true) {
       if ($urlPath -eq '/') { $urlPath = '/index.html' }
 
       $filePath = [System.IO.Path]::GetFullPath((Join-Path $root $urlPath.TrimStart('/')))
-      if (-not $filePath.StartsWith($root)) {
+      $ext      = [System.IO.Path]::GetExtension($filePath).ToLower()
+
+      # Block sensitive server-side files from being served
+      $blockedExts = @('.ps1', '.cmd', '.bat', '.sh')
+      $blockedDirs = @('.git', 'Logs')
+
+      $relPath    = $filePath.Substring($root.Length).TrimStart('\/')
+      $firstPart  = $relPath.Split([char]'\', [char]'/')[0]
+      $isBlocked  = ($blockedExts -contains $ext) -or ($blockedDirs -contains $firstPart)
+
+      if (-not $filePath.StartsWith($root) -or $isBlocked) {
         Send-Response $stream '403 Forbidden' 'text/plain' ([System.Text.Encoding]::UTF8.GetBytes('403 Forbidden'))
       }
       elseif (Test-Path $filePath -PathType Leaf) {
-        $ext  = [System.IO.Path]::GetExtension($filePath).ToLower()
         $mime = if ($mimeTypes.ContainsKey($ext)) { $mimeTypes[$ext] } else { 'application/octet-stream' }
         Send-Response $stream "200 OK" $mime ([System.IO.File]::ReadAllBytes($filePath))
       }

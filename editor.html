@@ -13,7 +13,9 @@
     :root {
       --bg:        #0f172a;
       --surface:   #1e293b;
+      --surface2:  #253248;
       --border:    #334155;
+      --border-h:  #4a6589;
       --muted:     #475569;
       --subtle:    #64748b;
       --text:      #e2e8f0;
@@ -521,7 +523,7 @@
 <div id="header">
   <a href="dashboard.html" style="display:inline-flex;align-items:center;gap:5px;color:var(--subtle);font-size:12px;text-decoration:none;padding:4px 10px;border-radius:5px;border:1px solid var(--border);transition:color .15s,border-color .15s;" onmouseover="this.style.color='var(--accent-lt)';this.style.borderColor='var(--accent)'" onmouseout="this.style.color='var(--subtle)';this.style.borderColor='var(--border)'">← Menu</a>
   <span id="logo">🖥 Kiosk UI Editor</span>
-  <button onclick="localStorage.removeItem('evo_session');location.href='index.html'" style="margin-left:auto;padding:5px 12px;background:transparent;color:#4a6080;border:1px solid #1e2d45;border-radius:6px;font-size:11px;font-weight:500;cursor:pointer;" onmouseover="this.style.color='#e8edf5';this.style.borderColor='#2e4268'" onmouseout="this.style.color='#4a6080';this.style.borderColor='#1e2d45'">↩ Logout</button>
+  <button onclick="doLogout()" style="margin-left:auto;padding:5px 12px;background:transparent;color:#4a6080;border:1px solid #1e2d45;border-radius:6px;font-size:11px;font-weight:500;cursor:pointer;" onmouseover="this.style.color='#e8edf5';this.style.borderColor='#2e4268'" onmouseout="this.style.color='#4a6080';this.style.borderColor='#1e2d45'">↩ Logout</button>
 
   <label class="upload-btn" id="ini-label" title="Reload .ini file">
     📂 Load INI
@@ -723,10 +725,18 @@ function auditLog(action, details) {
     localStorage.setItem('evo_audit', JSON.stringify(logs));
     fetch('/api/log', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', 'X-Evo-Token': 'EvoAssist2025InternalToken' },
       body: JSON.stringify(entry)
     }).catch(function() {});
   } catch(e) {}
+}
+function doLogout() {
+  auditLog('logout', 'User logged out');
+  // Give the fetch a moment to fire before navigating away
+  setTimeout(function() {
+    localStorage.removeItem('evo_session');
+    location.href = 'index.html';
+  }, 150);
 }
 auditLog('open_tool', 'Opened Kiosk UI Editor');
 

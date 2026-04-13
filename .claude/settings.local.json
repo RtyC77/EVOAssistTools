@@ -1,0 +1,24 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(where node:*)",
+      "Bash(where npx:*)",
+      "Bash(where python:*)",
+      "Bash(where python3:*)",
+      "Bash(python -m http.server --version)",
+      "Bash(python -c \"import http.server; print\\(''ok''\\)\")",
+      "Bash(cmd /c \"where node & where npx & where python & where py\")",
+      "Bash(cmd /c \"node --version\")",
+      "Bash(cmd /c \"npx --version\")",
+      "Bash(cmd /c \"py --version\")",
+      "Bash(cmd /c \"python --version\")",
+      "Bash(winget install:*)",
+      "mcp__Claude_Preview__preview_start",
+      "Bash(powershell -Command \":*)",
+      "Bash(powershell -Command \"Rename-Item -Path ''C:\\\\Users\\\\rodrigo.polatto\\\\Documents\\\\Kiosk User Interface Editor'' -NewName ''Sacoa Help Tools'' -ErrorAction Stop\")",
+      "Bash(powershell -Command \"Get-Process | Where-Object { $_MainWindowTitle -like ''*Kiosk*'' -or $_ProcessName -like ''*node*'' -or $_ProcessName -like ''*python*'' -or $_ProcessName -like ''*http*'' } | Select-Object Id, ProcessName, MainWindowTitle\")",
+      "Bash(powershell -Command \"robocopy ''C:\\\\Users\\\\rodrigo.polatto\\\\Documents\\\\Kiosk User Interface Editor'' ''C:\\\\Users\\\\rodrigo.polatto\\\\Documents\\\\Sacoa Help Tools'' /E /COPYALL /R:1 /W:1\")",
+      "Bash(powershell -Command \"robocopy ''C:\\\\Users\\\\rodrigo.polatto\\\\Documents\\\\Kiosk User Interface Editor'' ''C:\\\\Users\\\\rodrigo.polatto\\\\Documents\\\\Sacoa Help Tools'' /E /R:1 /W:1\")"
+    ]
+  }
+}

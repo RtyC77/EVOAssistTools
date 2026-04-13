@@ -728,7 +728,7 @@
         localStorage.setItem('evo_audit', JSON.stringify(logs));
         fetch('/api/log', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: { 'Content-Type': 'application/json', 'X-Evo-Token': 'EvoAssist2025InternalToken' },
           body: JSON.stringify(entry)
         }).catch(function() {});
       } catch(e) {}
@@ -762,8 +762,16 @@
     document.getElementById('btn-export-csv').addEventListener('click', exportCSV);
     document.getElementById('btn-clear-logs').addEventListener('click', function() {
       if (!confirm('Clear ALL audit logs? This cannot be undone.')) return;
-      fetch('/api/logs/clear', { method: 'POST' })
-        .then(function() { _cachedLogs = []; populateFilters(); renderTable(); })
+      fetch('/api/logs/clear', {
+        method: 'POST',
+        headers: { 'X-Evo-Token': 'EvoAssist2025InternalToken' }
+      })
+        .then(function() {
+          _cachedLogs = [];
+          localStorage.removeItem('evo_audit');
+          populateFilters();
+          renderTable();
+        })
         .catch(function() { alert('Failed to clear logs.'); });
     });
 
@@ -810,7 +818,7 @@
 
     function fetchAndRender() {
       logsCount.textContent = 'Loading…';
-      fetch('/api/logs')
+      fetch('/api/logs', { headers: { 'X-Evo-Token': 'EvoAssist2025InternalToken' } })
         .then(function(r) {
           if (!r.ok) throw new Error('HTTP ' + r.status);
           return r.json();

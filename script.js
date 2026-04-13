@@ -111,7 +111,7 @@ function addAuditLog(tool, action, details) {
     // Persist to server log file (fire-and-forget)
     fetch('/api/log', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', 'X-Evo-Token': 'EvoAssist2025InternalToken' },
       body: JSON.stringify(entry)
     }).catch(function() {});
   } catch(e) { /* non-blocking */ }
@@ -362,7 +362,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     loginCard.style.display = 'none';
     regCard.style.display   = 'block';
     hideError(errBox);
-    regEmailEl.focus();
+    regNameEl.focus();
   });
 
   document.getElementById('show-login').addEventListener('click', () => {
@@ -412,6 +412,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       return;
     }
 
+    const registeredEmail = regEmailEl.value;  // capture before reset clears it
     regOkBox.style.display = 'block';
     regForm.reset();
     RULES.forEach(id => {
@@ -421,9 +422,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     setTimeout(() => {
       regCard.style.display   = 'none';
       loginCard.style.display = 'block';
-      loginEmailEl.value      = regEmailEl.value;
+      loginEmailEl.value      = registeredEmail;
       loginEmailEl.focus();
-      regEmailEl.value        = '';
     }, 1800);
   });
 

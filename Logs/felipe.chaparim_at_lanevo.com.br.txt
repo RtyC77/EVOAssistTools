@@ -1,0 +1,3 @@
+﻿[2026-04-13 14:47:22] [Kiosk UI Editor] open_tool | Opened Kiosk UI Editor
+[2026-04-13 14:48:12] [Kiosk UI Editor] open_file | Loaded INI: kioskv15_frontend_r3-kiosk01.ini
+[2026-04-13 14:48:37] [Kiosk UI Editor] load_images | Loaded 25 image(s)

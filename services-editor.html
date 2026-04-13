@@ -651,7 +651,7 @@
     <span class="topbar-title">Services Editor</span>
     <span class="topbar-badge">JSON / JS</span>
     <span id="topbar-folder"></span>
-    <button onclick="localStorage.removeItem('evo_session');location.href='index.html'" style="margin-left:auto;padding:5px 12px;background:transparent;color:#4a6080;border:1px solid #1e2d45;border-radius:6px;font-size:11px;font-weight:500;cursor:pointer;flex-shrink:0;" onmouseover="this.style.color='#e8edf5';this.style.borderColor='#2e4268'" onmouseout="this.style.color='#4a6080';this.style.borderColor='#1e2d45'">↩ Logout</button>
+    <button onclick="doLogout()" style="margin-left:auto;padding:5px 12px;background:transparent;color:#4a6080;border:1px solid #1e2d45;border-radius:6px;font-size:11px;font-weight:500;cursor:pointer;flex-shrink:0;" onmouseover="this.style.color='#e8edf5';this.style.borderColor='#2e4268'" onmouseout="this.style.color='#4a6080';this.style.borderColor='#1e2d45'">↩ Logout</button>
   </div>
 
   <!-- BODY -->
@@ -757,10 +757,17 @@ function auditLog(action, details) {
     localStorage.setItem('evo_audit', JSON.stringify(logs));
     fetch('/api/log', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', 'X-Evo-Token': 'EvoAssist2025InternalToken' },
       body: JSON.stringify(entry)
     }).catch(function() {});
   } catch(e) {}
+}
+function doLogout() {
+  auditLog('logout', 'User logged out');
+  setTimeout(function() {
+    localStorage.removeItem('evo_session');
+    location.href = 'index.html';
+  }, 150);
 }
 auditLog('open_tool', 'Opened Services Editor');
 
