@@ -1186,13 +1186,14 @@ function startMove(e, name) {
   e.preventDefault();
   e.stopPropagation();
   selectElement(name);
-  // Read directly — no extractElements call
   const sd = iniData.sections[curScreen];
   dragState = {
     type: 'move', name,
     mx: e.clientX, my: e.clientY,
-    ox: parseInt(sd[`${name} LocationX`] || '0', 10),
-    oy: parseInt(sd[`${name} LocationY`] || '0', 10),
+    ox: parseInt(sd[`${name} LocationX`] || '0',  10),
+    oy: parseInt(sd[`${name} LocationY`] || '0',  10),
+    ew: parseInt(sd[`${name} Width`]     || '10', 10),  // element width  (needed for right-edge clamp)
+    eh: parseInt(sd[`${name} Height`]    || '10', 10),  // element height (needed for bottom-edge clamp)
   };
 }
 
@@ -1223,17 +1224,49 @@ document.addEventListener('mousemove', e => {
 
   let props, tip;
   if (d.type === 'move') {
-    const nx = Math.round(d.ox + dx);
-    const ny = Math.round(d.oy + dy);
+    let nx = Math.round(d.ox + dx);
+    let ny = Math.round(d.oy + dy);
+    // Keep the entire element within the canvas bounds
+    nx = Math.max(0, Math.min(SW - d.ew, nx));
+    ny = Math.max(0, Math.min(SH - d.eh, ny));
     props = { LocationX: nx, LocationY: ny };
     tip   = `${nx}, ${ny}`;
   } else {
     let nx = d.ox, ny = d.oy, nw = d.ow, nh = d.oh;
     const h = d.handle;
-    if (h.includes('e')) nw = Math.max(5, d.ow + dx);
-    if (h.includes('s')) nh = Math.max(5, d.oh + dy);
-    if (h.includes('w')) { nx = d.ox + dx; nw = Math.max(5, d.ow - dx); }
-    if (h.includes('n')) { ny = d.oy + dy; nh = Math.max(5, d.oh - dy); }
+
+    // Compute unclamped values
+    if (h.includes('e')) nw = d.ow + dx;
+    if (h.includes('s')) nh = d.oh + dy;
+    if (h.includes('w')) { nx = d.ox + dx; nw = d.ow - dx; }
+    if (h.includes('n')) { ny = d.oy + dy; nh = d.oh - dy; }
+
+    // Clamp canvas bounds ─────────────────────────────────────────
+    // Left edge (w handle): preserve right edge while clamping left to 0
+    if (h.includes('w')) {
+      if (nx < 0) { nw += nx; nx = 0; }          // shrink width to keep right edge fixed
+    }
+    // Top edge (n handle): preserve bottom edge while clamping top to 0
+    if (h.includes('n')) {
+      if (ny < 0) { nh += ny; ny = 0; }
+    }
+    // Right edge (e handle): clamp so element doesn't exceed canvas width
+    if (h.includes('e')) {
+      nw = Math.min(nw, SW - nx);
+    }
+    // Bottom edge (s handle): clamp so element doesn't exceed canvas height
+    if (h.includes('s')) {
+      nh = Math.min(nh, SH - ny);
+    }
+    // For non-directional axis on w/e handles, ensure x stays in canvas
+    if (!h.includes('w') && !h.includes('e')) {
+      nx = Math.max(0, Math.min(SW - nw, nx));
+    }
+    // Minimum size
+    nw = Math.max(5, nw);
+    nh = Math.max(5, nh);
+    // ─────────────────────────────────────────────────────────────
+
     nx = Math.round(nx); ny = Math.round(ny);
     nw = Math.round(nw); nh = Math.round(nh);
     props = { LocationX: nx, LocationY: ny, Width: nw, Height: nh };
@@ -1283,9 +1316,27 @@ function hideTip() { $coordsTip.style.display = 'none'; }
 /* ═══════════════════════════════════════════════════════════════
    SET PROP & RE-RENDER
 ═══════════════════════════════════════════════════════════════ */
+function clampProp(elemName, prop, val) {
+  // Clamp the 4 numeric layout props to canvas bounds so elements never disappear
+  if (!NUM_PROPS.has(prop)) return val;
+  const n  = parseInt(val, 10);
+  if (isNaN(n)) return val;
+  const sd = iniData.sections[curScreen] || {};
+  const x  = parseInt(sd[`${elemName} LocationX`] || '0',  10);
+  const y  = parseInt(sd[`${elemName} LocationY`] || '0',  10);
+  const w  = parseInt(sd[`${elemName} Width`]     || '10', 10);
+  const h  = parseInt(sd[`${elemName} Height`]    || '10', 10);
+  if (prop === 'LocationX') return String(Math.max(0, Math.min(SW - w, n)));
+  if (prop === 'LocationY') return String(Math.max(0, Math.min(SH - h, n)));
+  if (prop === 'Width')     return String(Math.max(5, Math.min(SW - x, n)));
+  if (prop === 'Height')    return String(Math.max(5, Math.min(SH - y, n)));
+  return val;
+}
+
 function setProp(elemName, prop, value) {
   if (!curScreen || !iniData) return;
-  iniData.sections[curScreen][`${elemName} ${prop}`] = String(value);
+  const v = clampProp(elemName, prop, String(value));
+  iniData.sections[curScreen][`${elemName} ${prop}`] = v;
   // During drag the mousemove handler owns all DOM updates via RAF
   if (dragState) return;
   fastUpdateOverlay(elemName);
