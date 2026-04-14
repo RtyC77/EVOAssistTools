@@ -1107,14 +1107,14 @@ function renderCanvas() {
     const div = createElemOverlay(name, el);
     $canvasWrap.appendChild(div);
   }
-
-  // Deselect on canvas background click
-  $canvasWrap.addEventListener('click', e => {
-    if (e.target === $canvasWrap || e.target.id === 'canvas-bg' || e.target.id === 'canvas-no-bg') {
-      selectElement(null);
-    }
-  });
 }
+
+// Canvas background click — registered ONCE, not inside renderCanvas
+$canvasWrap.addEventListener('click', e => {
+  if (e.target === $canvasWrap || e.target.id === 'canvas-bg' || e.target.id === 'canvas-no-bg') {
+    selectElement(null);
+  }
+});
 
 function createElemOverlay(name, el) {
   const isSel = selElem === name;
@@ -1186,13 +1186,13 @@ function startMove(e, name) {
   e.preventDefault();
   e.stopPropagation();
   selectElement(name);
+  // Read directly — no extractElements call
   const sd = iniData.sections[curScreen];
-  const el = extractElements(sd)[name];
   dragState = {
     type: 'move', name,
     mx: e.clientX, my: e.clientY,
-    ox: el.LocationX || 0,
-    oy: el.LocationY || 0,
+    ox: parseInt(sd[`${name} LocationX`] || '0', 10),
+    oy: parseInt(sd[`${name} LocationY`] || '0', 10),
   };
 }
 
@@ -1201,30 +1201,32 @@ function startResize(e, name, handle) {
   e.preventDefault();
   e.stopPropagation();
   const sd = iniData.sections[curScreen];
-  const el = extractElements(sd)[name];
   dragState = {
     type: 'resize', name, handle,
     mx: e.clientX, my: e.clientY,
-    ox: el.LocationX || 0,
-    oy: el.LocationY || 0,
-    ow: el.Width  || 10,
-    oh: el.Height || 10,
+    ox: parseInt(sd[`${name} LocationX`] || '0',  10),
+    oy: parseInt(sd[`${name} LocationY`] || '0',  10),
+    ow: parseInt(sd[`${name} Width`]     || '10', 10),
+    oh: parseInt(sd[`${name} Height`]    || '10', 10),
   };
 }
+
+// RAF handle — coalesces all mousemove calls within one frame into a single DOM write
+let _dragRaf     = null;
+let _pendingDrag = null;
 
 document.addEventListener('mousemove', e => {
   if (!dragState) return;
   const dx = (e.clientX - dragState.mx) / scale;
   const dy = (e.clientY - dragState.my) / scale;
-  const d = dragState;
+  const d  = dragState;
 
+  let props, tip;
   if (d.type === 'move') {
     const nx = Math.round(d.ox + dx);
     const ny = Math.round(d.oy + dy);
-    setProp(d.name, 'LocationX', nx);
-    setProp(d.name, 'LocationY', ny);
-    // Show tooltip
-    showTip(e.clientX, e.clientY, `${nx}, ${ny}`);
+    props = { LocationX: nx, LocationY: ny };
+    tip   = `${nx}, ${ny}`;
   } else {
     let nx = d.ox, ny = d.oy, nw = d.ow, nh = d.oh;
     const h = d.handle;
@@ -1234,18 +1236,39 @@ document.addEventListener('mousemove', e => {
     if (h.includes('n')) { ny = d.oy + dy; nh = Math.max(5, d.oh - dy); }
     nx = Math.round(nx); ny = Math.round(ny);
     nw = Math.round(nw); nh = Math.round(nh);
-    setProp(d.name, 'LocationX', nx);
-    setProp(d.name, 'LocationY', ny);
-    setProp(d.name, 'Width',     nw);
-    setProp(d.name, 'Height',    nh);
-    showTip(e.clientX, e.clientY, `${nw} × ${nh}`);
+    props = { LocationX: nx, LocationY: ny, Width: nw, Height: nh };
+    tip   = `${nw} × ${nh}`;
+  }
+
+  // Write to data model immediately (cheap — no DOM)
+  const sd = iniData.sections[curScreen];
+  for (const [prop, val] of Object.entries(props)) {
+    sd[`${d.name} ${prop}`] = String(val);
+  }
+  _pendingDrag = { name: d.name, props };
+  showTip(e.clientX, e.clientY, tip);
+
+  // Schedule one DOM update per animation frame
+  if (!_dragRaf) {
+    _dragRaf = requestAnimationFrame(() => {
+      _dragRaf = null;
+      if (_pendingDrag) {
+        fastUpdateOverlay(_pendingDrag.name);
+        syncPropInputsDrag(_pendingDrag.name, _pendingDrag.props);
+        _pendingDrag = null;
+      }
+    });
   }
 });
 
 document.addEventListener('mouseup', () => {
   if (dragState) {
     dragState = null;
+    _pendingDrag = null;
+    if (_dragRaf) { cancelAnimationFrame(_dragRaf); _dragRaf = null; }
     hideTip();
+    // Sync all prop inputs once drag ends (position may have drifted from display)
+    if (selElem) syncPropInputs(selElem);
   }
 });
 
@@ -1262,35 +1285,107 @@ function hideTip() { $coordsTip.style.display = 'none'; }
 ═══════════════════════════════════════════════════════════════ */
 function setProp(elemName, prop, value) {
   if (!curScreen || !iniData) return;
-  const key = `${elemName} ${prop}`;
-  iniData.sections[curScreen][key] = String(value);
-  // Fast-update the overlay position/size without full re-render
+  iniData.sections[curScreen][`${elemName} ${prop}`] = String(value);
+  // During drag the mousemove handler owns all DOM updates via RAF
+  if (dragState) return;
   fastUpdateOverlay(elemName);
-  // Update property inputs if this element is selected
   if (selElem === elemName) syncPropInputs(elemName);
 }
 
+// Lightweight sync used during drag — only updates the 4 position/size fields
+const DRAG_PROPS = new Set(['LocationX', 'LocationY', 'Width', 'Height']);
+function syncPropInputsDrag(name, props) {
+  if (selElem !== name) return;
+  $propContent.querySelectorAll('.prop-input').forEach(input => {
+    const prop = input.dataset.prop;
+    if (!DRAG_PROPS.has(prop)) return;
+    const val = String(props[prop] ?? '');
+    if (document.activeElement !== input) input.value = val;
+  });
+}
+
 function fastUpdateOverlay(name) {
-  const sd = iniData.sections[curScreen] || {};
-  const el = extractElements(sd)[name];
-  if (!el) return;
   const div = $canvasWrap.querySelector(`.elem-overlay[data-elem="${CSS.escape(name)}"]`);
   if (!div) return;
-  div.style.left   = (el.LocationX * scale) + 'px';
-  div.style.top    = (el.LocationY * scale) + 'px';
-  div.style.width  = ((el.Width  || 10) * scale) + 'px';
-  div.style.height = ((el.Height || 10) * scale) + 'px';
+  // Read directly — avoids the expensive extractElements() re-scan on every drag frame
+  const sd = iniData.sections[curScreen] || {};
+  const x = parseInt(sd[`${name} LocationX`] || '0', 10);
+  const y = parseInt(sd[`${name} LocationY`] || '0', 10);
+  const w = Math.max(5, parseInt(sd[`${name} Width`]  || '10', 10));
+  const h = Math.max(5, parseInt(sd[`${name} Height`] || '10', 10));
+  div.style.left   = (x * scale) + 'px';
+  div.style.top    = (y * scale) + 'px';
+  div.style.width  = (w * scale) + 'px';
+  div.style.height = (h * scale) + 'px';
 }
 
 /* ═══════════════════════════════════════════════════════════════
-   SELECT ELEMENT
+   SELECT ELEMENT  (in-place — no full canvas rebuild)
 ═══════════════════════════════════════════════════════════════ */
 function selectElement(name) {
+  const prev = selElem;
   selElem = name;
-  // Re-render canvas (needed to add/remove resize handles + style)
-  renderCanvas();
-  buildElemList();
+
+  // Update overlay styles + resize handles without wiping the canvas
+  refreshSelection(prev, name);
+
+  // Update sidebar list active state without rebuilding the list
+  document.querySelectorAll('.elem-item').forEach(item => {
+    const active = item.dataset.elem === name;
+    item.classList.toggle('active', active);
+    item.style.borderLeftColor = active
+      ? `rgba(${elemRgb(item.dataset.elem)},1)`
+      : 'transparent';
+  });
+
   renderPropPanel();
+}
+
+function refreshSelection(prev, next) {
+  if (prev) {
+    const d = $canvasWrap.querySelector(`.elem-overlay[data-elem="${CSS.escape(prev)}"]`);
+    if (d) {
+      d.classList.remove('selected');
+      d.style.background   = elemBg(prev, false);
+      d.style.borderWidth  = '1.5px';
+      d.style.borderColor  = elemBorder(prev, false);
+      d.style.zIndex       = '1';
+      d.querySelectorAll('.resize-handle').forEach(h => h.remove());
+    }
+  }
+  if (next) {
+    const d = $canvasWrap.querySelector(`.elem-overlay[data-elem="${CSS.escape(next)}"]`);
+    if (d) {
+      d.classList.add('selected');
+      d.style.background   = elemBg(next, true);
+      d.style.borderWidth  = '2px';
+      d.style.borderColor  = elemBorder(next, true);
+      d.style.zIndex       = '10';
+      attachResizeHandles(d, next);
+    }
+  }
+}
+
+function attachResizeHandles(div, name) {
+  const defs = [
+    {id:'nw', s:'top:-5px;left:-5px;cursor:nw-resize'},
+    {id:'n',  s:'top:-5px;left:50%;transform:translateX(-50%);cursor:n-resize'},
+    {id:'ne', s:'top:-5px;right:-5px;cursor:ne-resize'},
+    {id:'e',  s:'top:50%;right:-5px;transform:translateY(-50%);cursor:e-resize'},
+    {id:'se', s:'bottom:-5px;right:-5px;cursor:se-resize'},
+    {id:'s',  s:'bottom:-5px;left:50%;transform:translateX(-50%);cursor:s-resize'},
+    {id:'sw', s:'bottom:-5px;left:-5px;cursor:sw-resize'},
+    {id:'w',  s:'top:50%;left:-5px;transform:translateY(-50%);cursor:w-resize'},
+  ];
+  defs.forEach(({ id, s }) => {
+    const h = document.createElement('div');
+    h.className      = 'resize-handle';
+    h.dataset.handle = id;
+    h.dataset.elem   = name;
+    h.style.cssText  = s;
+    h.addEventListener('mousedown', e => startResize(e, name, id));
+    div.appendChild(h);
+  });
 }
 
 /* ═══════════════════════════════════════════════════════════════
