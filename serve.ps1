@@ -6,6 +6,10 @@ $apiToken = 'EvoAssist2025InternalToken'   # shared secret for API endpoints
 $logsDir = Join-Path $root 'Logs'
 if (-not (Test-Path $logsDir)) { New-Item -ItemType Directory -Path $logsDir | Out-Null }
 
+# ── Users registry file ────────────────────────────────────────────────────────
+$usersFile = Join-Path $root 'users.json'
+if (-not (Test-Path $usersFile)) { Set-Content -Path $usersFile -Value '[]' -Encoding UTF8 }
+
 # ── Detect LAN IP ──────────────────────────────────────────────────────────────
 $lanIP = (Get-NetIPAddress -AddressFamily IPv4 |
           Where-Object { $_.InterfaceAlias -notmatch 'Loopback|Bluetooth|vEthernet' -and
@@ -182,6 +186,82 @@ while ($true) {
       }
     }
 
+    # ── API: GET /api/users — return server-side user registry ────────────────
+    elseif ($urlPath -eq '/api/users' -and $method -eq 'GET') {
+      try {
+        $tok = Get-Header $req 'X-Evo-Token'
+        if ($tok -ne $apiToken) { Json-Response $stream '{"ok":false,"err":"unauthorized"}'; continue }
+        $json = if (Test-Path $usersFile) { Get-Content -Path $usersFile -Raw -Encoding UTF8 } else { '[]' }
+        if (-not $json -or $json.Trim() -eq '') { $json = '[]' }
+        Json-Response $stream $json
+      } catch {
+        Json-Response $stream '[]'
+      }
+    }
+
+    # ── API: POST /api/users/upsert — add or update a user (no password stored) ─
+    elseif ($urlPath -eq '/api/users/upsert' -and $method -eq 'POST') {
+      try {
+        $tok = Get-Header $req 'X-Evo-Token'
+        if ($tok -ne $apiToken) { Json-Response $stream '{"ok":false,"err":"unauthorized"}'; continue }
+
+        $sep     = $req.IndexOf("`r`n`r`n")
+        $bodyStr = if ($sep -ge 0) { $req.Substring($sep + 4).Trim() } else { '' }
+        $newUser = $bodyStr | ConvertFrom-Json
+
+        $email = ([string]$newUser.email).Trim().ToLower()
+        if ($email -eq '') { Json-Response $stream '{"ok":false,"err":"missing email"}'; continue }
+
+        # Load existing users — guard against single-element deserialization bug
+        $raw   = if (Test-Path $usersFile) { Get-Content -Path $usersFile -Raw -Encoding UTF8 } else { '[]' }
+        $uObj  = $raw | ConvertFrom-Json
+        if ($null -eq $uObj)             { $users = @() }
+        elseif ($uObj -is [array])       { $users = $uObj }
+        else                             { $users = @($uObj) }
+
+        $now   = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
+        $found = $false
+        for ($i = 0; $i -lt $users.Count; $i++) {
+          if (([string]$users[$i].email).ToLower() -eq $email) {
+            if ($newUser.PSObject.Properties['name']     -and ([string]$newUser.name)     -ne '') { $users[$i].name     = $newUser.name }
+            if ($newUser.PSObject.Properties['username'] -and ([string]$newUser.username) -ne '') { $users[$i].username = $newUser.username }
+            if ($newUser.PSObject.Properties['role']     -and ([string]$newUser.role)     -ne '') { $users[$i].role     = $newUser.role }
+            $users[$i] | Add-Member -NotePropertyName 'updatedAt' -NotePropertyValue $now -Force
+            $found = $true
+            break
+          }
+        }
+        if (-not $found) {
+          $entry = [PSCustomObject]@{
+            email     = $email
+            name      = if ($newUser.PSObject.Properties['name'])      { [string]$newUser.name }      else { '' }
+            username  = if ($newUser.PSObject.Properties['username'])   { [string]$newUser.username }  else { '' }
+            role      = if ($newUser.PSObject.Properties['role'])       { [string]$newUser.role }      else { 'user' }
+            createdAt = if ($newUser.PSObject.Properties['createdAt'] -and $newUser.createdAt) { [long]$newUser.createdAt } else { $now }
+            updatedAt = $now
+          }
+          $users = $users + @($entry)
+        }
+
+        # Build JSON manually to avoid PowerShell array serialization bugs
+        $parts = [System.Collections.ArrayList]@()
+        foreach ($u in $users) {
+          $eEmail = ([string]$u.email)    -replace '\\', '\\' -replace '"', '\"'
+          $eName  = ([string]$u.name)     -replace '\\', '\\' -replace '"', '\"'
+          $eUsr   = ([string]$u.username) -replace '\\', '\\' -replace '"', '\"'
+          $eRole  = ([string]$u.role)     -replace '\\', '\\' -replace '"', '\"'
+          $ca = try { [long]$u.createdAt } catch { 0 }
+          $ua = try { [long]$u.updatedAt } catch { 0 }
+          [void]$parts.Add("{`"email`":`"$eEmail`",`"name`":`"$eName`",`"username`":`"$eUsr`",`"role`":`"$eRole`",`"createdAt`":$ca,`"updatedAt`":$ua}")
+        }
+        $outJson = '[' + ($parts -join ',') + ']'
+        Set-Content -Path $usersFile -Value $outJson -Encoding UTF8
+        Json-Response $stream '{"ok":true}'
+      } catch {
+        Json-Response $stream '{"ok":false}'
+      }
+    }
+
     # ── Static file serving ────────────────────────────────────────────────────
     else {
       if ($urlPath -eq '/') { $urlPath = '/index.html' }
@@ -193,9 +273,11 @@ while ($true) {
       $blockedExts = @('.ps1', '.cmd', '.bat', '.sh')
       $blockedDirs = @('.git', 'Logs')
 
-      $relPath    = $filePath.Substring($root.Length).TrimStart('\/')
-      $firstPart  = $relPath.Split([char]'\', [char]'/')[0]
-      $isBlocked  = ($blockedExts -contains $ext) -or ($blockedDirs -contains $firstPart)
+      $relPath      = $filePath.Substring($root.Length).TrimStart('\/')
+      $firstPart    = $relPath.Split([char]'\', [char]'/')[0]
+      $filename     = [System.IO.Path]::GetFileName($filePath)
+      $blockedFiles = @('users.json')
+      $isBlocked    = ($blockedExts -contains $ext) -or ($blockedDirs -contains $firstPart) -or ($blockedFiles -contains $filename)
 
       if (-not $filePath.StartsWith($root) -or $isBlocked) {
         Send-Response $stream '403 Forbidden' 'text/plain' ([System.Text.Encoding]::UTF8.GetBytes('403 Forbidden'))

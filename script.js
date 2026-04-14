@@ -180,6 +180,17 @@ function checkLocked(key) {
   return { locked: false };
 }
 
+// ── SERVER SYNC ───────────────────────────────────────────────────────────────
+// Push a user's non-sensitive info to the server so the admin panel can see
+// all users regardless of which machine they registered/logged in from.
+function syncUserToServer(data) {
+  fetch('/api/users/upsert', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-Evo-Token': 'EvoAssist2025InternalToken' },
+    body: JSON.stringify(data)
+  }).catch(() => {});
+}
+
 // ── SYSTEM INIT ───────────────────────────────────────────────────────────────
 async function initSystem() {
   const users = getUsers();
@@ -188,6 +199,8 @@ async function initSystem() {
     users.push({ email: 'admin', passwordHash, role: 'admin' });
     saveUsers(users);
   }
+  // Always ensure admin appears in server registry
+  syncUserToServer({ email: 'admin', name: 'Administrator', username: 'admin', role: 'admin' });
 }
 
 // ── LOGIN ─────────────────────────────────────────────────────────────────────
@@ -225,6 +238,14 @@ async function doLogin(emailRaw, password) {
   };
   saveSession(session);
   addAuditLog('Auth', 'login', `Logged in as ${user.role}`);
+  // Sync to server so admin panel shows this user across all machines
+  syncUserToServer({
+    email:     user.email,
+    name:      user.name      || '',
+    username:  user.username  || '',
+    role:      user.role      || 'user',
+    createdAt: user.createdAt || Date.now()
+  });
   return { ok: true, role: user.role };
 }
 
@@ -276,10 +297,13 @@ async function doRegister(nameRaw, usernameRaw, emailRaw, password, passwordConf
   if (users.some(u => u.username && u.username.toLowerCase() === username.toLowerCase()))
     return { ok: false, msg: 'That username is already taken.' };
 
+  const createdAt    = Date.now();
   const passwordHash = await hashPassword(password);
-  users.push({ name, username, email, passwordHash, role: 'user', createdAt: Date.now() });
+  users.push({ name, username, email, passwordHash, role: 'user', createdAt });
   saveUsers(users);
   addAuditLog('Auth', 'register', `New account created: ${name} (@${username}) — ${email}`);
+  // Sync to server (no password hash)
+  syncUserToServer({ email, name, username, role: 'user', createdAt });
   return { ok: true };
 }
 

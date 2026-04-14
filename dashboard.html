@@ -1157,75 +1157,104 @@
     }
 
     function renderUsersTable() {
-      var users = getUsers();
-      usersCountEl.textContent = users.length + ' user' + (users.length !== 1 ? 's' : '');
-
-      if (users.length === 0) {
-        usersTbody.innerHTML = '';
-        usersEmpty.style.display = 'block';
-        document.getElementById('users-table').style.display = 'none';
-        return;
-      }
-
+      usersCountEl.textContent = 'Loading…';
+      document.getElementById('users-table').style.display = 'none';
       usersEmpty.style.display = 'none';
-      document.getElementById('users-table').style.display = 'table';
 
-      var frag = document.createDocumentFragment();
-      users.forEach(function(u) {
-        var tr = document.createElement('tr');
-        var isDefaultAdmin = (u.email === 'admin');
+      fetch('/api/users', { headers: { 'X-Evo-Token': 'EvoAssist2025InternalToken' } })
+        .then(function(r) {
+          if (!r.ok) throw new Error('HTTP ' + r.status);
+          return r.json();
+        })
+        .then(function(users) {
+          if (!Array.isArray(users)) throw new Error('Invalid response');
 
-        var tdName = document.createElement('td');
-        tdName.className = 'log-user';
-        tdName.textContent = u.name || '—';
+          // Sort: admin first, then by createdAt ascending
+          users.sort(function(a, b) {
+            if (a.email === 'admin') return -1;
+            if (b.email === 'admin') return 1;
+            return (a.createdAt || 0) - (b.createdAt || 0);
+          });
 
-        var tdEmail = document.createElement('td');
-        tdEmail.textContent = u.email || '—';
+          usersCountEl.textContent = users.length + ' user' + (users.length !== 1 ? 's' : '');
 
-        var tdRole = document.createElement('td');
-        var sel = document.createElement('select');
-        sel.className = 'role-select';
-        ['admin', 'user'].forEach(function(r) {
-          var opt = document.createElement('option');
-          opt.value = r;
-          opt.textContent = r.charAt(0).toUpperCase() + r.slice(1);
-          if ((u.role || 'user') === r) opt.selected = true;
-          sel.appendChild(opt);
+          if (users.length === 0) {
+            usersEmpty.style.display = 'block';
+            usersEmpty.textContent = 'No users registered yet.';
+            return;
+          }
+
+          document.getElementById('users-table').style.display = 'table';
+
+          var frag = document.createDocumentFragment();
+          users.forEach(function(u) {
+            var tr = document.createElement('tr');
+            var isDefaultAdmin = (u.email === 'admin');
+
+            var tdName = document.createElement('td');
+            tdName.className = 'log-user';
+            tdName.textContent = u.name || '—';
+
+            var tdEmail = document.createElement('td');
+            tdEmail.textContent = u.email || '—';
+
+            var tdRole = document.createElement('td');
+            var sel = document.createElement('select');
+            sel.className = 'role-select';
+            ['admin', 'user'].forEach(function(r) {
+              var opt = document.createElement('option');
+              opt.value = r;
+              opt.textContent = r.charAt(0).toUpperCase() + r.slice(1);
+              if ((u.role || 'user') === r) opt.selected = true;
+              sel.appendChild(opt);
+            });
+            if (isDefaultAdmin) {
+              sel.disabled = true;
+              sel.title = 'Default admin role cannot be changed';
+            }
+            sel.addEventListener('change', function() { changeUserRole(u.email, this.value); });
+            tdRole.appendChild(sel);
+
+            var tdJoined = document.createElement('td');
+            tdJoined.className = 'log-ts';
+            if (u.createdAt) {
+              var d = new Date(u.createdAt);
+              tdJoined.textContent = d.toLocaleDateString() + ' ' + d.toLocaleTimeString();
+            } else {
+              tdJoined.textContent = '—';
+            }
+
+            tr.appendChild(tdName);
+            tr.appendChild(tdEmail);
+            tr.appendChild(tdRole);
+            tr.appendChild(tdJoined);
+            frag.appendChild(tr);
+          });
+
+          usersTbody.innerHTML = '';
+          usersTbody.appendChild(frag);
+        })
+        .catch(function() {
+          usersCountEl.textContent = '⚠ Server unreachable';
+          usersEmpty.textContent   = 'Cannot connect to the server. Make sure serve.cmd is running, then refresh.';
+          usersEmpty.style.display = 'block';
         });
-        if (isDefaultAdmin) {
-          sel.disabled = true;
-          sel.title = 'Default admin role cannot be changed';
-        }
-        sel.addEventListener('change', function() { changeUserRole(u.email, this.value); });
-        tdRole.appendChild(sel);
-
-        var tdJoined = document.createElement('td');
-        tdJoined.className = 'log-ts';
-        if (u.createdAt) {
-          var d = new Date(u.createdAt);
-          tdJoined.textContent = d.toLocaleDateString() + ' ' + d.toLocaleTimeString();
-        } else {
-          tdJoined.textContent = '—';
-        }
-
-        tr.appendChild(tdName);
-        tr.appendChild(tdEmail);
-        tr.appendChild(tdRole);
-        tr.appendChild(tdJoined);
-        frag.appendChild(tr);
-      });
-
-      usersTbody.innerHTML = '';
-      usersTbody.appendChild(frag);
     }
 
     function changeUserRole(email, newRole) {
       if (email === 'admin') return; // default admin is immutable
+      // Update local storage
       var users = getUsers().map(function(u) {
         if (u.email === email) u.role = newRole;
         return u;
       });
       saveUsersData(users);
+      // Sync role change to server
+      fetch('/api/users/upsert', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Evo-Token': 'EvoAssist2025InternalToken' },
+        body: JSON.stringify({ email: email, role: newRole })
+      }).catch(function() {});
       // Update own session if current user's role was changed
       if (_session && _session.email === email) {
         _session.role = newRole;
