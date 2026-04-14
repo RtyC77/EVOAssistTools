@@ -216,6 +216,28 @@
       text-transform: uppercase;
       letter-spacing: .9px;
       color: var(--subtle);
+      display: flex;
+      align-items: center;
+    }
+
+    #remove-nav-btn {
+      margin-left: auto;
+      padding: 3px 8px;
+      background: rgba(239,68,68,.12);
+      border: 1px solid rgba(239,68,68,.3);
+      color: #f87171;
+      border-radius: 4px;
+      font-size: 10px;
+      font-weight: 600;
+      cursor: pointer;
+      text-transform: none;
+      letter-spacing: 0;
+      transition: background .15s, border-color .15s;
+    }
+    #remove-nav-btn:hover {
+      background: rgba(239,68,68,.25);
+      border-color: rgba(239,68,68,.65);
+      color: #fca5a5;
     }
     .screen-item {
       padding: 7px 12px 7px 15px;
@@ -561,7 +583,10 @@
       <div style="padding:12px;color:var(--muted);font-size:12px;">No .ini file loaded</div>
     </div>
     <div id="elem-section" style="display:none;">
-      <div class="panel-title">Elements</div>
+      <div class="panel-title">
+        Elements
+        <button id="remove-nav-btn" style="display:none;" title="Remove all Nav elements from this screen only">🗑 Remove Nav</button>
+      </div>
       <div id="elem-list"></div>
     </div>
     <div id="legend">
@@ -697,7 +722,19 @@ function vbColorToCss(c) {
       return `rgb(${r},${g},${b})`;
     }
   }
-  return s;
+  // Named VB/CSS color fallback (common names used in kiosk INI files)
+  const VB_COLORS = {
+    'black':'#000000','white':'#ffffff','red':'#ff0000','green':'#008000',
+    'blue':'#0000ff','yellow':'#ffff00','cyan':'#00ffff','magenta':'#ff00ff',
+    'orange':'#ffa500','pink':'#ffc0cb','purple':'#800080','brown':'#a52a2a',
+    'gray':'#808080','grey':'#808080','darkgray':'#a9a9a9','darkgrey':'#a9a9a9',
+    'silver':'#c0c0c0','lime':'#00ff00','maroon':'#800000','navy':'#000080',
+    'olive':'#808000','teal':'#008080','aqua':'#00ffff','fuchsia':'#ff00ff',
+    'lightgray':'#d3d3d3','lightgrey':'#d3d3d3','whitesmoke':'#f5f5f5',
+  };
+  const named = VB_COLORS[s.toLowerCase()];
+  if (named) return named;
+  return s; // pass through — may be a valid CSS name the browser understands
 }
 
 function elemRgb(name) {
@@ -885,7 +922,12 @@ function getScreenSections() {
   if (!iniData) return [];
   return iniData.sectionOrder.filter(s => {
     const d = iniData.sections[s];
-    return d['Background'] !== undefined || d['Background '] !== undefined;
+    const keys = Object.keys(d);
+    // Include if any key starts with "Background" (handles Background=, Background For Question=, etc.)
+    const hasBg   = keys.some(k => k.trim().toLowerCase().startsWith('background'));
+    // Include if any element has position data (screens without bg but with layout elements)
+    const hasElem = keys.some(k => k.endsWith(' LocationX'));
+    return hasBg || hasElem;
   });
 }
 
@@ -923,8 +965,9 @@ function buildElemList() {
   const elems = extractElements(sd);
   $elemList.innerHTML = '';
   const names = Object.keys(elems);
-  if (!names.length) { $elemSection.style.display = 'none'; return; }
+  if (!names.length) { $elemSection.style.display = 'none'; updateRemoveNavBtn(); return; }
   $elemSection.style.display = 'block';
+  updateRemoveNavBtn();
   names.forEach(name => {
     const el = elems[name];
     const hidden = el.LocationX < 0 || el.LocationY < 0 || el.Width <= 0 || el.Height <= 0;
@@ -941,6 +984,78 @@ function buildElemList() {
     $elemList.appendChild(item);
   });
 }
+
+/* ═══════════════════════════════════════════════════════════════
+   REMOVE NAV
+═══════════════════════════════════════════════════════════════ */
+function isNavKey(k) {
+  return k === 'Nav Buttons' || /^Nav\d+\s/.test(k);
+}
+
+function getNavStats(screenName) {
+  if (!screenName || !iniData) return { keys: [], count: 0 };
+  const sd = iniData.sections[screenName] || {};
+  const keys = Object.keys(sd).filter(isNavKey);
+  const nums = new Set(
+    keys.filter(k => /^Nav\d+\s/.test(k)).map(k => k.match(/^Nav(\d+)/)[1])
+  );
+  return { keys, count: nums.size };
+}
+
+function updateRemoveNavBtn() {
+  const btn = document.getElementById('remove-nav-btn');
+  if (!btn) return;
+  const { keys, count } = getNavStats(curScreen);
+  if (keys.length === 0) {
+    btn.style.display = 'none';
+  } else {
+    btn.style.display = '';
+    btn.textContent = `🗑 Remove Nav (${count})`;
+  }
+}
+
+function removeNavFromScreen() {
+  if (!curScreen || !iniData) return;
+  const { keys, count } = getNavStats(curScreen);
+  if (keys.length === 0) return;
+
+  if (!confirm(
+    `Remove ${count} Nav element${count !== 1 ? 's' : ''} (${keys.length} properties) from "${curScreen}"?\n\n` +
+    `This only affects this screen. The change is not saved until you Export INI.`
+  )) return;
+
+  const sd = iniData.sections[curScreen];
+
+  // Remove from section data map
+  keys.forEach(k => delete sd[k]);
+
+  // Remove matching raw lines so Export INI stays clean,
+  // then collapse any runs of 2+ blank lines that the removal may create.
+  iniData.rawLines = iniData.rawLines.filter(line =>
+    !(line.type === 'kv' && line.section === curScreen && isNavKey(line.key))
+  );
+  // Collapse consecutive blank/comment-only blank lines into at most one
+  const cleaned = [];
+  let prevBlank = false;
+  for (const line of iniData.rawLines) {
+    const isBlank = line.type === 'comment' && line.raw.trim() === '';
+    if (isBlank && prevBlank) continue; // skip duplicate blank
+    cleaned.push(line);
+    prevBlank = isBlank;
+  }
+  iniData.rawLines = cleaned;
+
+  // Deselect if the selected element was a Nav
+  if (selElem && /^Nav\d+$/.test(selElem)) selElem = null;
+
+  auditLog('remove_nav', `Removed ${count} Nav element(s) from "${curScreen}"`);
+
+  buildElemList();
+  renderCanvas();
+  renderPropPanel();
+}
+
+document.getElementById('remove-nav-btn').addEventListener('click', removeNavFromScreen);
 
 /* ═══════════════════════════════════════════════════════════════
    CANVAS RENDER
