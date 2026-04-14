@@ -689,7 +689,6 @@
 
   <!-- NAV -->
   <nav>
-    <a class="nav-link active" href="#">Tools</a>
     <div class="nav-spacer"></div>
     <div class="nav-user">
       <span class="nav-user-email" id="nav-user-email"></span>
@@ -758,6 +757,8 @@
       <div class="users-header">
         <span class="users-title">👥 User Management</span>
         <span class="users-count" id="users-count">0 users</span>
+        <span class="logs-refresh-info" id="users-refresh-info">Next update in <strong id="users-countdown">60</strong>s</span>
+        <button class="btn-log-action" id="btn-refresh-users" style="margin-left:auto;margin-right:8px;">↺ Refresh</button>
         <button class="users-close" id="users-close" aria-label="Close">✕</button>
       </div>
       <div class="users-body">
@@ -1097,23 +1098,54 @@
     }
 
     // ── USERS MODAL ───────────────────────────────────────────────────────────
-    var usersOverlay  = document.getElementById('users-overlay');
-    var usersTbody    = document.getElementById('users-tbody');
-    var usersEmpty    = document.getElementById('users-empty');
-    var usersCountEl  = document.getElementById('users-count');
+    var usersOverlay     = document.getElementById('users-overlay');
+    var usersTbody       = document.getElementById('users-tbody');
+    var usersEmpty       = document.getElementById('users-empty');
+    var usersCountEl     = document.getElementById('users-count');
+    var usersCountdown   = document.getElementById('users-countdown');
+    var _usersTimer      = null;
+    var _usersCountSecs  = 60;
 
     document.getElementById('btn-users').addEventListener('click', openUsers);
     document.getElementById('users-close').addEventListener('click', closeUsers);
+    document.getElementById('btn-refresh-users').addEventListener('click', function() {
+      resetUsersCountdown();
+      renderUsersTable();
+    });
     usersOverlay.addEventListener('click', function(e) { if (e.target === usersOverlay) closeUsers(); });
     document.addEventListener('keydown', function(e) { if (e.key === 'Escape') closeUsers(); });
+
+    function resetUsersCountdown() {
+      _usersCountSecs = 60;
+      if (usersCountdown) usersCountdown.textContent = _usersCountSecs;
+    }
+
+    function startUsersRefresh() {
+      stopUsersRefresh();
+      resetUsersCountdown();
+      _usersTimer = setInterval(function() {
+        _usersCountSecs--;
+        if (usersCountdown) usersCountdown.textContent = _usersCountSecs;
+        if (_usersCountSecs <= 0) {
+          resetUsersCountdown();
+          renderUsersTable();
+        }
+      }, 1000);
+    }
+
+    function stopUsersRefresh() {
+      if (_usersTimer) { clearInterval(_usersTimer); _usersTimer = null; }
+    }
 
     function openUsers() {
       usersOverlay.classList.add('open');
       renderUsersTable();
+      startUsersRefresh();
     }
 
     function closeUsers() {
       usersOverlay.classList.remove('open');
+      stopUsersRefresh();
     }
 
     function getUsers() {
