@@ -553,6 +553,127 @@
       color: var(--subtle);
       font-size: 13px;
     }
+
+    /* ── USERS MODAL ── */
+    #users-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 200;
+      background: rgba(5,9,20,.85);
+      backdrop-filter: blur(4px);
+      align-items: flex-start;
+      justify-content: center;
+      padding: 32px 16px;
+      overflow-y: auto;
+    }
+    #users-overlay.open { display: flex; }
+
+    #users-modal {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      width: 100%;
+      max-width: 720px;
+      box-shadow: 0 32px 80px rgba(0,0,0,.7);
+      display: flex;
+      flex-direction: column;
+      max-height: calc(100vh - 64px);
+    }
+
+    .users-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 18px 22px;
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .users-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .users-count {
+      font-size: 11px;
+      background: rgba(37,99,235,.15);
+      color: var(--accent-h);
+      padding: 2px 8px;
+      border-radius: 10px;
+      font-weight: 600;
+    }
+
+    .users-close {
+      margin-left: auto;
+      background: none;
+      border: none;
+      color: var(--subtle);
+      font-size: 20px;
+      cursor: pointer;
+      padding: 4px 8px;
+      border-radius: 6px;
+      line-height: 1;
+      transition: color .15s, background .15s;
+    }
+    .users-close:hover { color: var(--text); background: var(--border); }
+
+    .users-body { flex: 1; overflow-y: auto; }
+
+    #users-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+
+    #users-table thead th {
+      position: sticky;
+      top: 0;
+      background: var(--surface2);
+      padding: 10px 16px;
+      text-align: left;
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--subtle);
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    #users-table tbody tr {
+      border-bottom: 1px solid rgba(30,45,69,.5);
+      transition: background .1s;
+    }
+    #users-table tbody tr:hover { background: var(--surface2); }
+
+    #users-table tbody td {
+      padding: 10px 16px;
+      vertical-align: middle;
+      color: var(--muted);
+    }
+
+    .role-select {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 4px 8px;
+      font-size: 12px;
+      color: var(--text);
+      cursor: pointer;
+      outline: none;
+      transition: border-color .15s;
+    }
+    .role-select:focus { border-color: var(--accent); }
+    .role-select:disabled { opacity: .5; cursor: not-allowed; }
+
+    .users-empty {
+      padding: 48px;
+      text-align: center;
+      color: var(--subtle);
+      font-size: 13px;
+    }
   </style>
 </head>
 <body>
@@ -572,6 +693,7 @@
     <div class="nav-spacer"></div>
     <div class="nav-user">
       <span class="nav-user-email" id="nav-user-email"></span>
+      <button class="btn-logs" id="btn-users">👥 Users</button>
       <button class="btn-logs" id="btn-logs">📋 Logs</button>
       <button class="btn-logout" onclick="logout()">↩ Logout</button>
     </div>
@@ -626,6 +748,31 @@
           <tbody id="logs-tbody"></tbody>
         </table>
         <div class="logs-empty" id="logs-empty" style="display:none">No log entries found.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- USERS MODAL -->
+  <div id="users-overlay">
+    <div id="users-modal">
+      <div class="users-header">
+        <span class="users-title">👥 User Management</span>
+        <span class="users-count" id="users-count">0 users</span>
+        <button class="users-close" id="users-close" aria-label="Close">✕</button>
+      </div>
+      <div class="users-body">
+        <table id="users-table">
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Email / Username</th>
+              <th>Role</th>
+              <th>Joined</th>
+            </tr>
+          </thead>
+          <tbody id="users-tbody"></tbody>
+        </table>
+        <div class="users-empty" id="users-empty" style="display:none">No users registered yet.</div>
       </div>
     </div>
   </div>
@@ -713,8 +860,8 @@
     }
 
     if (_session && _session.role === 'admin') {
-      var btnLogs = document.getElementById('btn-logs');
-      btnLogs.style.display = 'inline-flex';
+      document.getElementById('btn-logs').style.display = 'inline-flex';
+      document.getElementById('btn-users').style.display = 'inline-flex';
     }
 
     function logout() {
@@ -947,6 +1094,111 @@
 
       logsEmpty.style.display = filtered.length === 0 ? 'block' : 'none';
       document.getElementById('logs-table').style.display = filtered.length === 0 ? 'none' : 'table';
+    }
+
+    // ── USERS MODAL ───────────────────────────────────────────────────────────
+    var usersOverlay  = document.getElementById('users-overlay');
+    var usersTbody    = document.getElementById('users-tbody');
+    var usersEmpty    = document.getElementById('users-empty');
+    var usersCountEl  = document.getElementById('users-count');
+
+    document.getElementById('btn-users').addEventListener('click', openUsers);
+    document.getElementById('users-close').addEventListener('click', closeUsers);
+    usersOverlay.addEventListener('click', function(e) { if (e.target === usersOverlay) closeUsers(); });
+    document.addEventListener('keydown', function(e) { if (e.key === 'Escape') closeUsers(); });
+
+    function openUsers() {
+      usersOverlay.classList.add('open');
+      renderUsersTable();
+    }
+
+    function closeUsers() {
+      usersOverlay.classList.remove('open');
+    }
+
+    function getUsers() {
+      try { return JSON.parse(localStorage.getItem('evo_users') || '[]'); } catch(e) { return []; }
+    }
+
+    function saveUsersData(users) {
+      localStorage.setItem('evo_users', JSON.stringify(users));
+    }
+
+    function renderUsersTable() {
+      var users = getUsers();
+      usersCountEl.textContent = users.length + ' user' + (users.length !== 1 ? 's' : '');
+
+      if (users.length === 0) {
+        usersTbody.innerHTML = '';
+        usersEmpty.style.display = 'block';
+        document.getElementById('users-table').style.display = 'none';
+        return;
+      }
+
+      usersEmpty.style.display = 'none';
+      document.getElementById('users-table').style.display = 'table';
+
+      var frag = document.createDocumentFragment();
+      users.forEach(function(u) {
+        var tr = document.createElement('tr');
+        var isDefaultAdmin = (u.email === 'admin');
+
+        var tdName = document.createElement('td');
+        tdName.className = 'log-user';
+        tdName.textContent = u.name || '—';
+
+        var tdEmail = document.createElement('td');
+        tdEmail.textContent = u.email || '—';
+
+        var tdRole = document.createElement('td');
+        var sel = document.createElement('select');
+        sel.className = 'role-select';
+        ['admin', 'user'].forEach(function(r) {
+          var opt = document.createElement('option');
+          opt.value = r;
+          opt.textContent = r.charAt(0).toUpperCase() + r.slice(1);
+          if ((u.role || 'user') === r) opt.selected = true;
+          sel.appendChild(opt);
+        });
+        if (isDefaultAdmin) {
+          sel.disabled = true;
+          sel.title = 'Default admin role cannot be changed';
+        }
+        sel.addEventListener('change', function() { changeUserRole(u.email, this.value); });
+        tdRole.appendChild(sel);
+
+        var tdJoined = document.createElement('td');
+        tdJoined.className = 'log-ts';
+        if (u.createdAt) {
+          var d = new Date(u.createdAt);
+          tdJoined.textContent = d.toLocaleDateString() + ' ' + d.toLocaleTimeString();
+        } else {
+          tdJoined.textContent = '—';
+        }
+
+        tr.appendChild(tdName);
+        tr.appendChild(tdEmail);
+        tr.appendChild(tdRole);
+        tr.appendChild(tdJoined);
+        frag.appendChild(tr);
+      });
+
+      usersTbody.innerHTML = '';
+      usersTbody.appendChild(frag);
+    }
+
+    function changeUserRole(email, newRole) {
+      if (email === 'admin') return; // default admin is immutable
+      var users = getUsers().map(function(u) {
+        if (u.email === email) u.role = newRole;
+        return u;
+      });
+      saveUsersData(users);
+      // Update own session if current user's role was changed
+      if (_session && _session.email === email) {
+        _session.role = newRole;
+        localStorage.setItem('evo_session', JSON.stringify(_session));
+      }
     }
 
     function exportCSV() {

@@ -24,102 +24,10 @@
       --accent-glow: rgba(37, 99, 235, 0.25);
     }
 
-    html, body {
-      height: 100%;
-      font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      overflow: hidden;
-    }
+    html, body { height: 100%; font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; background: var(--bg); color: var(--text); overflow: hidden; }
 
-    /* ── SETUP OVERLAY ── */
-    #setup-overlay {
-      position: fixed;
-      inset: 0;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      z-index: 100;
-      background: var(--bg);
-      background-image:
-        linear-gradient(rgba(37,99,235,.04) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(37,99,235,.04) 1px, transparent 1px);
-      background-size: 48px 48px;
-    }
-
-    .setup-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 48px 40px;
-      max-width: 460px;
-      width: 100%;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 18px;
-      box-shadow: 0 24px 80px rgba(0,0,0,.6);
-    }
-
-    .setup-icon { font-size: 40px; line-height: 1; }
-
-    .setup-card h1 {
-      font-size: 20px;
-      font-weight: 700;
-      color: var(--text);
-    }
-
-    .setup-card p {
-      font-size: 13px;
-      color: var(--muted);
-      text-align: center;
-      line-height: 1.7;
-    }
-
-    .setup-card code {
-      background: var(--surface2);
-      border: 1px solid var(--border);
-      border-radius: 4px;
-      padding: 1px 5px;
-      font-size: 12px;
-    }
-
-    .btn-primary {
-      background: var(--accent);
-      color: #fff;
-      border: none;
-      border-radius: 8px;
-      padding: 11px 28px;
-      font-size: 14px;
-      font-weight: 600;
-      cursor: pointer;
-      transition: background .15s;
-    }
-    .btn-primary:hover { background: var(--accent-h); }
-    .btn-primary:disabled { opacity: .45; cursor: not-allowed; }
-
-    .setup-back {
-      font-size: 12px;
-      color: var(--muted);
-      text-decoration: none;
-      margin-top: 4px;
-    }
-    .setup-back:hover { color: var(--text); }
-
-    #no-support {
-      display: none;
-      font-size: 12px;
-      color: #f87171;
-      text-align: center;
-      line-height: 1.6;
-    }
-
-    /* ── EDITOR ── */
-    #editor {
-      display: none;
-      flex-direction: column;
-      height: 100vh;
-    }
+    /* ── MAIN WRAP ── */
+    #main-wrap { display: flex; flex-direction: column; height: 100vh; }
 
     /* ── TOPBAR ── */
     #topbar {
@@ -131,214 +39,276 @@
       background: var(--surface);
       border-bottom: 1px solid var(--border);
       flex-shrink: 0;
+      z-index: 10;
     }
 
     #topbar-back {
-      font-size: 12px;
-      color: var(--muted);
-      text-decoration: none;
-      padding: 4px 10px;
-      border-radius: 6px;
-      white-space: nowrap;
+      font-size: 12px; color: var(--muted); text-decoration: none;
+      padding: 4px 10px; border-radius: 6px; white-space: nowrap;
       transition: background .15s, color .15s;
     }
     #topbar-back:hover { background: var(--border); color: var(--text); }
 
-    #filename {
-      font-size: 13px;
-      font-weight: 600;
-      color: var(--text);
-      flex: 1;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
+    .topbar-sep { width: 1px; height: 20px; background: var(--border); flex-shrink: 0; }
+
+    #topbar-title {
+      font-size: 13px; font-weight: 600; color: var(--text);
+      flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
     }
 
-    #save-status {
-      font-size: 12px;
-      color: #4ade80;
-      opacity: 0;
-      transition: opacity .4s;
-      white-space: nowrap;
-    }
+    #save-status { font-size: 12px; color: #4ade80; opacity: 0; transition: opacity .4s; white-space: nowrap; }
     #save-status.show { opacity: 1; }
 
-    #save-btn {
-      background: var(--accent);
-      color: #fff;
-      border: none;
-      border-radius: 6px;
-      padding: 6px 18px;
-      font-size: 13px;
-      font-weight: 600;
-      cursor: pointer;
-      white-space: nowrap;
+    .topbar-btn {
+      background: var(--accent); color: #fff; border: none; border-radius: 6px;
+      padding: 6px 18px; font-size: 13px; font-weight: 600; cursor: pointer;
+      white-space: nowrap; transition: background .15s;
+    }
+    .topbar-btn:hover { background: var(--accent-h); }
+    .topbar-btn:disabled { opacity: .5; cursor: not-allowed; }
+    .topbar-btn.ghost {
+      background: transparent; color: var(--muted); border: 1px solid var(--border);
+    }
+    .topbar-btn.ghost:hover { color: var(--text); border-color: var(--border-h); background: var(--surface2); }
+
+    #topbar-logout {
+      padding: 5px 12px; background: transparent; color: var(--subtle);
+      border: 1px solid var(--border); border-radius: 6px; font-size: 11px;
+      font-weight: 500; cursor: pointer; transition: color .15s, border-color .15s;
+    }
+    #topbar-logout:hover { color: var(--text); border-color: var(--border-h); }
+
+    /* ── HOME VIEW ── */
+    #home-view { display: flex; flex: 1; min-height: 0; overflow: hidden; }
+
+    /* ── LEFT PANEL ── */
+    #left-panel {
+      width: 360px; flex-shrink: 0; background: var(--surface);
+      border-right: 1px solid var(--border); display: flex;
+      flex-direction: column; overflow: hidden;
+    }
+
+    .panel-header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 14px 16px; border-bottom: 1px solid var(--border); flex-shrink: 0;
+    }
+    .panel-header-title {
+      font-size: 11px; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 1.5px; color: var(--subtle);
+    }
+
+    /* ── ADD COMPANY FORM ── */
+    #add-company-form {
+      padding: 12px 14px 14px; border-bottom: 1px solid var(--border);
+      background: var(--surface2); flex-direction: column; gap: 8px; flex-shrink: 0;
+    }
+
+    .form-row { display: flex; gap: 8px; }
+
+    .form-input {
+      width: 100%; background: var(--surface); border: 1px solid var(--border);
+      border-radius: 6px; padding: 7px 10px; font-size: 13px; color: var(--text);
+      outline: none; transition: border-color .15s;
+    }
+    .form-input:focus { border-color: var(--accent); }
+    .form-input::placeholder { color: var(--subtle); }
+
+    .form-select {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 6px;
+      padding: 7px 10px; font-size: 13px; color: var(--text);
+      outline: none; cursor: pointer; transition: border-color .15s;
+    }
+    .form-select:focus { border-color: var(--accent); }
+
+    .form-ini-zone {
+      border: 1.5px dashed var(--border-h); border-radius: 8px; padding: 12px;
+      text-align: center; cursor: pointer; transition: border-color .15s, background .15s;
+      font-size: 12px; color: var(--muted); line-height: 1.5;
+    }
+    .form-ini-zone:hover { border-color: var(--accent); background: rgba(37,99,235,.05); }
+    .form-ini-zone.has-file { border-color: #4ade80; color: #4ade80; }
+
+    .form-actions { display: flex; gap: 8px; justify-content: flex-end; }
+
+    .btn-primary {
+      background: var(--accent); color: #fff; border: none; border-radius: 6px;
+      padding: 7px 16px; font-size: 13px; font-weight: 600; cursor: pointer;
       transition: background .15s;
     }
-    #save-btn:hover { background: var(--accent-h); }
-    #save-btn:disabled { opacity: .5; cursor: not-allowed; }
+    .btn-primary:hover { background: var(--accent-h); }
 
-    /* ── BODY LAYOUT ── */
-    #layout {
-      display: flex;
-      flex: 1;
-      overflow: hidden;
+    .btn-ghost {
+      background: transparent; color: var(--muted); border: 1px solid var(--border);
+      border-radius: 6px; padding: 7px 14px; font-size: 13px; cursor: pointer;
+      transition: color .15s, border-color .15s;
     }
+    .btn-ghost:hover { color: var(--text); border-color: var(--border-h); }
+
+    /* ── ADD COMPANY TOGGLE BUTTON ── */
+    #btn-show-add-form {
+      display: none; background: var(--accent); color: #fff; border: none;
+      border-radius: 6px; padding: 5px 12px; font-size: 11px; font-weight: 600;
+      cursor: pointer; transition: background .15s;
+    }
+    #btn-show-add-form:hover { background: var(--accent-h); }
+
+    /* ── COMPANY LIST ── */
+    #company-list { flex: 1; overflow-y: auto; padding: 8px; }
+
+    .company-card {
+      background: var(--surface2); border: 1px solid var(--border); border-radius: 10px;
+      padding: 12px 14px; margin-bottom: 8px;
+      transition: border-color .15s, box-shadow .15s;
+    }
+
+    .company-card-top { display: flex; align-items: center; gap: 8px; margin-bottom: 5px; }
+
+    .company-name { font-size: 14px; font-weight: 600; color: var(--text); flex: 1; }
+
+    .company-type-badge {
+      font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 8px;
+      background: rgba(37,99,235,.2); color: #93c5fd; letter-spacing: .5px;
+    }
+
+    .company-location { font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+
+    .company-ini-status { font-size: 11px; color: var(--subtle); margin-bottom: 8px; }
+    .company-ini-status.has-ini { color: #4ade80; }
+
+    .company-actions { display: flex; gap: 6px; }
+
+    .company-btn {
+      flex: 1; padding: 5px 8px; font-size: 11px; font-weight: 600;
+      border-radius: 6px; border: 1px solid var(--border); background: transparent;
+      color: var(--muted); cursor: pointer; transition: color .15s, border-color .15s, background .15s;
+    }
+    .company-btn:hover { color: var(--text); border-color: var(--border-h); background: var(--surface); }
+    .company-btn.open-btn { border-color: rgba(37,99,235,.35); color: var(--accent-h); }
+    .company-btn.open-btn:hover { background: rgba(37,99,235,.15); border-color: var(--accent); }
+    .company-btn.danger-btn:hover { color: #f87171; border-color: rgba(239,68,68,.5); background: rgba(239,68,68,.08); }
+
+    .companies-empty {
+      text-align: center; padding: 40px 20px; color: var(--subtle);
+      font-size: 13px; line-height: 1.8;
+    }
+
+    /* ── RIGHT PANEL ── */
+    #right-panel {
+      flex: 1; display: flex; flex-direction: column; overflow: hidden; background: var(--bg);
+    }
+
+    #quick-drop-zone {
+      flex: 1; display: flex; flex-direction: column; align-items: center;
+      justify-content: center; gap: 10px; border: 2px dashed var(--border);
+      border-radius: 16px; margin: 24px; cursor: pointer;
+      transition: border-color .15s, background .15s;
+    }
+    #quick-drop-zone:hover, #quick-drop-zone.drag-over {
+      border-color: var(--accent); background: rgba(37,99,235,.04);
+    }
+
+    .drop-icon { font-size: 48px; line-height: 1; }
+    .drop-title { font-size: 16px; font-weight: 600; color: var(--text); }
+    .drop-sub { font-size: 13px; color: var(--subtle); text-align: center; }
+
+    .btn-browse {
+      background: var(--surface); color: var(--text); border: 1px solid var(--border);
+      border-radius: 8px; padding: 9px 24px; font-size: 14px; font-weight: 600;
+      cursor: pointer; transition: background .15s, border-color .15s; margin-top: 4px;
+    }
+    .btn-browse:hover { background: var(--surface2); border-color: var(--border-h); }
+
+    /* ── EDITOR VIEW ── */
+    #editor-view { flex: 1; min-height: 0; overflow: hidden; }
+
+    #editor-layout { display: flex; height: 100%; overflow: hidden; }
 
     /* ── SIDEBAR ── */
     #sidebar {
-      width: 210px;
-      flex-shrink: 0;
-      background: var(--surface);
-      border-right: 1px solid var(--border);
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
+      width: 210px; flex-shrink: 0; background: var(--surface);
+      border-right: 1px solid var(--border); display: flex;
+      flex-direction: column; overflow: hidden;
     }
 
-    #sidebar-search-wrap {
-      padding: 10px 8px 6px;
-      flex-shrink: 0;
-    }
+    #sidebar-search-wrap { padding: 10px 8px 6px; flex-shrink: 0; }
 
     #sidebar-search {
-      width: 100%;
-      background: var(--surface2);
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      padding: 6px 10px;
-      font-size: 12px;
-      color: var(--text);
-      outline: none;
-      transition: border-color .15s;
+      width: 100%; background: var(--surface2); border: 1px solid var(--border);
+      border-radius: 6px; padding: 6px 10px; font-size: 12px; color: var(--text);
+      outline: none; transition: border-color .15s;
     }
     #sidebar-search:focus { border-color: var(--accent); }
     #sidebar-search::placeholder { color: var(--subtle); }
 
     .sidebar-label {
-      font-size: 10px;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 2px;
-      color: var(--subtle);
-      padding: 6px 10px 4px;
-      flex-shrink: 0;
+      font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 2px;
+      color: var(--subtle); padding: 6px 10px 4px; flex-shrink: 0;
     }
 
-    #section-list {
-      flex: 1;
-      overflow-y: auto;
-      padding: 4px 6px 12px;
-    }
+    #section-list { flex: 1; overflow-y: auto; padding: 4px 6px 12px; }
 
     .section-btn {
-      display: block;
-      width: 100%;
-      text-align: left;
-      background: none;
-      border: none;
-      border-radius: 6px;
-      padding: 7px 10px;
-      font-size: 12px;
-      color: var(--muted);
-      cursor: pointer;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
+      display: block; width: 100%; text-align: left; background: none; border: none;
+      border-radius: 6px; padding: 7px 10px; font-size: 12px; color: var(--muted);
+      cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
       transition: background .1s, color .1s;
     }
     .section-btn:hover { background: var(--surface2); color: var(--text); }
     .section-btn.active {
-      background: var(--surface2);
-      color: var(--text);
-      border-left: 2px solid var(--accent);
-      padding-left: 8px;
+      background: var(--surface2); color: var(--text);
+      border-left: 2px solid var(--accent); padding-left: 8px;
     }
 
     /* ── CONTENT ── */
-    #content {
-      flex: 1;
-      overflow-y: auto;
-      padding: 28px 36px 48px;
-    }
+    #content { flex: 1; overflow-y: auto; padding: 28px 36px 48px; }
 
     .section-heading {
-      font-size: 17px;
-      font-weight: 700;
-      color: var(--text);
-      display: flex;
-      align-items: baseline;
-      gap: 10px;
-      margin-bottom: 4px;
+      font-size: 17px; font-weight: 700; color: var(--text);
+      display: flex; align-items: baseline; gap: 10px; margin-bottom: 4px;
     }
+    .section-heading .key-count { font-size: 11px; font-weight: 400; color: var(--muted); }
 
-    .section-heading .key-count {
-      font-size: 11px;
-      font-weight: 400;
-      color: var(--muted);
-    }
-
-    .section-divider {
-      height: 1px;
-      background: var(--border);
-      margin: 10px 0 20px;
-    }
+    .section-divider { height: 1px; background: var(--border); margin: 10px 0 20px; }
 
     .entry-comment {
-      font-size: 12px;
-      color: var(--subtle);
-      font-style: italic;
-      line-height: 1.5;
-      padding: 1px 0;
-      word-break: break-all;
+      font-size: 12px; color: var(--subtle); font-style: italic;
+      line-height: 1.5; padding: 1px 0; word-break: break-all;
     }
-
     .entry-blank { height: 10px; }
 
     .entry-keyval {
-      display: flex;
-      align-items: flex-start;
-      gap: 16px;
-      padding: 9px 0;
+      display: flex; align-items: flex-start; gap: 16px; padding: 9px 0;
       border-bottom: 1px solid rgba(30, 45, 69, 0.5);
     }
 
-    .entry-key {
-      width: 240px;
-      flex-shrink: 0;
-    }
-
-    .entry-key-name {
-      font-size: 13px;
-      font-weight: 600;
-      color: var(--text);
-      word-break: break-all;
-    }
-
-    .entry-key-desc {
-      font-size: 11px;
-      color: var(--subtle);
-      line-height: 1.5;
-      margin-top: 2px;
-    }
+    .entry-key { width: 240px; flex-shrink: 0; }
+    .entry-key-name { font-size: 13px; font-weight: 600; color: var(--text); word-break: break-all; }
+    .entry-key-desc { font-size: 11px; color: var(--subtle); line-height: 1.5; margin-top: 2px; }
 
     .entry-input {
-      flex: 1;
-      background: var(--surface2);
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      padding: 6px 10px;
-      font-size: 13px;
-      color: var(--text);
+      flex: 1; background: var(--surface2); border: 1px solid var(--border);
+      border-radius: 6px; padding: 6px 10px; font-size: 13px; color: var(--text);
       font-family: 'Cascadia Code', 'Fira Code', 'Consolas', monospace;
-      transition: border-color .15s, box-shadow .15s;
-      margin-top: 1px;
+      transition: border-color .15s, box-shadow .15s; margin-top: 1px;
     }
-    .entry-input:focus {
-      outline: none;
-      border-color: var(--accent);
-      box-shadow: 0 0 0 2px var(--accent-glow);
+    .entry-input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-glow); }
+
+    /* ── EDIT COMPANY MODAL ── */
+    #edit-company-overlay {
+      position: fixed; inset: 0; background: rgba(0,0,0,.65);
+      display: flex; align-items: center; justify-content: center;
+      z-index: 300; opacity: 0; pointer-events: none; transition: opacity .2s;
     }
+    #edit-company-overlay.open { opacity: 1; pointer-events: all; }
+
+    #edit-company-modal {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 14px; padding: 28px 28px 24px; width: 420px;
+      display: flex; flex-direction: column; gap: 10px;
+      box-shadow: 0 24px 80px rgba(0,0,0,.7);
+    }
+
+    .edit-modal-title { font-size: 16px; font-weight: 700; color: var(--text); margin-bottom: 4px; }
 
     /* ── SCROLLBAR ── */
     ::-webkit-scrollbar { width: 5px; }
@@ -347,217 +317,542 @@
   </style>
 </head>
 <body>
+<div id="main-wrap">
 
-<!-- SETUP OVERLAY -->
-<div id="setup-overlay">
-  <div class="setup-card">
-    <div class="setup-icon">⚙️</div>
-    <h1>Kiosk Backend Editor</h1>
-    <p>
-      Open a backend <code>.ini</code> configuration file.<br>
-      You can edit all parameters and save changes directly back to the file.
-    </p>
-    <button class="btn-primary" id="open-file-btn">Open .ini File</button>
-    <div id="no-support">
-      Your browser does not support direct file saving.<br>
-      Please use Chrome or Edge.
-    </div>
-    <a class="setup-back" href="dashboard.html">← Back to Menu</a>
-  </div>
-</div>
-
-<!-- EDITOR -->
-<div id="editor">
+  <!-- TOPBAR -->
   <div id="topbar">
     <a id="topbar-back" href="dashboard.html">← Menu</a>
-    <span id="filename">—</span>
+    <div class="topbar-sep"></div>
+    <span id="topbar-title">Kiosk Backend Editor</span>
     <span id="save-status">✓ Saved</span>
-    <button id="save-btn">💾 Save</button>
-    <button onclick="doLogout()" style="margin-left:auto;padding:5px 12px;background:transparent;color:#4a6080;border:1px solid #1e2d45;border-radius:6px;font-size:11px;font-weight:500;cursor:pointer;" onmouseover="this.style.color='#e8edf5';this.style.borderColor='#2e4268'" onmouseout="this.style.color='#4a6080';this.style.borderColor='#1e2d45'">↩ Logout</button>
+    <button id="save-btn" class="topbar-btn" style="display:none">💾 Save to Company</button>
+    <button id="export-btn" class="topbar-btn" style="display:none">⬇ Export .ini</button>
+    <button id="back-home-btn" class="topbar-btn ghost" style="display:none">← Home</button>
+    <button id="topbar-logout" onclick="doLogout()">↩ Logout</button>
   </div>
-  <div id="layout">
-    <div id="sidebar">
-      <div id="sidebar-search-wrap">
-        <input id="sidebar-search" type="text" placeholder="Filter sections…" autocomplete="off">
+
+  <!-- HOME VIEW -->
+  <div id="home-view">
+
+    <!-- Left: Company Management -->
+    <div id="left-panel">
+      <div class="panel-header">
+        <span class="panel-header-title">🏢 Companies</span>
+        <button id="btn-show-add-form">+ Add Company</button>
       </div>
-      <div class="sidebar-label">Sections</div>
-      <div id="section-list"></div>
+
+      <!-- Add Company Form (admin only, toggled via JS) -->
+      <div id="add-company-form" style="display:none">
+        <div class="form-row">
+          <input class="form-input" type="text" id="co-name" placeholder="Company Name" autocomplete="off">
+        </div>
+        <div class="form-row">
+          <input class="form-input" type="text" id="co-location" placeholder="Location" autocomplete="off">
+          <select class="form-select" id="co-type" style="width:80px;flex-shrink:0">
+            <option value="K3">K3</option>
+            <option value="K4">K4</option>
+            <option value="K5">K5</option>
+          </select>
+        </div>
+        <div class="form-ini-zone" id="add-ini-zone" tabindex="0">
+          <span id="add-ini-label">📄 Drop .ini file or click to browse</span>
+        </div>
+        <input type="file" id="add-ini-input" accept=".ini,.cfg,.INI" style="display:none">
+        <div class="form-actions">
+          <button class="btn-ghost" id="btn-cancel-add">Cancel</button>
+          <button class="btn-primary" id="btn-confirm-add">Add Company</button>
+        </div>
+      </div>
+
+      <!-- Company List -->
+      <div id="company-list">
+        <div class="companies-empty" id="companies-empty">
+          No companies yet.<br>
+          <span id="companies-empty-hint" style="color:var(--subtle);font-size:12px"></span>
+        </div>
+      </div>
     </div>
-    <div id="content"></div>
+
+    <!-- Right: Quick Edit -->
+    <div id="right-panel">
+      <div class="panel-header">
+        <span class="panel-header-title">⚡ Quick Edit</span>
+      </div>
+      <div id="quick-drop-zone" tabindex="0">
+        <div class="drop-icon">📄</div>
+        <div class="drop-title">Drop any .ini file here</div>
+        <div class="drop-sub">Open a one-off file without saving it to a company</div>
+        <button class="btn-browse" id="btn-quick-browse">Browse File</button>
+      </div>
+      <input type="file" id="quick-file-input" accept=".ini,.cfg,.INI" style="display:none">
+    </div>
+
+  </div><!-- /#home-view -->
+
+  <!-- EDITOR VIEW -->
+  <div id="editor-view" style="display:none">
+    <div id="editor-layout">
+      <div id="sidebar">
+        <div id="sidebar-search-wrap">
+          <input id="sidebar-search" type="text" placeholder="Filter sections…" autocomplete="off">
+        </div>
+        <div class="sidebar-label">Sections</div>
+        <div id="section-list"></div>
+      </div>
+      <div id="content"></div>
+    </div>
+  </div>
+
+</div><!-- /#main-wrap -->
+
+<!-- EDIT COMPANY MODAL -->
+<div id="edit-company-overlay">
+  <div id="edit-company-modal">
+    <div class="edit-modal-title">✏️ Edit Company</div>
+    <input class="form-input" type="text" id="edit-co-name" placeholder="Company Name" autocomplete="off">
+    <input class="form-input" type="text" id="edit-co-location" placeholder="Location" autocomplete="off">
+    <select class="form-select" id="edit-co-type">
+      <option value="K3">K3</option>
+      <option value="K4">K4</option>
+      <option value="K5">K5</option>
+    </select>
+    <div class="form-ini-zone" id="edit-ini-zone" tabindex="0">
+      <span id="edit-ini-label">📄 Drop .ini to replace, or click to browse</span>
+    </div>
+    <input type="file" id="edit-ini-input" accept=".ini,.cfg,.INI" style="display:none">
+    <div class="form-actions" style="margin-top:4px">
+      <button class="btn-ghost" id="btn-cancel-edit">Cancel</button>
+      <button class="btn-primary" id="btn-confirm-edit">Save Changes</button>
+    </div>
   </div>
 </div>
 
 <script>
-  'use strict';
+'use strict';
 
-  // ── AUDIT LOG ──────────────────────────────────────────────────────────────
-  function auditLog(action, details) {
-    try {
-      const s     = JSON.parse(localStorage.getItem('evo_session') || 'null');
-      const user  = s ? s.email : 'unknown';
-      const entry = { ts: Date.now(), user, tool: 'Backend Editor', action, details };
-      const logs  = JSON.parse(localStorage.getItem('evo_audit') || '[]');
-      logs.unshift(entry);
-      if (logs.length > 1000) logs.length = 1000;
-      localStorage.setItem('evo_audit', JSON.stringify(logs));
-      fetch('/api/log', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'X-Evo-Token': 'EvoAssist2025InternalToken' },
-        body: JSON.stringify(entry)
-      }).catch(function() {});
-    } catch(e) {}
+// ── AUDIT / LOGOUT ─────────────────────────────────────────────────────────
+function auditLog(action, details) {
+  try {
+    const s    = JSON.parse(localStorage.getItem('evo_session') || 'null');
+    const user = s ? s.email : 'unknown';
+    const entry = { ts: Date.now(), user, tool: 'Backend Editor', action, details };
+    const logs = JSON.parse(localStorage.getItem('evo_audit') || '[]');
+    logs.unshift(entry);
+    if (logs.length > 1000) logs.length = 1000;
+    localStorage.setItem('evo_audit', JSON.stringify(logs));
+    fetch('/api/log', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Evo-Token': 'EvoAssist2025InternalToken' },
+      body: JSON.stringify(entry)
+    }).catch(() => {});
+  } catch(e) {}
+}
+
+function doLogout() {
+  auditLog('logout', 'User logged out');
+  setTimeout(() => { localStorage.removeItem('evo_session'); location.href = 'index.html'; }, 150);
+}
+
+auditLog('open_tool', 'Opened Kiosk Backend Editor');
+
+// ── SESSION / ROLE ─────────────────────────────────────────────────────────
+const _session = (() => { try { return JSON.parse(localStorage.getItem('evo_session') || 'null'); } catch(e) { return null; } })();
+const isAdmin  = _session && _session.role === 'admin';
+
+// ── COMPANIES DATA ─────────────────────────────────────────────────────────
+function getCompanies() { try { return JSON.parse(localStorage.getItem('evo_companies') || '[]'); } catch(e) { return []; } }
+function saveCompanies(arr) { localStorage.setItem('evo_companies', JSON.stringify(arr)); }
+function genId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+
+// ── INI STATE ──────────────────────────────────────────────────────────────
+let blocks         = [];
+let activeIdx      = 0;
+let idCounter      = 0;
+let activeCompanyId = null;   // null = quick edit, string = company ID
+let quickFileHandle = null;   // File System Access API handle for quick save
+
+// ── ROLE-BASED UI INIT ─────────────────────────────────────────────────────
+if (isAdmin) {
+  document.getElementById('btn-show-add-form').style.display = 'inline-flex';
+  document.getElementById('companies-empty-hint').textContent = 'Click "+ Add Company" to get started.';
+} else {
+  document.getElementById('companies-empty-hint').textContent = 'Contact an admin to add companies.';
+}
+
+renderCompanies();
+
+// ── VIEW TRANSITIONS ───────────────────────────────────────────────────────
+function showHomeView() {
+  document.getElementById('home-view').style.display    = 'flex';
+  document.getElementById('editor-view').style.display  = 'none';
+  document.getElementById('save-btn').style.display     = 'none';
+  document.getElementById('export-btn').style.display   = 'none';
+  document.getElementById('back-home-btn').style.display = 'none';
+  document.getElementById('topbar-back').style.display  = '';
+  document.getElementById('topbar-title').textContent   = 'Kiosk Backend Editor';
+  activeCompanyId = null;
+  quickFileHandle = null;
+}
+
+function showEditorView(filename, companyId) {
+  document.getElementById('home-view').style.display    = 'none';
+  document.getElementById('editor-view').style.display  = 'flex';
+  document.getElementById('topbar-back').style.display  = 'none';
+  document.getElementById('back-home-btn').style.display = '';
+  document.getElementById('topbar-title').textContent   = filename;
+
+  if (companyId) {
+    document.getElementById('save-btn').textContent     = '💾 Save to Company';
+    document.getElementById('save-btn').style.display   = '';
+    document.getElementById('export-btn').style.display = 'none';
+  } else {
+    document.getElementById('save-btn').style.display   = 'none';
+    document.getElementById('export-btn').style.display = '';
   }
-  function doLogout() {
-    auditLog('logout', 'User logged out');
-    setTimeout(function() {
-      localStorage.removeItem('evo_session');
-      location.href = 'index.html';
-    }, 150);
+}
+
+document.getElementById('back-home-btn').addEventListener('click', showHomeView);
+
+// ── ADD COMPANY ────────────────────────────────────────────────────────────
+let addIniContent  = null;
+let addIniFilename = null;
+
+document.getElementById('btn-show-add-form').addEventListener('click', () => {
+  const form = document.getElementById('add-company-form');
+  const showing = form.style.display !== 'none';
+  if (showing) {
+    form.style.display = 'none';
+  } else {
+    // Reset form
+    document.getElementById('co-name').value     = '';
+    document.getElementById('co-location').value = '';
+    document.getElementById('co-type').value     = 'K3';
+    document.getElementById('add-ini-label').textContent = '📄 Drop .ini file or click to browse';
+    document.getElementById('add-ini-zone').classList.remove('has-file');
+    addIniContent = null; addIniFilename = null;
+    form.style.display = 'flex';
+    document.getElementById('co-name').focus();
   }
-  auditLog('open_tool', 'Opened Kiosk Backend Editor');
+});
 
-  let fileHandle = null;
-  let blocks = [];
-  let activeIdx = 0;
-  let idCounter = 0;
+document.getElementById('btn-cancel-add').addEventListener('click', () => {
+  document.getElementById('add-company-form').style.display = 'none';
+});
 
-  // ── Check File System Access API support ───────────────────────────────────
-  if (!window.showOpenFilePicker) {
-    document.getElementById('no-support').style.display = 'block';
-    document.getElementById('open-file-btn').disabled = true;
+// Add-form INI drop zone
+const addZone = document.getElementById('add-ini-zone');
+addZone.addEventListener('click',   () => document.getElementById('add-ini-input').click());
+addZone.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') document.getElementById('add-ini-input').click(); });
+addZone.addEventListener('dragover',  e => { e.preventDefault(); addZone.classList.add('has-file'); });
+addZone.addEventListener('dragleave', () => { if (!addIniContent) addZone.classList.remove('has-file'); });
+addZone.addEventListener('drop',      e => { e.preventDefault(); handleIniFileDrop(e.dataTransfer.files[0], 'add'); });
+document.getElementById('add-ini-input').addEventListener('change', e => { if (e.target.files[0]) handleIniFileDrop(e.target.files[0], 'add'); });
+
+document.getElementById('btn-confirm-add').addEventListener('click', () => {
+  const name     = document.getElementById('co-name').value.trim();
+  const location = document.getElementById('co-location').value.trim();
+  const type     = document.getElementById('co-type').value;
+  if (!name) { document.getElementById('co-name').focus(); return; }
+
+  const companies = getCompanies();
+  companies.push({ id: genId(), name, location, type, iniContent: addIniContent, iniFilename: addIniFilename, createdAt: Date.now(), updatedAt: Date.now() });
+  saveCompanies(companies);
+  auditLog('add_company', `Added company: ${name} (${type})`);
+
+  document.getElementById('add-company-form').style.display = 'none';
+  addIniContent = null; addIniFilename = null;
+  renderCompanies();
+});
+
+// ── EDIT COMPANY MODAL ─────────────────────────────────────────────────────
+let editingCompanyId = null;
+let editIniContent   = null;
+let editIniFilename  = null;
+
+const editOverlay = document.getElementById('edit-company-overlay');
+const editZone    = document.getElementById('edit-ini-zone');
+
+editZone.addEventListener('click',   () => document.getElementById('edit-ini-input').click());
+editZone.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') document.getElementById('edit-ini-input').click(); });
+editZone.addEventListener('dragover',  e => { e.preventDefault(); editZone.classList.add('has-file'); });
+editZone.addEventListener('dragleave', () => { if (!editIniContent) editZone.classList.remove('has-file'); });
+editZone.addEventListener('drop',      e => { e.preventDefault(); handleIniFileDrop(e.dataTransfer.files[0], 'edit'); });
+document.getElementById('edit-ini-input').addEventListener('change', e => { if (e.target.files[0]) handleIniFileDrop(e.target.files[0], 'edit'); });
+
+editOverlay.addEventListener('click', e => { if (e.target === editOverlay) closeEditModal(); });
+document.getElementById('btn-cancel-edit').addEventListener('click',  closeEditModal);
+document.getElementById('btn-confirm-edit').addEventListener('click', confirmEditCompany);
+
+function openEditModal(companyId) {
+  const co = getCompanies().find(c => c.id === companyId);
+  if (!co) return;
+  editingCompanyId = companyId;
+  editIniContent   = null;
+  editIniFilename  = null;
+
+  document.getElementById('edit-co-name').value     = co.name;
+  document.getElementById('edit-co-location').value = co.location || '';
+  document.getElementById('edit-co-type').value     = co.type || 'K3';
+  const hasIni = !!co.iniContent;
+  document.getElementById('edit-ini-label').textContent = hasIni
+    ? `✓ Current: ${co.iniFilename || 'ini file'} — drop to replace`
+    : '📄 Drop .ini file or click to browse';
+  editZone.classList.toggle('has-file', hasIni);
+  editOverlay.classList.add('open');
+  document.getElementById('edit-co-name').focus();
+}
+
+function closeEditModal() {
+  editOverlay.classList.remove('open');
+  editingCompanyId = null;
+  editIniContent   = null;
+  editIniFilename  = null;
+}
+
+function confirmEditCompany() {
+  if (!editingCompanyId) return;
+  const name     = document.getElementById('edit-co-name').value.trim();
+  const location = document.getElementById('edit-co-location').value.trim();
+  const type     = document.getElementById('edit-co-type').value;
+  if (!name) { document.getElementById('edit-co-name').focus(); return; }
+
+  const companies = getCompanies();
+  const idx = companies.findIndex(c => c.id === editingCompanyId);
+  if (idx === -1) return;
+
+  companies[idx].name     = name;
+  companies[idx].location = location;
+  companies[idx].type     = type;
+  companies[idx].updatedAt = Date.now();
+  if (editIniContent !== null) {
+    companies[idx].iniContent  = editIniContent;
+    companies[idx].iniFilename = editIniFilename;
   }
+  saveCompanies(companies);
+  auditLog('edit_company', `Edited company: ${name} (${type})`);
+  closeEditModal();
+  renderCompanies();
+}
 
-  // ── Event listeners ────────────────────────────────────────────────────────
-  document.getElementById('open-file-btn').addEventListener('click', openFile);
-  document.getElementById('save-btn').addEventListener('click', saveFile);
-  document.getElementById('sidebar-search').addEventListener('input', filterSidebar);
-  document.addEventListener('keydown', e => {
-    if ((e.ctrlKey || e.metaKey) && e.key === 's') { e.preventDefault(); saveFile(); }
+// ── DELETE COMPANY ─────────────────────────────────────────────────────────
+function deleteCompany(companyId) {
+  const companies = getCompanies();
+  const co = companies.find(c => c.id === companyId);
+  if (!co) return;
+  if (!confirm(`Delete "${co.name}"? This cannot be undone.`)) return;
+  saveCompanies(companies.filter(c => c.id !== companyId));
+  auditLog('delete_company', `Deleted company: ${co.name}`);
+  renderCompanies();
+}
+
+// ── RENDER COMPANIES ───────────────────────────────────────────────────────
+function renderCompanies() {
+  const companies = getCompanies();
+  const container = document.getElementById('company-list');
+  const emptyEl   = document.getElementById('companies-empty');
+
+  // Remove existing cards, keep the empty-message element
+  container.querySelectorAll('.company-card').forEach(c => c.remove());
+
+  if (companies.length === 0) {
+    emptyEl.style.display = 'block';
+    return;
+  }
+  emptyEl.style.display = 'none';
+
+  companies.forEach(co => {
+    const card = document.createElement('div');
+    card.className = 'company-card';
+
+    // Top row: name + type badge
+    const top = document.createElement('div');
+    top.className = 'company-card-top';
+    const nameEl = document.createElement('span');
+    nameEl.className = 'company-name';
+    nameEl.textContent = co.name;
+    const badge = document.createElement('span');
+    badge.className = 'company-type-badge';
+    badge.textContent = co.type || 'K?';
+    top.appendChild(nameEl);
+    top.appendChild(badge);
+
+    // Location
+    const locEl = document.createElement('div');
+    locEl.className = 'company-location';
+    locEl.textContent = co.location || 'No location set';
+
+    // INI status
+    const iniStatus = document.createElement('div');
+    iniStatus.className = 'company-ini-status' + (co.iniContent ? ' has-ini' : '');
+    iniStatus.textContent = co.iniContent ? `✓ ${co.iniFilename || 'INI loaded'}` : '○ No INI file';
+
+    // Action buttons
+    const actions = document.createElement('div');
+    actions.className = 'company-actions';
+
+    if (co.iniContent) {
+      const openBtn = document.createElement('button');
+      openBtn.className = 'company-btn open-btn';
+      openBtn.textContent = '📂 Open INI';
+      openBtn.addEventListener('click', () => openCompanyINI(co.id));
+      actions.appendChild(openBtn);
+    }
+
+    if (isAdmin) {
+      const editBtn = document.createElement('button');
+      editBtn.className = 'company-btn';
+      editBtn.textContent = '✏️ Edit';
+      editBtn.addEventListener('click', () => openEditModal(co.id));
+      actions.appendChild(editBtn);
+
+      const delBtn = document.createElement('button');
+      delBtn.className = 'company-btn danger-btn';
+      delBtn.textContent = '🗑 Delete';
+      delBtn.addEventListener('click', () => deleteCompany(co.id));
+      actions.appendChild(delBtn);
+    }
+
+    card.appendChild(top);
+    card.appendChild(locEl);
+    card.appendChild(iniStatus);
+    if (actions.children.length > 0) card.appendChild(actions);
+    container.appendChild(card);
   });
+}
 
-  // ── INI Parser ─────────────────────────────────────────────────────────────
-  // Parses into blocks. Each block = one [Section] header + its lines.
-  // Preserves raw line content for lossless rebuild.
-  function parseINI(text) {
-    const lines = text.split(/\r?\n/);
-    const result = [];
-    let current = null;
-
-    for (const raw of lines) {
-      const trimmed = raw.trim();
-      const sectionMatch = trimmed.match(/^\[(.+)\]$/);
-
-      if (sectionMatch) {
-        current = { name: sectionMatch[1], entries: [] };
-        result.push(current);
-      } else {
-        if (!current) {
-          current = { name: '__preamble__', entries: [] };
-          result.push(current);
-        }
-        if (!trimmed) {
-          current.entries.push({ type: 'blank', raw, id: idCounter++ });
-        } else if (trimmed[0] === '#' || trimmed[0] === ';') {
-          current.entries.push({ type: 'comment', raw, id: idCounter++ });
-        } else {
-          const eqIdx = raw.indexOf('=');
-          if (eqIdx !== -1) {
-            current.entries.push({
-              type: 'keyval',
-              raw,
-              key: raw.slice(0, eqIdx),       // preserve original spacing
-              value: raw.slice(eqIdx + 1),
-              id: idCounter++
-            });
-          } else {
-            current.entries.push({ type: 'comment', raw, id: idCounter++ });
-          }
-        }
-      }
+// ── INI FILE DROP HELPER ───────────────────────────────────────────────────
+function handleIniFileDrop(file, mode) {
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    if (mode === 'add') {
+      addIniContent  = ev.target.result;
+      addIniFilename = file.name;
+      document.getElementById('add-ini-label').textContent = `✓ ${file.name}`;
+      document.getElementById('add-ini-zone').classList.add('has-file');
+    } else if (mode === 'edit') {
+      editIniContent  = ev.target.result;
+      editIniFilename = file.name;
+      document.getElementById('edit-ini-label').textContent = `✓ ${file.name}`;
+      document.getElementById('edit-ini-zone').classList.add('has-file');
     }
+  };
+  reader.readAsText(file);
+}
 
-    // Number duplicate section names for display
-    const seen = {};
-    for (const b of result) {
-      if (b.name === '__preamble__') { b.displayName = '(File Header)'; continue; }
-      seen[b.name] = (seen[b.name] || 0) + 1;
-      b.displayName = b.name; // placeholder, fixed below
-    }
-    const order = {};
-    for (const b of result) {
-      if (b.name === '__preamble__') continue;
-      order[b.name] = (order[b.name] || 0) + 1;
-      b.displayName = seen[b.name] > 1 ? `${b.name} (${order[b.name]})` : b.name;
-    }
+// ── OPEN COMPANY INI ───────────────────────────────────────────────────────
+function openCompanyINI(companyId) {
+  const co = getCompanies().find(c => c.id === companyId);
+  if (!co || !co.iniContent) return;
+  activeCompanyId = companyId;
+  quickFileHandle = null;
+  loadINIText(co.iniContent);
+  showEditorView(co.iniFilename || `${co.name}.ini`, companyId);
+  auditLog('open_file', `Opened company INI: ${co.name}`);
+}
 
-    return result;
-  }
+// ── QUICK EDIT ─────────────────────────────────────────────────────────────
+const quickZone      = document.getElementById('quick-drop-zone');
+const quickFileInput = document.getElementById('quick-file-input');
 
-  // ── INI Builder ────────────────────────────────────────────────────────────
-  // Reads current input values from DOM to reconstruct the file.
-  function buildINI() {
-    const lines = [];
-    for (const block of blocks) {
-      if (block.name !== '__preamble__') {
-        lines.push(`[${block.name}]`);
-      }
-      for (const entry of block.entries) {
-        if (entry.type === 'keyval') {
-          const el = document.getElementById('ei' + entry.id);
-          const val = el ? el.value : entry.value;
-          lines.push(`${entry.key}=${val}`);
-        } else {
-          lines.push(entry.raw);
-        }
-      }
-    }
-    return lines.join('\n');
-  }
+document.getElementById('btn-quick-browse').addEventListener('click', e => { e.stopPropagation(); openQuickFile(); });
+quickZone.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') openQuickFile(); });
+quickZone.addEventListener('dragover',  e => { e.preventDefault(); quickZone.classList.add('drag-over'); });
+quickZone.addEventListener('dragleave', () => quickZone.classList.remove('drag-over'));
+quickZone.addEventListener('drop', e => {
+  e.preventDefault();
+  quickZone.classList.remove('drag-over');
+  const file = e.dataTransfer.files[0];
+  if (file) { quickFileHandle = null; readQuickFile(file); }
+});
+quickFileInput.addEventListener('change', e => {
+  if (e.target.files[0]) { quickFileHandle = null; readQuickFile(e.target.files[0]); }
+});
 
-  // ── Open file ──────────────────────────────────────────────────────────────
-  async function openFile() {
+async function openQuickFile() {
+  if (window.showOpenFilePicker) {
     try {
-      [fileHandle] = await window.showOpenFilePicker({
-        types: [{ description: 'INI Configuration Files', accept: { 'text/plain': ['.ini', '.INI', '.cfg'] } }],
+      const [handle] = await window.showOpenFilePicker({
+        types: [{ description: 'INI Files', accept: { 'text/plain': ['.ini', '.INI', '.cfg'] } }],
         multiple: false
       });
-      await loadFromHandle();
-      auditLog('open_file', 'Opened: ' + fileHandle.name);
-    } catch (e) {
-      if (e.name !== 'AbortError') console.error('Open error:', e);
+      quickFileHandle = handle;
+      const file = await handle.getFile();
+      const text = await file.text();
+      activeCompanyId = null;
+      loadINIText(text);
+      showEditorView(file.name, null);
+      auditLog('open_file', 'Quick edit: ' + file.name);
+    } catch(e) {
+      if (e.name !== 'AbortError') quickFileInput.click();
     }
+  } else {
+    quickFileInput.click();
   }
+}
 
-  async function loadFromHandle(preserveSection) {
-    const file = await fileHandle.getFile();
-    const text = await file.text();
-    idCounter = 0;
-    blocks = parseINI(text);
+function readQuickFile(file) {
+  const reader = new FileReader();
+  reader.onload = ev => {
+    activeCompanyId = null;
+    loadINIText(ev.target.result);
+    showEditorView(file.name, null);
+    auditLog('open_file', 'Quick edit: ' + file.name);
+  };
+  reader.readAsText(file);
+}
 
-    document.getElementById('filename').textContent = file.name;
-    document.getElementById('setup-overlay').style.display = 'none';
-    document.getElementById('editor').style.display = 'flex';
-    document.getElementById('sidebar-search').value = '';
+// ── LOAD INI TEXT INTO EDITOR ─────────────────────────────────────────────
+function loadINIText(text, preserveSection) {
+  idCounter = 0;
+  blocks = parseINI(text);
+  document.getElementById('sidebar-search').value = '';
+  renderSidebar();
+  const target = (preserveSection !== undefined) ? Math.min(preserveSection, blocks.length - 1) : 0;
+  selectBlock(target);
+}
 
-    renderSidebar();
+// ── SAVE TO COMPANY ────────────────────────────────────────────────────────
+document.getElementById('save-btn').addEventListener('click', saveToCompany);
 
-    const targetIdx = (preserveSection !== undefined)
-      ? Math.min(preserveSection, blocks.length - 1)
-      : 0;
-    selectBlock(targetIdx);
-  }
+function saveToCompany() {
+  if (!activeCompanyId) return;
+  const companies = getCompanies();
+  const idx = companies.findIndex(c => c.id === activeCompanyId);
+  if (idx === -1) return;
 
-  // ── Save ───────────────────────────────────────────────────────────────────
-  async function saveFile() {
-    if (!fileHandle) return;
-    const btn = document.getElementById('save-btn');
+  const btn = document.getElementById('save-btn');
+  btn.disabled = true;
+  const text     = buildINI();
+  const savedIdx = activeIdx;
+
+  companies[idx].iniContent  = text;
+  companies[idx].updatedAt   = Date.now();
+  saveCompanies(companies);
+
+  // Refresh editor
+  loadINIText(text, savedIdx);
+
+  const status = document.getElementById('save-status');
+  status.classList.add('show');
+  setTimeout(() => status.classList.remove('show'), 2500);
+
+  auditLog('save', `Saved to company: ${companies[idx].name}`);
+  btn.disabled = false;
+}
+
+// ── EXPORT / QUICK SAVE ────────────────────────────────────────────────────
+document.getElementById('export-btn').addEventListener('click', exportINI);
+
+async function exportINI() {
+  const text     = buildINI();
+  const filename = document.getElementById('topbar-title').textContent;
+
+  if (quickFileHandle) {
+    const btn = document.getElementById('export-btn');
     btn.disabled = true;
-
-    const text = buildINI();
-    const savedIdx = activeIdx;
-
     try {
-      const writable = await fileHandle.createWritable();
+      const writable = await quickFileHandle.createWritable();
       await writable.write(text);
       await writable.close();
 
@@ -565,341 +860,422 @@
       status.classList.add('show');
       setTimeout(() => status.classList.remove('show'), 2500);
 
-      auditLog('save', 'Saved: ' + fileHandle.name);
+      auditLog('save', 'Saved quick edit: ' + filename);
 
-      // Reload from disk to refresh all inputs
-      await loadFromHandle(savedIdx);
-    } catch (e) {
-      auditLog('save_failed', 'Save failed: ' + (fileHandle ? fileHandle.name : '?') + ' — ' + e.message);
+      // Re-read from disk to refresh
+      const savedIdx = activeIdx;
+      const fresh    = await quickFileHandle.getFile();
+      const freshText = await fresh.text();
+      loadINIText(freshText, savedIdx);
+    } catch(e) {
       if (e.name === 'NotAllowedError') {
-        alert('Write permission denied. Please grant access to save the file.');
+        alert('Write permission denied — grant access to save the file.');
       } else {
-        console.error('Save error:', e);
-        alert('Failed to save: ' + e.message);
+        downloadINI(text, filename);
       }
     } finally {
       btn.disabled = false;
     }
+  } else {
+    downloadINI(text, filename);
   }
+}
 
-  // ── Sidebar ────────────────────────────────────────────────────────────────
-  function renderSidebar() {
-    const list = document.getElementById('section-list');
-    list.innerHTML = '';
-    blocks.forEach((block, i) => {
-      // Skip empty preamble
-      if (block.name === '__preamble__' && block.entries.every(e => e.type === 'blank')) return;
-      const btn = document.createElement('button');
-      btn.className = 'section-btn' + (i === activeIdx ? ' active' : '');
-      btn.textContent = block.displayName;
-      btn.dataset.idx = i;
-      btn.addEventListener('click', () => selectBlock(i));
-      list.appendChild(btn);
-    });
+function downloadINI(text, filename) {
+  const blob = new Blob([text], { type: 'text/plain' });
+  const url  = URL.createObjectURL(blob);
+  const a    = document.createElement('a');
+  a.href = url; a.download = filename || 'export.ini'; a.click();
+  URL.revokeObjectURL(url);
+  auditLog('export', 'Exported INI: ' + filename);
+}
+
+// ── KEYBOARD SHORTCUT ─────────────────────────────────────────────────────
+document.addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && e.key === 's') {
+    if (document.getElementById('editor-view').style.display !== 'none') {
+      e.preventDefault();
+      if (activeCompanyId) saveToCompany(); else exportINI();
+    }
   }
+});
 
-  function filterSidebar() {
-    const q = document.getElementById('sidebar-search').value.toLowerCase();
-    document.querySelectorAll('.section-btn').forEach(btn => {
-      btn.style.display = btn.textContent.toLowerCase().includes(q) ? '' : 'none';
-    });
-  }
+// ── INI PARSER ─────────────────────────────────────────────────────────────
+function parseINI(text) {
+  const lines  = text.split(/\r?\n/);
+  const result = [];
+  let current  = null;
 
-  // ── Content ────────────────────────────────────────────────────────────────
-  function selectBlock(idx) {
-    activeIdx = idx;
-    document.querySelectorAll('.section-btn').forEach(btn => {
-      btn.classList.toggle('active', parseInt(btn.dataset.idx) === idx);
-    });
-    // Scroll active button into view in sidebar
-    const activeBtn = document.querySelector(`.section-btn[data-idx="${idx}"]`);
-    if (activeBtn) activeBtn.scrollIntoView({ block: 'nearest' });
-    renderContent(blocks[idx]);
-    document.getElementById('content').scrollTop = 0;
-  }
-
-  // ── Parameter documentation ────────────────────────────────────────────────
-  // Keys: 'section::param' (lowercase) for section-specific, or just 'param' as fallback.
-  const PARAM_DOCS = {
-    // ── Generic keys used across many sections ─────────────────────────────
-    'enabled':                        'Enables or disables this module. Values: 0 = disabled, 1 = enabled.',
-    'comport':                        'COM port number used for serial communication with this device.',
-    'comsettings':                    'Serial communication settings for this device (e.g. 9600,N,8,1 → baud rate, parity, data bits, stop bits).',
-    'comsettingsvalue':               'Serial communication settings string.',
-    'engine':                         'Driver or engine implementation to use for this device.',
-    'drivername':                     'Full class name or identifier of the software driver used to communicate with this device.',
-    'encoding':                       'Card encoding format. Values: DYNAMAG, MAGTEK, PLAINTEXT.',
-    'readertype':                     'Numeric identifier for the card reader model/type.',
-    'lowlevelogenabled':              'Enables detailed low-level communication logging for this device. Values: 0 = off, 1 = on.',
-    'lowlevellogenenabled':           'Enables detailed low-level communication logging. Values: 0 = off, 1 = on.',
-    'lowlevellogenabled':             'Enables detailed low-level communication logging. Values: 0 = off, 1 = on.',
-
-    // ── [General] ──────────────────────────────────────────────────────────
-    'general::cardprice':                              'Price charged for issuing a new card. Set to 0 if no card fee applies.',
-    'general::cardpriceincludedinproduct':             'When 1, the card fee is bundled into the product price and not charged separately.',
-    'general::printrefundvoucherforonlinepurchase':    'Controls whether a refund voucher is printed for online purchases. 1 = print, 0 = do not print.',
-    'general::collectkioskprintmode':                 'Destination for CollectKiosk receipts. 1 = Both (default), 2 = Printer only, 3 = Fiscal Interface only.',
-    'general::dispenseonlycardinvalidrange':          'When True, only playcards with numbers in the valid range defined in SCard.ini will be dispensed. Invalid cards are captured and retried.',
-    'general::dispenseonlycardinvalidrangeretimes':   'Maximum number of invalid-range cards to dispense before aborting the fulfillment and printing a refund voucher. Default = 3.',
-    'general::dispenseonlycardinvalidrangeretitimes': 'Maximum number of invalid-range cards to dispense before aborting. Default = 3.',
-    'general::dispenseonlycardinvalidrangeretitimes': 'Maximum number of invalid-range cards before abort. Default = 3.',
-    'general::dispenseonlycardinvalidrangeretry':     'Maximum retry count for dispensing cards in valid range. Default = 3.',
-    'general::dispenseonlycardinvalidrangeretry times':'Maximum retries for valid-range card dispense. Default = 3.',
-    'general::accessmode':                            'Data access mode for backend operations. 1 = local, 2 = remote/network.',
-    'general::defaulttaxrate':                        'Default tax rate percentage applied to transactions.',
-    'general::defaulttaxtype':                        'Tax type identifier. Maps to a tax configuration in the database.',
-
-    // ── [BusinessRules] ────────────────────────────────────────────────────
-    'businessrules::rechargebasemode':                    '1 = amount entered is added to card charge and all taxes.\n2 = card charge is deducted from credits; amount entered is the credit value.\n3 = amount entered is the final total price, taxes included.',
-    'businessrules::chargecardpricethresholdamount':      'Minimum recharge amount required to waive the card fee. (Mantis #4681)',
-    'businessrules::chargecardpricecountertype':          'Counter type used to post the waived card fee when the threshold is met. (Mantis #4681)',
-    'businessrules::waivecardpricethresholdamount':       'Threshold amount above which the card fee is waived. 0 = feature disabled.',
-    'businessrules::waivecardpricecardsquantitythreshold':'Minimum number of cards in a transaction to waive the card fee. 0 = feature disabled.',
-    'businessrules::waivecardpriceforomboproducts':       'When 1, the card fee is waived for combo product purchases.',
-    'businessrules::waivecardpriceforomboproducts':       'When 1, card fee is waived for combo products.',
-    'businessrules::waivecardpriceforcomboproducts':      'When 1, card fee is waived for combo product purchases.',
-
-    // ── [PaymentService] ───────────────────────────────────────────────────
-    'paymentservice::coinacceptorenabled':   'Enables or disables the coin acceptor hardware. 1 = enabled, 0 = disabled.',
-    'paymentservice::billacceptorenabled':   'Enables or disables the bill acceptor hardware. 1 = enabled, 0 = disabled.',
-    'paymentservice::inactivitytimeout':     'Seconds of inactivity before the payment service resets. 0 = no timeout.',
-    'paymentservice::treasuryenabled':       'Enables the Treasury module for cash tracking and reconciliation.',
-    'paymentservice::treasuryconnstring':    'Database connection string for the Treasury service.',
-    'paymentservice::treasuryusername':      'Encrypted username for Treasury database authentication.',
-    'paymentservice::treasurypassword':      'Encrypted password for Treasury database authentication.',
-
-    // ── [BarcodeReader] ────────────────────────────────────────────────────
-    'barcodereader::enabled':             'Enables or disables the barcode scanner.',
-    'barcodereader::drivertype':          'Driver type for the scanner. DEFAULT = standard driver, EMULATOR = software emulator.',
-    'barcodereader::scannertype':         'Scanner model. 0 = Emulator, 1 = Metrologic, 2 = Motorola Symbol, 3 = Honeywell.',
-    'barcodereader::barcodetranslation':  'Barcode translation mode. Must always be 0.',
-    'barcodereader::port':                'COM port where the barcode scanner is connected.',
-    'barcodereader::settings':            'COM port communication settings for the barcode scanner.',
-
-    // ── [Hopper] ───────────────────────────────────────────────────────────
-    'hopper::enabled':              'Enables or disables the card hopper (dispenser) hardware.',
-    'hopper::comport':              'COM port for communication with the hopper. Not required when Engine=CRT591HDD and Mode=USB.',
-    'hopper::comsettings':          'Serial communication settings for the hopper port.',
-    'hopper::lowlevellogened':      'Enables detailed low-level hopper communication logging.',
-    'hopper::lowlevellogenaabled':  'Enables low-level hopper log.',
-    'hopper::cardtype':             'Type of card loaded in the hopper. Values: MifareS50, Ultralight, MAG.',
-    'hopper::capturetimeout':       'Seconds to wait for the customer to remove a dispensed card before it is automatically recaptured.',
-    'hopper::disablehopperomerror': 'When True, the hopper module starts in disabled state instead of raising a fatal error.',
-    'hopper::disablehopperonerror': 'When True, the hopper module starts in disabled state instead of raising a fatal error.',
-    'hopper::ontop':                'Keeps the hopper emulator form always on top of other windows. 0 = normal, 1 = always on top.',
-    'hopper::hidden':               'Hides the hopper emulator form. 0 = visible, 1 = hidden.',
-    'hopper::allwaysavailable':     'Emulator mode: cards never run out, error bin never fills, no errors are raised. 0 = realistic, 1 = unlimited.',
-    'hopper::mode':                 'Connection mode for CRT-591-HDD double stacker. 1 = Serial, 2 = USB.',
-    'hopper::captimetout':          'Seconds before an unretrieved dispensed card is captured back.',
-    'hopper::capturetmeout':        'Seconds before an unretrieved dispensed card is captured back.',
-
-    // ── [PlaycardReader] ───────────────────────────────────────────────────
-    'playcardreader::comport':                    'COM port used by the playcard reader.',
-    'playcardreader::comsettings':                'Serial settings for the playcard reader port.',
-    'playcardreader::drivername':                 'Driver class for the playcard reader. INTERNAL_EMULATOR uses a built-in software emulator.',
-    'playcardreader::encoding':                   'Card encoding format. DYNAMAG = Magtek dynamic encryption, MAGTEK = standard Magtek, PLAINTEXT = unencrypted.',
-    'playcardreader::secondaryreaderenabled':     'Enables a second independent playcard reader.',
-    'playcardreader::secondaryreaderdrivername':  'Driver for the secondary playcard reader.',
-    'playcardreader::secondaryreadercomport':     'COM port for the secondary playcard reader.',
-    'playcardreader::secondaryreadercomsettings': 'Serial settings for the secondary playcard reader.',
-
-    // ── [CreditCardReader] ─────────────────────────────────────────────────
-    'creditcardreader::enabled':               'Enables or disables the credit card reader hardware.',
-    'creditcardreader::drivername':            'Driver class for the credit card reader.',
-    'creditcardreader::encoding':              'Card encoding format used by the credit card reader.',
-    'creditcardreader::readertype':            'Numeric identifier for the credit card reader model.',
-    'creditcardreader::comport':               'COM port for the credit card reader.',
-    'creditcardreader::comsettings':           'Serial settings for the credit card reader.',
-    'creditcardreader::readnonfinancialcards': 'When 1, the reader also accepts non-financial (loyalty/playcard) card swipes.',
-    'creditcardreader::raisecreditcardevent':  'When 1, raises a software event whenever a card is swiped, for use by other modules.',
-
-    // ── [CreditCard] ───────────────────────────────────────────────────────
-    'creditcard::enabled':               'Enables or disables credit card payment processing.',
-    'creditcard::oosenabled':            'Out-of-Service mode. When 1, the kiosk can continue operating offline when the payment processor is unreachable.',
-    'creditcard::authorizerconnstring':  'Connection string passed to the selected payment authorizer provider. Format and required fields vary by provider (see commented examples).',
-    'creditcard::useinternalemulator':   '0 = use real authorizer. 1 = use built-in emulator that approves/declines based on amount ranges: 0–10 Approved, 10–20 Declined, 20–30 Invalid, 30–40 Partial, >40 Approved.',
-    'creditcard::batchclosewithbatchsummary': 'When False, the Ctrl+Shift+F11 batch close only closes the transaction without printing a summary. Default = True.',
-    'creditcard::captureransactions':    'Enables tokenised transaction capture for deferred processing.',
-    'creditcard::capturetransactions':   'Enables tokenised transaction capture.',
-    'creditcard::printreceipt':          'Controls receipt printing after a credit card transaction. 1 = always print.',
-    'creditcard::receiptprinting':       'Enables receipt printing for credit card transactions.',
-    'creditcard::currencyid':            'Currency identifier from cnfCurrencies table used to record this payment.',
-
-    // ── [CreditCard_Secondary] ─────────────────────────────────────────────
-    'creditcard_secondary::enabled':              'Enables or disables the secondary credit card processor (e.g. a second payment brand or region).',
-    'creditcard_secondary::oosenabled':           'Out-of-Service mode for the secondary processor.',
-    'creditcard_secondary::authorizerconnstring': 'Connection string for the secondary payment authorizer.',
-    'creditcard_secondary::useinternalemulator':  '0 = use real authorizer. 1 = software emulator that responds based on amount.',
-    'creditcard_secondary::currencyid':           'Currency identifier for secondary credit card payments.',
-
-    // ── [Printer] ──────────────────────────────────────────────────────────
-    'printer::enabled':                  'Enables or disables the receipt printer.',
-    'printer::comport':                  'COM port used by the printer.',
-    'printer::comsettings':              'Serial communication settings for the printer port.',
-    'printer::engine':                   'Printer engine. EMU = emulator, Windows = WinPrinter (network/USB), SERIAL = serial port printer, FISCAL_ARG = Argentine fiscal printer.',
-    'printer::winprinterqrcode':         'URL encoded into QR codes on receipts when Engine=Windows.',
-    'printer::ignorepaperlow':           'When 1, the printer does not halt operation when paper-low status is detected.',
-    'printer::bypassprinterstauscheck':  'When True, allows BE methods to proceed even if the printer reports an error status.',
-    'printer::bypassprinterstatuscheck': 'When True, allows BE methods to proceed even if the printer reports an error status.',
-    'printer::disableprinteromerror':    'When True, the printer module starts disabled instead of raising a fatal error.',
-    'printer::disableprinteronerror':    'When True, the printer module starts disabled on error instead of halting.',
-    'printer::receiptsavingenabled':     'When True, a copy of each receipt is saved to disk for audit purposes.',
-    'printer::use fpe in voucher id':    'Enables Format-Preserving Encryption for voucher identifiers printed on receipts.',
-
-    // ── [BillAcceptor] ─────────────────────────────────────────────────────
-    'billacceptor::enabled':                   'Enables or disables the bill (banknote) acceptor hardware.',
-    'billacceptor::comport':                   'COM port used by the bill acceptor.',
-    'billacceptor::comsettings':               'Serial communication settings for the bill acceptor.',
-    'billacceptor::engine':                    'Bill acceptor driver. Emulator = software emulator, DCSSmileyBv20.Driver, MarsGL4_v200.clsMarsGL4, NV9, CashCode, etc.',
-    'billacceptor::disablebillacceptoronerror':'When True, the bill acceptor starts in disabled state on error instead of halting the kiosk.',
-
-    // ── [CoinAcceptor] ─────────────────────────────────────────────────────
-    'coinacceptor::enabled':       'Enables or disables the coin acceptor hardware.',
-    'coinacceptor::comport':       'COM port used by the coin acceptor.',
-    'coinacceptor::acceptortype':  'Protocol used by the coin acceptor. cctalk = ccTalk hardware, cctalkdotnet = .NET ccTalk driver.',
-    'coinacceptor::deviceid':      'Device ID on the ccTalk bus. Used when multiple ccTalk devices share the same port.',
-    'coinacceptor::emulationmode': 'When 1, runs the coin acceptor in software emulation mode (no physical hardware required).',
-    'coinacceptor::debugmode':     'When 1, enables verbose debug logging for the coin acceptor.',
-
-    // ── [BillsTable] ───────────────────────────────────────────────────────
-    'billscode1': 'Denomination value for bill slot 1 (e.g. 1 = $1 bill).',
-    'billscode2': 'Denomination value for bill slot 2.',
-    'billscode3': 'Denomination value for bill slot 3.',
-    'billscode4': 'Denomination value for bill slot 4.',
-    'billscode5': 'Denomination value for bill slot 5.',
-    'billscode6': 'Denomination value for bill slot 6.',
-    'billscode7': 'Denomination value for bill slot 7.',
-    'billscode8': 'Denomination value for bill slot 8.',
-    'billscode9': 'Denomination value for bill slot 9.',
-    'billstable::billcode1': 'Denomination value for bill slot 1.',
-    'billstable::billcode2': 'Denomination value for bill slot 2.',
-    'billstable::billcode3': 'Denomination value for bill slot 3.',
-    'billstable::billcode4': 'Denomination value for bill slot 4.',
-    'billstable::billcode5': 'Denomination value for bill slot 5.',
-    'billstable::billcode6': 'Denomination value for bill slot 6.',
-    'billstable::billcode7': 'Denomination value for bill slot 7.',
-    'billstable::billcode8': 'Denomination value for bill slot 8.',
-    'billstable::billcode9': 'Denomination value for bill slot 9.',
-
-    // ── [CoinsTable] ───────────────────────────────────────────────────────
-    'coinstable::coincode1': 'Denomination value for coin slot 1 (e.g. 0.05 = 5¢).',
-    'coinstable::coincode2': 'Denomination value for coin slot 2.',
-    'coinstable::coincode3': 'Denomination value for coin slot 3.',
-    'coinstable::coincode4': 'Denomination value for coin slot 4.',
-    'coinstable::coincode5': 'Denomination value for coin slot 5.',
-    'coinstable::coincode6': 'Denomination value for coin slot 6.',
-
-    // ── [OnlinePurchaseWS] ─────────────────────────────────────────────────
-    'onlinepurchasews::checkurl':          'URL to check whether the online purchase web service is available.',
-    'onlinepurchasews::codevalidatorurl':  'URL to validate a coupon/promo code and retrieve associated products.',
-    'onlinepurchasews::flagcodeurl':       'URL to mark a coupon/promo code as used after a successful purchase.',
-
-    // ── [CartPurchasingService] ────────────────────────────────────────────
-    'cartpurchasingservice::shoppingcartproductsonmultiplecardsbutteronset': 'Buttonset shown when the AddToAll button (button 6) is selected. 1 = Shopping Cart Buy buttonset, 2 = Shopping Cart Recharge buttonset. Default = 2.',
-    'cartpurchasingservice::shoppingcartproductsonmultiplecardsbutantonset': 'Buttonset for AddToAll. 1 = Buy, 2 = Recharge. Default = 2.',
-    'cartpurchasingservice::shoppingcartproductsonmultiplecardsbuttonset':   'Buttonset shown when AddToAll (button 6) is selected. 1 = Buy buttonset, 2 = Recharge buttonset. Default = 2.',
-
-    // ── [PurchasingService] ────────────────────────────────────────────────
-    'purchasingservice::deletefileontimeout': 'Controls whether the WaitForPickupFile process deletes the pending file when the timeout expires and the file was not collected by the Roaming module. Default = True.',
-
-    // ── [FulfillmentService] ───────────────────────────────────────────────
-    'fulfillmentservice::receiptprintmode':       '1 = always print (default), 2 = never print, 3 = print only when paid by credit card, 4 = always ask, 5 = ask when paid by credit card.',
-    'fulfillmentservice::cardstatustypecompare':  'Priority direction for card status types. 1 = higher value has priority, 2 = lower value has priority (default).',
-
-    // ── [FiscalInterface] ──────────────────────────────────────────────────
-    'fiscalinterface::fiscalinterfacehandlereceipts':  'When 0, BE prints invoices itself. When 1, BE skips invoice printing and delegates it to the fiscal driver.',
-    'fiscalinterface::fiscalinterfacehandlesreceipts': 'When 0, BE handles invoice printing. When 1, the fiscal driver handles printing and BE only prints non-invoice items (vouchers).',
-    'fiscalinterface::interfacetype':                  'Fiscal driver implementation. Examples: COLOMBIA, DCS.FiscalDriver.PT (Portugal), DCS.FiscalDriver.BR (Brazil), DCS.FiscalDriver.CO (Colombia gen2), DCS.FiscalDriver.GEN (generic).',
-    'fiscalinterface::checkregistertransaction':       'When True, BE calls the CanCompleteTransaction method on the fiscal driver before completing a sale, allowing the driver to request customer fiscal data.',
-
-    // ── [CRM] ──────────────────────────────────────────────────────────────
-    'crm::enabled': 'Enables or disables the CRM (Customer Relationship Management) integration.',
-
-    // ── [Roaming] ──────────────────────────────────────────────────────────
-    'roaming::enabled': 'Enables or disables the Roaming module, which syncs card data across multiple kiosks in the same location.',
-
-    // ── [ThirdPartySalesInterface] ─────────────────────────────────────────
-    'thirdpartysalesinterface::enabled':       'Enables integration with a third-party point-of-sale system.',
-    'thirdpartysalesinterface::interfacetype': 'Third-party POS system type. Example: CENTEREDGE.',
-
-    // ── [Loyalty3API] ──────────────────────────────────────────────────────
-    'loyalty3api::unlinkenabled':          'Enables the Unlink Card method, which removes a card from the Loyalty3 database so it can be reused. Values: 1/True/Enabled or 0/False/Disabled. Default = False.',
-    'loyalty3api::url':                    'API endpoint URL for the Unlink Card method. Supplied by Loyalty3.',
-    'loyalty3api::key':                    'API authentication key. Supplied by Loyalty3. Must be stored encrypted.',
-    'loyalty3api::usr':                    'API username/user parameter. Supplied by Loyalty3. Must be stored encrypted.',
-    'loyalty3api::pass':                   'API password parameter. Supplied by Loyalty3. Must be stored encrypted.',
-    'loyalty3api::timeout':                'Timeout in seconds for Loyalty3 API calls. The request is aborted if no response is received within this time. Default = 10.',
-    'loyalty3api::wsretytimes':            'Number of HTTP retry attempts when the Loyalty3 server is unreachable. Default = 1.',
-    'loyalty3api::wsretrytimes':           'Number of HTTP retry attempts when the Loyalty3 server is unreachable. Default = 1.',
-    'loyalty3api::captureardandcancel':    'When True: if unlink fails, capture the card and cancel the transaction. When False: if unlink fails, deliver the card and log the failure in [Loyalty3UnlinkFailures]. Default = False.',
-    'loyalty3api::capturecardandcancel':   'When True: capture card and cancel if unlink fails. When False: deliver card and log failure. Default = False.',
-    'loyalty3api::dispenseretytimes':      'Number of additional card dispense retries when the server cannot unlink a card. Unlinked cards are captured. Default = 2.',
-    'loyalty3api::dispenseretrytimes':     'Number of additional card dispense retries when unlink fails. Captured cards are recycled. Default = 2.',
-
-    // ── [CardRecharge] ─────────────────────────────────────────────────────
-    'cardrecharge::creditsconversiontableid': 'ID of the conversion table used to calculate credits from the recharge amount.',
-    'cardrecharge::extraconversiontableid':   'ID of the conversion table used to calculate extra/bonus counter units.',
-    'cardrecharge::extracountertype':         'Counter type (from the database) where extra/bonus units are added on recharge.',
-
-    // ── [PrintCollection] ──────────────────────────────────────────────────
-    'printcollection::decimals': 'Number of decimal places shown for monetary amounts on printed collection reports.',
-
-    // ── [PrinterTemplates] ─────────────────────────────────────────────────
-    'printertemplates::decimals': 'Number of decimal places used in printer receipt templates.',
-  };
-
-  function getParamDoc(section, key) {
-    const s = section.toLowerCase().trim();
-    const k = key.trim().toLowerCase();
-    return PARAM_DOCS[s + '::' + k] || PARAM_DOCS[k] || '';
-  }
-
-  function renderContent(block) {
-    const keyCount = block.entries.filter(e => e.type === 'keyval').length;
-    const title = block.name === '__preamble__' ? 'File Header' : block.displayName;
-
-    let html = `
-      <div class="section-heading">
-        ${esc(title)}
-        <span class="key-count">${keyCount} parameter${keyCount !== 1 ? 's' : ''}</span>
-      </div>
-      <div class="section-divider"></div>
-    `;
-
-    for (const entry of block.entries) {
-      if (entry.type === 'blank') {
-        html += `<div class="entry-blank"></div>`;
-      } else if (entry.type === 'comment') {
-        html += `<div class="entry-comment">${esc(entry.raw)}</div>`;
+  for (const raw of lines) {
+    const trimmed      = raw.trim();
+    const sectionMatch = trimmed.match(/^\[(.+)\]$/);
+    if (sectionMatch) {
+      current = { name: sectionMatch[1], entries: [] };
+      result.push(current);
+    } else {
+      if (!current) { current = { name: '__preamble__', entries: [] }; result.push(current); }
+      if (!trimmed) {
+        current.entries.push({ type: 'blank', raw, id: idCounter++ });
+      } else if (trimmed[0] === '#' || trimmed[0] === ';') {
+        current.entries.push({ type: 'comment', raw, id: idCounter++ });
       } else {
-        const desc = getParamDoc(block.name, entry.key);
-        html += `
-          <div class="entry-keyval">
-            <div class="entry-key">
-              <div class="entry-key-name">${esc(entry.key.trim())}</div>
-              ${desc ? `<div class="entry-key-desc">${esc(desc)}</div>` : ''}
-            </div>
-            <input class="entry-input" id="ei${entry.id}"
-                   value="${esc(entry.value)}" spellcheck="false" autocomplete="off">
-          </div>
-        `;
+        const eqIdx = raw.indexOf('=');
+        if (eqIdx !== -1) {
+          current.entries.push({ type: 'keyval', raw, key: raw.slice(0, eqIdx), value: raw.slice(eqIdx + 1), id: idCounter++ });
+        } else {
+          current.entries.push({ type: 'comment', raw, id: idCounter++ });
+        }
       }
     }
-
-    document.getElementById('content').innerHTML = html;
-
-    // Persist edits back to the data model immediately on input so that
-    // buildINI() always has the latest values even when the DOM is replaced.
-    block.entries.forEach(entry => {
-      if (entry.type !== 'keyval') return;
-      const el = document.getElementById('ei' + entry.id);
-      if (el) el.addEventListener('input', () => { entry.value = el.value; });
-    });
   }
 
-  function esc(s) {
-    return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  const seen = {};
+  for (const b of result) {
+    if (b.name === '__preamble__') { b.displayName = '(File Header)'; continue; }
+    seen[b.name] = (seen[b.name] || 0) + 1;
+    b.displayName = b.name;
   }
+  const order = {};
+  for (const b of result) {
+    if (b.name === '__preamble__') continue;
+    order[b.name] = (order[b.name] || 0) + 1;
+    b.displayName = seen[b.name] > 1 ? `${b.name} (${order[b.name]})` : b.name;
+  }
+  return result;
+}
+
+// ── INI BUILDER ─────────────────────────────────────────────────────────────
+function buildINI() {
+  const lines = [];
+  for (const block of blocks) {
+    if (block.name !== '__preamble__') lines.push(`[${block.name}]`);
+    for (const entry of block.entries) {
+      if (entry.type === 'keyval') {
+        const el  = document.getElementById('ei' + entry.id);
+        const val = el ? el.value : entry.value;
+        lines.push(`${entry.key}=${val}`);
+      } else {
+        lines.push(entry.raw);
+      }
+    }
+  }
+  return lines.join('\n');
+}
+
+// ── SIDEBAR ─────────────────────────────────────────────────────────────────
+function renderSidebar() {
+  const list = document.getElementById('section-list');
+  list.innerHTML = '';
+  blocks.forEach((block, i) => {
+    if (block.name === '__preamble__' && block.entries.every(e => e.type === 'blank')) return;
+    const btn = document.createElement('button');
+    btn.className   = 'section-btn' + (i === activeIdx ? ' active' : '');
+    btn.textContent = block.displayName;
+    btn.dataset.idx = i;
+    btn.addEventListener('click', () => selectBlock(i));
+    list.appendChild(btn);
+  });
+}
+
+document.getElementById('sidebar-search').addEventListener('input', () => {
+  const q = document.getElementById('sidebar-search').value.toLowerCase();
+  document.querySelectorAll('.section-btn').forEach(btn => {
+    btn.style.display = btn.textContent.toLowerCase().includes(q) ? '' : 'none';
+  });
+});
+
+// ── CONTENT ─────────────────────────────────────────────────────────────────
+function selectBlock(idx) {
+  activeIdx = idx;
+  document.querySelectorAll('.section-btn').forEach(btn => {
+    btn.classList.toggle('active', parseInt(btn.dataset.idx) === idx);
+  });
+  const activeBtn = document.querySelector(`.section-btn[data-idx="${idx}"]`);
+  if (activeBtn) activeBtn.scrollIntoView({ block: 'nearest' });
+  renderContent(blocks[idx]);
+  document.getElementById('content').scrollTop = 0;
+}
+
+// ── PARAM DOCS ───────────────────────────────────────────────────────────────
+const PARAM_DOCS = {
+  // ── Generic keys used across many sections ─────────────────────────────
+  'enabled':                        'Enables or disables this module. Values: 0 = disabled, 1 = enabled.',
+  'comport':                        'COM port number used for serial communication with this device.',
+  'comsettings':                    'Serial communication settings for this device (e.g. 9600,N,8,1 → baud rate, parity, data bits, stop bits).',
+  'comsettingsvalue':               'Serial communication settings string.',
+  'engine':                         'Driver or engine implementation to use for this device.',
+  'drivername':                     'Full class name or identifier of the software driver used to communicate with this device.',
+  'encoding':                       'Card encoding format. Values: DYNAMAG, MAGTEK, PLAINTEXT.',
+  'readertype':                     'Numeric identifier for the card reader model/type.',
+  'lowlevelogenabled':              'Enables detailed low-level communication logging for this device. Values: 0 = off, 1 = on.',
+  'lowlevellogenenabled':           'Enables detailed low-level communication logging. Values: 0 = off, 1 = on.',
+  'lowlevellogenabled':             'Enables detailed low-level communication logging. Values: 0 = off, 1 = on.',
+
+  // ── [General] ──────────────────────────────────────────────────────────
+  'general::cardprice':                              'Price charged for issuing a new card. Set to 0 if no card fee applies.',
+  'general::cardpriceincludedinproduct':             'When 1, the card fee is bundled into the product price and not charged separately.',
+  'general::printrefundvoucherforonlinepurchase':    'Controls whether a refund voucher is printed for online purchases. 1 = print, 0 = do not print.',
+  'general::collectkioskprintmode':                 'Destination for CollectKiosk receipts. 1 = Both (default), 2 = Printer only, 3 = Fiscal Interface only.',
+  'general::dispenseonlycardinvalidrange':          'When True, only playcards with numbers in the valid range defined in SCard.ini will be dispensed. Invalid cards are captured and retried.',
+  'general::dispenseonlycardinvalidrangeretimes':   'Maximum number of invalid-range cards to dispense before aborting the fulfillment and printing a refund voucher. Default = 3.',
+  'general::dispenseonlycardinvalidrangeretitimes': 'Maximum number of invalid-range cards to dispense before aborting. Default = 3.',
+  'general::dispenseonlycardinvalidrangeretry':     'Maximum retry count for dispensing cards in valid range. Default = 3.',
+  'general::dispenseonlycardinvalidrangeretry times':'Maximum retries for valid-range card dispense. Default = 3.',
+  'general::accessmode':                            'Data access mode for backend operations. 1 = local, 2 = remote/network.',
+  'general::defaulttaxrate':                        'Default tax rate percentage applied to transactions.',
+  'general::defaulttaxtype':                        'Tax type identifier. Maps to a tax configuration in the database.',
+
+  // ── [BusinessRules] ────────────────────────────────────────────────────
+  'businessrules::rechargebasemode':                    '1 = amount entered is added to card charge and all taxes.\n2 = card charge is deducted from credits; amount entered is the credit value.\n3 = amount entered is the final total price, taxes included.',
+  'businessrules::chargecardpricethresholdamount':      'Minimum recharge amount required to waive the card fee. (Mantis #4681)',
+  'businessrules::chargecardpricecountertype':          'Counter type used to post the waived card fee when the threshold is met. (Mantis #4681)',
+  'businessrules::waivecardpricethresholdamount':       'Threshold amount above which the card fee is waived. 0 = feature disabled.',
+  'businessrules::waivecardpricecardsquantitythreshold':'Minimum number of cards in a transaction to waive the card fee. 0 = feature disabled.',
+  'businessrules::waivecardpriceforomboproducts':       'When 1, the card fee is waived for combo product purchases.',
+  'businessrules::waivecardpriceforcomboproducts':      'When 1, card fee is waived for combo product purchases.',
+
+  // ── [PaymentService] ───────────────────────────────────────────────────
+  'paymentservice::coinacceptorenabled':   'Enables or disables the coin acceptor hardware. 1 = enabled, 0 = disabled.',
+  'paymentservice::billacceptorenabled':   'Enables or disables the bill acceptor hardware. 1 = enabled, 0 = disabled.',
+  'paymentservice::inactivitytimeout':     'Seconds of inactivity before the payment service resets. 0 = no timeout.',
+  'paymentservice::treasuryenabled':       'Enables the Treasury module for cash tracking and reconciliation.',
+  'paymentservice::treasuryconnstring':    'Database connection string for the Treasury service.',
+  'paymentservice::treasuryusername':      'Encrypted username for Treasury database authentication.',
+  'paymentservice::treasurypassword':      'Encrypted password for Treasury database authentication.',
+
+  // ── [BarcodeReader] ────────────────────────────────────────────────────
+  'barcodereader::enabled':             'Enables or disables the barcode scanner.',
+  'barcodereader::drivertype':          'Driver type for the scanner. DEFAULT = standard driver, EMULATOR = software emulator.',
+  'barcodereader::scannertype':         'Scanner model. 0 = Emulator, 1 = Metrologic, 2 = Motorola Symbol, 3 = Honeywell.',
+  'barcodereader::barcodetranslation':  'Barcode translation mode. Must always be 0.',
+  'barcodereader::port':                'COM port where the barcode scanner is connected.',
+  'barcodereader::settings':            'Serial port communication settings for the barcode scanner.',
+
+  // ── [Hopper] ───────────────────────────────────────────────────────────
+  'hopper::enabled':              'Enables or disables the card hopper (dispenser) hardware.',
+  'hopper::comport':              'COM port for communication with the hopper. Not required when Engine=CRT591HDD and Mode=USB.',
+  'hopper::comsettings':          'Serial communication settings for the hopper port.',
+  'hopper::lowlevellogened':      'Enables detailed low-level hopper communication logging.',
+  'hopper::lowlevellogenaabled':  'Enables low-level hopper log.',
+  'hopper::cardtype':             'Type of card loaded in the hopper. Values: MifareS50, Ultralight, MAG.',
+  'hopper::capturetimeout':       'Seconds to wait for the customer to remove a dispensed card before it is automatically recaptured.',
+  'hopper::disablehopperomerror': 'When True, the hopper module starts in disabled state instead of raising a fatal error.',
+  'hopper::disablehopperonerror': 'When True, the hopper module starts in disabled state instead of raising a fatal error.',
+  'hopper::ontop':                'Keeps the hopper emulator form always on top of other windows. 0 = normal, 1 = always on top.',
+  'hopper::hidden':               'Hides the hopper emulator form. 0 = visible, 1 = hidden.',
+  'hopper::allwaysavailable':     'Emulator mode: cards never run out, error bin never fills, no errors are raised. 0 = realistic, 1 = unlimited.',
+  'hopper::mode':                 'Connection mode for CRT-591-HDD double stacker. 1 = Serial, 2 = USB.',
+  'hopper::captimetout':          'Seconds before an unretrieved dispensed card is captured back.',
+  'hopper::capturetmeout':        'Seconds before an unretrieved dispensed card is captured back.',
+
+  // ── [PlaycardReader] ───────────────────────────────────────────────────
+  'playcardreader::comport':                    'COM port used by the playcard reader.',
+  'playcardreader::comsettings':                'Serial settings for the playcard reader port.',
+  'playcardreader::drivername':                 'Driver class for the playcard reader. INTERNAL_EMULATOR uses a built-in software emulator.',
+  'playcardreader::encoding':                   'Card encoding format. DYNAMAG = Magtek dynamic encryption, MAGTEK = standard Magtek, PLAINTEXT = unencrypted.',
+  'playcardreader::secondaryreaderenabled':     'Enables a second independent playcard reader.',
+  'playcardreader::secondaryreaderdrivername':  'Driver for the secondary playcard reader.',
+  'playcardreader::secondaryreadercomport':     'COM port for the secondary playcard reader.',
+  'playcardreader::secondaryreadercomsettings': 'Serial settings for the secondary playcard reader.',
+
+  // ── [CreditCardReader] ─────────────────────────────────────────────────
+  'creditcardreader::enabled':               'Enables or disables the credit card reader hardware.',
+  'creditcardreader::drivername':            'Driver class for the credit card reader.',
+  'creditcardreader::encoding':              'Card encoding format used by the credit card reader.',
+  'creditcardreader::readertype':            'Numeric identifier for the credit card reader model.',
+  'creditcardreader::comport':               'COM port for the credit card reader.',
+  'creditcardreader::comsettings':           'Serial settings for the credit card reader.',
+  'creditcardreader::readnonfinancialcards': 'When 1, the reader also accepts non-financial (loyalty/playcard) card swipes.',
+  'creditcardreader::raisecreditcardevent':  'When 1, raises a software event whenever a card is swiped, for use by other modules.',
+
+  // ── [CreditCard] ───────────────────────────────────────────────────────
+  'creditcard::enabled':               'Enables or disables credit card payment processing.',
+  'creditcard::oosenabled':            'Out-of-Service mode. When 1, the kiosk can continue operating offline when the payment processor is unreachable.',
+  'creditcard::authorizerconnstring':  'Connection string passed to the selected payment authorizer provider. Format and required fields vary by provider (see commented examples).',
+  'creditcard::useinternalemulator':   '0 = use real authorizer. 1 = use built-in emulator that approves/declines based on amount ranges: 0–10 Approved, 10–20 Declined, 20–30 Invalid, 30–40 Partial, >40 Approved.',
+  'creditcard::batchclosewithbatchsummary': 'When False, the Ctrl+Shift+F11 batch close only closes the transaction without printing a summary. Default = True.',
+  'creditcard::captureransactions':    'Enables tokenised transaction capture for deferred processing.',
+  'creditcard::capturetransactions':   'Enables tokenised transaction capture.',
+  'creditcard::printreceipt':          'Controls receipt printing after a credit card transaction. 1 = always print.',
+  'creditcard::receiptprinting':       'Enables receipt printing for credit card transactions.',
+  'creditcard::currencyid':            'Currency identifier from cnfCurrencies table used to record this payment.',
+
+  // ── [CreditCard_Secondary] ─────────────────────────────────────────────
+  'creditcard_secondary::enabled':              'Enables or disables the secondary credit card processor (e.g. a second payment brand or region).',
+  'creditcard_secondary::oosenabled':           'Out-of-Service mode for the secondary processor.',
+  'creditcard_secondary::authorizerconnstring': 'Connection string for the secondary payment authorizer.',
+  'creditcard_secondary::useinternalemulator':  '0 = use real authorizer. 1 = software emulator that responds based on amount.',
+  'creditcard_secondary::currencyid':           'Currency identifier for secondary credit card payments.',
+
+  // ── [Printer] ──────────────────────────────────────────────────────────
+  'printer::enabled':                  'Enables or disables the receipt printer.',
+  'printer::comport':                  'COM port used by the printer.',
+  'printer::comsettings':              'Serial communication settings for the printer port.',
+  'printer::engine':                   'Printer engine. EMU = emulator, Windows = WinPrinter (network/USB), SERIAL = serial port printer, FISCAL_ARG = Argentine fiscal printer.',
+  'printer::winprinterqrcode':         'URL encoded into QR codes on receipts when Engine=Windows.',
+  'printer::ignorepaperlow':           'When 1, the printer does not halt operation when paper-low status is detected.',
+  'printer::bypassprinterstauscheck':  'When True, allows BE methods to proceed even if the printer reports an error status.',
+  'printer::bypassprinterstatuscheck': 'When True, allows BE methods to proceed even if the printer reports an error status.',
+  'printer::disableprinteromerror':    'When True, the printer module starts disabled instead of raising a fatal error.',
+  'printer::disableprinteronerror':    'When True, the printer module starts disabled on error instead of halting.',
+  'printer::receiptsavingenabled':     'When True, a copy of each receipt is saved to disk for audit purposes.',
+  'printer::use fpe in voucher id':    'Enables Format-Preserving Encryption for voucher identifiers printed on receipts.',
+
+  // ── [BillAcceptor] ─────────────────────────────────────────────────────
+  'billacceptor::enabled':                   'Enables or disables the bill (banknote) acceptor hardware.',
+  'billacceptor::comport':                   'COM port used by the bill acceptor.',
+  'billacceptor::comsettings':               'Serial communication settings for the bill acceptor.',
+  'billacceptor::engine':                    'Bill acceptor driver. Emulator = software emulator, DCSSmileyBv20.Driver, MarsGL4_v200.clsMarsGL4, NV9, CashCode, etc.',
+  'billacceptor::disablebillacceptoronerror':'When True, the bill acceptor starts in disabled state on error instead of halting the kiosk.',
+
+  // ── [CoinAcceptor] ─────────────────────────────────────────────────────
+  'coinacceptor::enabled':       'Enables or disables the coin acceptor hardware.',
+  'coinacceptor::comport':       'COM port used by the coin acceptor.',
+  'coinacceptor::acceptortype':  'Protocol used by the coin acceptor. cctalk = ccTalk hardware, cctalkdotnet = .NET ccTalk driver.',
+  'coinacceptor::deviceid':      'Device ID on the ccTalk bus. Used when multiple ccTalk devices share the same port.',
+  'coinacceptor::emulationmode': 'When 1, runs the coin acceptor in software emulation mode (no physical hardware required).',
+  'coinacceptor::debugmode':     'When 1, enables verbose debug logging for the coin acceptor.',
+
+  // ── [BillsTable] ───────────────────────────────────────────────────────
+  'billscode1': 'Denomination value for bill slot 1 (e.g. 1 = $1 bill).',
+  'billscode2': 'Denomination value for bill slot 2.',
+  'billscode3': 'Denomination value for bill slot 3.',
+  'billscode4': 'Denomination value for bill slot 4.',
+  'billscode5': 'Denomination value for bill slot 5.',
+  'billscode6': 'Denomination value for bill slot 6.',
+  'billscode7': 'Denomination value for bill slot 7.',
+  'billscode8': 'Denomination value for bill slot 8.',
+  'billscode9': 'Denomination value for bill slot 9.',
+  'billstable::billcode1': 'Denomination value for bill slot 1.',
+  'billstable::billcode2': 'Denomination value for bill slot 2.',
+  'billstable::billcode3': 'Denomination value for bill slot 3.',
+  'billstable::billcode4': 'Denomination value for bill slot 4.',
+  'billstable::billcode5': 'Denomination value for bill slot 5.',
+  'billstable::billcode6': 'Denomination value for bill slot 6.',
+  'billstable::billcode7': 'Denomination value for bill slot 7.',
+  'billstable::billcode8': 'Denomination value for bill slot 8.',
+  'billstable::billcode9': 'Denomination value for bill slot 9.',
+
+  // ── [CoinsTable] ───────────────────────────────────────────────────────
+  'coinstable::coincode1': 'Denomination value for coin slot 1 (e.g. 0.05 = 5¢).',
+  'coinstable::coincode2': 'Denomination value for coin slot 2.',
+  'coinstable::coincode3': 'Denomination value for coin slot 3.',
+  'coinstable::coincode4': 'Denomination value for coin slot 4.',
+  'coinstable::coincode5': 'Denomination value for coin slot 5.',
+  'coinstable::coincode6': 'Denomination value for coin slot 6.',
+
+  // ── [OnlinePurchaseWS] ─────────────────────────────────────────────────
+  'onlinepurchasews::checkurl':          'URL to check whether the online purchase web service is available.',
+  'onlinepurchasews::codevalidatorurl':  'URL to validate a coupon/promo code and retrieve associated products.',
+  'onlinepurchasews::flagcodeurl':       'URL to mark a coupon/promo code as used after a successful purchase.',
+
+  // ── [CartPurchasingService] ────────────────────────────────────────────
+  'cartpurchasingservice::shoppingcartproductsonmultiplecardsbutteronset': 'Buttonset shown when the AddToAll button (button 6) is selected. 1 = Shopping Cart Buy buttonset, 2 = Shopping Cart Recharge buttonset. Default = 2.',
+  'cartpurchasingservice::shoppingcartproductsonmultiplecardsbutantonset': 'Buttonset for AddToAll. 1 = Buy, 2 = Recharge. Default = 2.',
+  'cartpurchasingservice::shoppingcartproductsonmultiplecardsbuttonset':   'Buttonset shown when AddToAll (button 6) is selected. 1 = Buy buttonset, 2 = Recharge buttonset. Default = 2.',
+
+  // ── [PurchasingService] ────────────────────────────────────────────────
+  'purchasingservice::deletefileontimeout': 'Controls whether the WaitForPickupFile process deletes the pending file when the timeout expires and the file was not collected by the Roaming module. Default = True.',
+
+  // ── [FulfillmentService] ───────────────────────────────────────────────
+  'fulfillmentservice::receiptprintmode':       '1 = always print (default), 2 = never print, 3 = print only when paid by credit card, 4 = always ask, 5 = ask when paid by credit card.',
+  'fulfillmentservice::cardstatustypecompare':  'Priority direction for card status types. 1 = higher value has priority, 2 = lower value has priority (default).',
+
+  // ── [FiscalInterface] ──────────────────────────────────────────────────
+  'fiscalinterface::fiscalinterfacehandlereceipts':  'When 0, BE prints invoices itself. When 1, BE skips invoice printing and delegates it to the fiscal driver.',
+  'fiscalinterface::fiscalinterfacehandlesreceipts': 'When 0, BE handles invoice printing. When 1, the fiscal driver handles printing and BE only prints non-invoice items (vouchers).',
+  'fiscalinterface::interfacetype':                  'Fiscal driver implementation. Examples: COLOMBIA, DCS.FiscalDriver.PT (Portugal), DCS.FiscalDriver.BR (Brazil), DCS.FiscalDriver.CO (Colombia gen2), DCS.FiscalDriver.GEN (generic).',
+  'fiscalinterface::checkregistertransaction':       'When True, BE calls the CanCompleteTransaction method on the fiscal driver before completing a sale, allowing the driver to request customer fiscal data.',
+
+  // ── [CRM] ──────────────────────────────────────────────────────────────
+  'crm::enabled': 'Enables or disables the CRM (Customer Relationship Management) integration.',
+
+  // ── [Roaming] ──────────────────────────────────────────────────────────
+  'roaming::enabled': 'Enables or disables the Roaming module, which syncs card data across multiple kiosks in the same location.',
+
+  // ── [ThirdPartySalesInterface] ─────────────────────────────────────────
+  'thirdpartysalesinterface::enabled':       'Enables integration with a third-party point-of-sale system.',
+  'thirdpartysalesinterface::interfacetype': 'Third-party POS system type. Example: CENTEREDGE.',
+
+  // ── [Loyalty3API] ──────────────────────────────────────────────────────
+  'loyalty3api::unlinkenabled':          'Enables the Unlink Card method, which removes a card from the Loyalty3 database so it can be reused. Values: 1/True/Enabled or 0/False/Disabled. Default = False.',
+  'loyalty3api::url':                    'API endpoint URL for the Unlink Card method. Supplied by Loyalty3.',
+  'loyalty3api::key':                    'API authentication key. Supplied by Loyalty3. Must be stored encrypted.',
+  'loyalty3api::usr':                    'API username/user parameter. Supplied by Loyalty3. Must be stored encrypted.',
+  'loyalty3api::pass':                   'API password parameter. Supplied by Loyalty3. Must be stored encrypted.',
+  'loyalty3api::timeout':                'Timeout in seconds for Loyalty3 API calls. The request is aborted if no response is received within this time. Default = 10.',
+  'loyalty3api::wsretytimes':            'Number of HTTP retry attempts when the Loyalty3 server is unreachable. Default = 1.',
+  'loyalty3api::wsretrytimes':           'Number of HTTP retry attempts when the Loyalty3 server is unreachable. Default = 1.',
+  'loyalty3api::captureardandcancel':    'When True: if unlink fails, capture the card and cancel the transaction. When False: if unlink fails, deliver the card and log the failure in [Loyalty3UnlinkFailures]. Default = False.',
+  'loyalty3api::capturecardandcancel':   'When True: capture card and cancel if unlink fails. When False: deliver card and log failure. Default = False.',
+  'loyalty3api::dispenseretytimes':      'Number of additional card dispense retries when the server cannot unlink a card. Unlinked cards are captured. Default = 2.',
+  'loyalty3api::dispenseretrytimes':     'Number of additional card dispense retries when unlink fails. Captured cards are recycled. Default = 2.',
+
+  // ── [CardRecharge] ─────────────────────────────────────────────────────
+  'cardrecharge::creditsconversiontableid': 'ID of the conversion table used to calculate credits from the recharge amount.',
+  'cardrecharge::extraconversiontableid':   'ID of the conversion table used to calculate extra/bonus counter units.',
+  'cardrecharge::extracountertype':         'Counter type (from the database) where extra/bonus units are added on recharge.',
+
+  // ── [PrintCollection] ──────────────────────────────────────────────────
+  'printcollection::decimals': 'Number of decimal places shown for monetary amounts on printed collection reports.',
+
+  // ── [PrinterTemplates] ─────────────────────────────────────────────────
+  'printertemplates::decimals': 'Number of decimal places used in printer receipt templates.',
+};
+
+function getParamDoc(section, key) {
+  const s = section.toLowerCase().trim();
+  const k = key.trim().toLowerCase();
+  return PARAM_DOCS[s + '::' + k] || PARAM_DOCS[k] || '';
+}
+
+// ── RENDER CONTENT ───────────────────────────────────────────────────────
+function renderContent(block) {
+  if (!block) return;
+  const keyCount = block.entries.filter(e => e.type === 'keyval').length;
+  const title    = block.name === '__preamble__' ? 'File Header' : block.displayName;
+
+  let html = `
+    <div class="section-heading">
+      ${esc(title)}
+      <span class="key-count">${keyCount} parameter${keyCount !== 1 ? 's' : ''}</span>
+    </div>
+    <div class="section-divider"></div>
+  `;
+
+  for (const entry of block.entries) {
+    if (entry.type === 'blank') {
+      html += `<div class="entry-blank"></div>`;
+    } else if (entry.type === 'comment') {
+      html += `<div class="entry-comment">${esc(entry.raw)}</div>`;
+    } else {
+      const desc = getParamDoc(block.name, entry.key);
+      html += `
+        <div class="entry-keyval">
+          <div class="entry-key">
+            <div class="entry-key-name">${esc(entry.key.trim())}</div>
+            ${desc ? `<div class="entry-key-desc">${esc(desc)}</div>` : ''}
+          </div>
+          <input class="entry-input" id="ei${entry.id}"
+                 value="${esc(entry.value)}" spellcheck="false" autocomplete="off">
+        </div>
+      `;
+    }
+  }
+
+  document.getElementById('content').innerHTML = html;
+
+  // Persist edits to data model immediately on input
+  block.entries.forEach(entry => {
+    if (entry.type !== 'keyval') return;
+    const el = document.getElementById('ei' + entry.id);
+    if (el) el.addEventListener('input', () => { entry.value = el.value; });
+  });
+}
+
+function esc(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
 </script>
 </body>
 </html>
