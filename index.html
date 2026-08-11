@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>EVO ASSIST — Login</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -142,5 +143,19 @@
 </div>
 
 <script src="script.js"></script>
+<script>
+// Show "session expired" notice when redirected from a protected page
+(function () {
+  if (location.search.indexOf('expired=1') !== -1) {
+    var box = document.getElementById('error-box');
+    var msg = document.getElementById('error-msg');
+    if (box && msg) {
+      msg.textContent = 'Your session expired due to inactivity. Please sign in again.';
+      box.style.display = '';
+    }
+    history.replaceState(null, '', location.pathname);
+  }
+})();
+</script>
 </body>
 </html>

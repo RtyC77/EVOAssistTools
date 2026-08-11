@@ -4,8 +4,9 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Backend Editor — EVO ASSIST</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <script>
-  (function(){try{var s=JSON.parse(localStorage.getItem('evo_session'));if(!s||!s.token||(Date.now()-s.loginTime)>86400000){localStorage.removeItem('evo_session');location.replace('index.html');}}catch(e){location.replace('index.html');}})();
+  (function(){try{var s=JSON.parse(localStorage.getItem('evo_session'));if(!s||!s.token||(Date.now()-(s.lastActivity||s.loginTime))>1200000){localStorage.removeItem('evo_session');location.replace('index.html?expired=1');}}catch(e){location.replace('index.html');}})();
   </script>
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -152,28 +153,216 @@
     }
     #btn-show-add-form:hover { background: var(--accent-h); }
 
+    /* ── COMPANY FILTERS ── */
+    #company-filters {
+      display: flex; gap: 6px; padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface); flex-shrink: 0;
+    }
+
+    .filter-select {
+      flex: 1; min-width: 0;
+      background: var(--surface2); border: 1px solid var(--border);
+      border-radius: 6px; padding: 5px 8px;
+      font-size: 11px; color: var(--text);
+      outline: none; cursor: pointer; transition: border-color .15s, color .15s;
+    }
+    .filter-select:focus { border-color: var(--accent); }
+    .filter-select.filter-active {
+      border-color: rgba(37,99,235,.5);
+      color: var(--accent-h);
+      background: rgba(37,99,235,.06);
+    }
+
     /* ── COMPANY LIST ── */
     #company-list { flex: 1; overflow-y: auto; padding: 8px; }
 
+    /* Card wrapper */
     .company-card {
       background: var(--surface2); border: 1px solid var(--border); border-radius: 10px;
-      padding: 12px 14px; margin-bottom: 8px;
-      transition: border-color .15s, box-shadow .15s;
+      margin-bottom: 6px; overflow: hidden;
+      transition: border-color .2s;
     }
+    .company-card:hover   { border-color: var(--border-h); }
+    .company-card.expanded { border-color: var(--border-h); box-shadow: 0 2px 12px rgba(0,0,0,.25); }
 
-    .company-card-top { display: flex; align-items: center; gap: 8px; margin-bottom: 5px; }
-
-    .company-name { font-size: 14px; font-weight: 600; color: var(--text); flex: 1; }
+    /* Header row — always visible, click to expand */
+    .company-card-header {
+      display: flex; align-items: center; gap: 8px;
+      padding: 10px 12px; cursor: pointer; user-select: none;
+      transition: background .15s;
+    }
+    .company-card-header:hover { background: rgba(255,255,255,.025); }
 
     .company-type-badge {
-      font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 8px;
+      font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 6px;
       background: rgba(37,99,235,.2); color: #93c5fd; letter-spacing: .5px;
+      flex-shrink: 0;
     }
 
-    .company-location { font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+    .company-name {
+      font-size: 13px; font-weight: 600; color: var(--text);
+      flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
 
-    .company-ini-status { font-size: 11px; color: var(--subtle); margin-bottom: 8px; }
-    .company-ini-status.has-ini { color: #4ade80; }
+    .company-location {
+      font-size: 11px; color: var(--subtle);
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+      max-width: 88px; flex-shrink: 0;
+    }
+
+    /* Chevron arrow */
+    .company-expand-btn {
+      background: none; border: none; cursor: pointer; flex-shrink: 0;
+      color: var(--subtle); font-size: 18px; line-height: 1;
+      padding: 0 2px; transition: color .15s, transform .25s ease;
+    }
+    .company-card-header:hover .company-expand-btn { color: var(--muted); }
+    .company-card.expanded .company-expand-btn { transform: rotate(90deg); color: var(--accent-h); }
+
+    /* Collapsible body */
+    .company-card-body {
+      max-height: 0; overflow: hidden;
+      transition: max-height .28s ease;
+    }
+    .company-card.expanded .company-card-body { max-height: 900px; }
+
+    .company-card-body-inner {
+      padding: 10px 12px 12px;
+      border-top: 1px solid var(--border);
+      display: flex; flex-direction: column; gap: 6px;
+    }
+
+    /* ── STORE LIST (inside card body) ── */
+    .stores-header {
+      font-size: 9px; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 1.5px; color: var(--subtle); padding-bottom: 2px;
+    }
+
+    .store-list { display: flex; flex-direction: column; gap: 3px; }
+
+    .store-item {
+      display: flex; align-items: center; gap: 7px;
+      padding: 5px 8px; border-radius: 6px;
+      background: var(--bg); border: 1px solid var(--border);
+      transition: border-color .15s;
+    }
+    .store-item:hover { border-color: var(--border-h); }
+
+    .store-dot {
+      width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; background: var(--subtle);
+    }
+    .store-dot.has-ini { background: #4ade80; }
+
+    .store-id-label {
+      font-size: 11px; font-weight: 600; color: var(--text);
+      flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0;
+    }
+
+    .store-btns { display: flex; gap: 3px; flex-shrink: 0; }
+
+    .store-btn {
+      padding: 2px 7px; font-size: 10px; font-weight: 600;
+      border-radius: 4px; border: 1px solid var(--border);
+      background: transparent; color: var(--muted);
+      cursor: pointer; transition: color .15s, border-color .15s, background .15s;
+    }
+    .store-btn:hover { color: var(--text); border-color: var(--border-h); background: var(--surface); }
+    .store-btn.open-btn { border-color: rgba(37,99,235,.35); color: var(--accent-h); }
+    .store-btn.open-btn:hover { background: rgba(37,99,235,.15); border-color: var(--accent); }
+    .store-btn.danger-btn:hover { color: #f87171; border-color: rgba(239,68,68,.5); background: rgba(239,68,68,.08); }
+
+    .btn-add-store {
+      display: flex; align-items: center; justify-content: center; gap: 5px;
+      width: 100%; padding: 5px 8px; font-size: 11px; font-weight: 600;
+      border-radius: 6px; border: 1px dashed var(--border-h);
+      background: transparent; color: var(--subtle); cursor: pointer; margin-top: 2px;
+      transition: color .15s, border-color .15s, background .15s;
+    }
+    .btn-add-store:hover { color: var(--accent-h); border-color: rgba(37,99,235,.4); background: rgba(37,99,235,.05); }
+
+    /* ── STORE > KIOSK TREE ── */
+    .store-wrap { display: flex; flex-direction: column; }
+    .store-item { cursor: pointer; }
+    .store-expand { font-size: 9px; color: var(--subtle); flex-shrink: 0; width: 9px; text-align: center; transition: transform .15s; }
+    .store-wrap.expanded .store-expand { transform: rotate(90deg); color: var(--accent-h); }
+    .store-ico { font-size: 12px; flex-shrink: 0; line-height: 1; }
+    .conn-badge {
+      font-size: 9px; font-weight: 600; padding: 2px 6px; border-radius: 4px; white-space: nowrap;
+      background: var(--surface); color: var(--subtle); border: 1px solid var(--border);
+      flex-shrink: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; max-width: 160px;
+    }
+    .conn-badge.connected { color: #4ade80; border-color: rgba(74,222,128,.35); background: rgba(74,222,128,.08); }
+    .kiosk-count { font-size: 10px; color: var(--subtle); flex-shrink: 0; white-space: nowrap; }
+    .store-item .store-btns { flex-shrink: 0; }
+    .kiosk-list { display: none; flex-direction: column; gap: 3px; padding: 4px 0 4px 22px; }
+    .store-wrap.expanded .kiosk-list { display: flex; }
+    .kiosk-item {
+      display: flex; align-items: center; gap: 7px; padding: 5px 8px; border-radius: 6px;
+      background: var(--surface); border: 1px solid var(--border);
+    }
+    .kiosk-ico { font-size: 11px; flex-shrink: 0; line-height: 1; }
+    .kiosk-name { font-size: 11px; font-weight: 600; color: var(--text); flex-shrink: 0; }
+    .kiosk-desc { font-size: 10px; color: var(--subtle); flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+    .kiosk-empty { font-size: 10px; color: var(--subtle); padding: 5px 8px; font-style: italic; }
+    /* ── FRONT-END VIEWER ── */
+    #frontend-overlay {
+      position: fixed; inset: 0; z-index: 400; background: var(--bg);
+      display: none; flex-direction: column;
+    }
+    #frontend-overlay.open { display: flex; }
+    #fe-header {
+      display: flex; align-items: center; gap: 14px;
+      padding: 12px 20px; border-bottom: 1px solid var(--border); background: var(--surface); flex-shrink: 0;
+    }
+    #fe-title { font-size: 15px; font-weight: 700; color: var(--text); }
+    #fe-sub   { font-size: 12px; color: var(--muted); }
+    #fe-lang-wrap { margin-left: auto; font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+    #fe-body { flex: 1; overflow: auto; padding: 22px; }
+    #fe-status { font-size: 13px; color: var(--muted); }
+    #fe-status.err { color: #f87171; }
+
+    .fe-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 22px; }
+    .fe-chip { font-size: 11px; font-weight: 600; padding: 3px 10px; border-radius: 12px; background: var(--surface); border: 1px solid var(--border); color: var(--muted); }
+    .fe-section-label { font-size: 11px; font-weight: 700; letter-spacing: 1px; color: var(--subtle); text-transform: uppercase; margin: 0 0 8px; }
+
+    .fe-set { margin-bottom: 28px; }
+    .fe-set-head { display: flex; align-items: baseline; gap: 10px; margin-bottom: 10px; }
+    .fe-set-name { font-size: 14px; font-weight: 700; color: var(--text); }
+    .fe-set-meta { font-size: 12px; color: var(--muted); }
+
+    /* 1080×1920 kiosk canvas — every element at its real screen coordinates */
+    .fe-canvas-wrap { display: flex; gap: 22px; align-items: flex-start; flex-wrap: wrap; }
+    .fe-canvas {
+      position: relative; width: 420px; max-width: 100%; flex-shrink: 0;
+      background: #0b1220; border: 1px solid var(--border-h); border-radius: 8px;
+      overflow: hidden; box-shadow: 0 10px 40px rgba(0,0,0,.5);
+    }
+    .fe-canvas-dim { font-size: 10px; color: var(--subtle); margin: 6px 0 0; }
+    .fe-el {
+      position: absolute; box-sizing: border-box; overflow: hidden;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      font-size: 9px; font-weight: 700; text-align: center; line-height: 1.15; padding: 1px;
+      border-radius: 3px;
+    }
+    .fe-el .dim { font-size: 8px; font-weight: 500; opacity: .8; }
+    .fe-el.k-prod  { background: rgba(37,99,235,.28);  border: 1.5px solid #3b82f6; color: #dbeafe; }
+    .fe-el.k-nav   { background: rgba(74,222,128,.12); border: 1px solid rgba(74,222,128,.55); color: #bbf7d0; }
+    .fe-el.k-kpad  { background: rgba(168,85,247,.14); border: 1px solid rgba(168,85,247,.5);  color: #e9d5ff; }
+    .fe-el.k-card  { background: rgba(234,179,8,.14);  border: 1px solid rgba(234,179,8,.5);   color: #fef08a; }
+    .fe-el.k-other { background: rgba(148,163,184,.10);border: 1px dashed rgba(148,163,184,.45); color: #cbd5e1; }
+    .fe-el.oob     { border-color: #f87171 !important; border-style: dashed !important; }
+
+    .fe-legend { display: flex; flex-direction: column; gap: 7px; font-size: 11px; min-width: 190px; }
+    .fe-legend-row { display: flex; align-items: center; gap: 7px; color: var(--muted); }
+    .fe-sw { width: 13px; height: 13px; border-radius: 3px; flex-shrink: 0; }
+    .fe-warn { color: #f87171; font-size: 11px; margin-top: 6px; line-height: 1.5; }
+
+    .kiosk-bar { display: flex; align-items: center; gap: 6px; padding: 2px 0 4px; flex-wrap: wrap; }
+    .kiosk-bar-label { font-size: 9px; font-weight: 700; letter-spacing: 1px; color: var(--subtle); margin-right: auto; }
+    .store-btn.icon-btn { padding: 3px 6px; min-width: 24px; text-align: center; line-height: 1; }
+    .kiosk-item .kiosk-name { flex-shrink: 0; max-width: 130px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .kiosk-item .store-btns { margin-left: auto; }
 
     .company-actions { display: flex; gap: 6px; }
 
@@ -185,6 +374,7 @@
     .company-btn:hover { color: var(--text); border-color: var(--border-h); background: var(--surface); }
     .company-btn.open-btn { border-color: rgba(37,99,235,.35); color: var(--accent-h); }
     .company-btn.open-btn:hover { background: rgba(37,99,235,.15); border-color: var(--accent); }
+    .company-btn.danger-btn { flex: 0; padding: 5px 10px; }
     .company-btn.danger-btn:hover { color: #f87171; border-color: rgba(239,68,68,.5); background: rgba(239,68,68,.08); }
 
     .companies-empty {
@@ -293,15 +483,15 @@
     }
     .entry-input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-glow); }
 
-    /* ── EDIT COMPANY MODAL ── */
-    #edit-company-overlay {
+    /* ── EDIT COMPANY MODAL / STORE MODAL ── */
+    #edit-company-overlay, #store-modal-overlay {
       position: fixed; inset: 0; background: rgba(0,0,0,.65);
       display: flex; align-items: center; justify-content: center;
       z-index: 300; opacity: 0; pointer-events: none; transition: opacity .2s;
     }
-    #edit-company-overlay.open { opacity: 1; pointer-events: all; }
+    #edit-company-overlay.open, #store-modal-overlay.open { opacity: 1; pointer-events: all; }
 
-    #edit-company-modal {
+    #edit-company-modal, #store-modal {
       background: var(--surface); border: 1px solid var(--border);
       border-radius: 14px; padding: 28px 28px 24px; width: 420px;
       display: flex; flex-direction: column; gap: 10px;
@@ -309,6 +499,124 @@
     }
 
     .edit-modal-title { font-size: 16px; font-weight: 700; color: var(--text); margin-bottom: 4px; }
+
+    /* ── CONFIG ENGINE (TPI) CONNECT PANEL ── */
+    .tpi-panel { border: 1px solid var(--border); border-radius: 10px; background: var(--bg); overflow: hidden; }
+    .tpi-panel-head {
+      display: flex; align-items: center; gap: 8px; cursor: pointer; user-select: none;
+      padding: 9px 12px; font-size: 12px; font-weight: 700; color: var(--text);
+      transition: background .15s;
+    }
+    .tpi-panel-head:hover { background: var(--surface); }
+    .tpi-panel-head .tpi-caret { margin-left: auto; color: var(--muted); transition: transform .2s; }
+    .tpi-panel.open .tpi-panel-head .tpi-caret { transform: rotate(180deg); }
+    .tpi-panel-body { display: none; flex-direction: column; gap: 8px; padding: 0 12px 12px; }
+    .tpi-panel.open .tpi-panel-body { display: flex; }
+    .tpi-status { font-size: 11px; font-weight: 600; min-height: 14px; }
+    .tpi-status.ok    { color: #4ade80; }
+    .tpi-status.err   { color: #f87171; }
+    .tpi-status.busy  { color: var(--muted); }
+
+    /* ── COMPARE VIEW ── */
+    #compare-view { flex: 1; min-height: 0; overflow: hidden; flex-direction: column; }
+
+    .compare-setup {
+      display: flex; align-items: center;
+      padding: 20px 28px; border-bottom: 1px solid var(--border);
+      background: var(--bg); flex-shrink: 0; flex-wrap: wrap; gap: 16px;
+    }
+
+    .compare-side {
+      flex: 1; min-width: 220px;
+      display: flex; flex-direction: column; gap: 8px;
+      background: var(--surface);
+      border: 1px solid var(--border-h);
+      border-radius: 12px;
+      padding: 16px 18px;
+      box-shadow: 0 4px 24px rgba(0,0,0,.4);
+    }
+
+    .compare-side-label {
+      font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 1.5px;
+      color: var(--subtle); margin-bottom: 4px;
+    }
+
+    .compare-mid {
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 8px; padding: 0 4px; flex-shrink: 0;
+    }
+
+    /* ── DIFF TOOLBAR ── */
+    .diff-toolbar {
+      display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+      padding: 8px 16px; border-bottom: 1px solid var(--border);
+      background: var(--surface); flex-shrink: 0;
+    }
+
+    .diff-stat {
+      font-size: 11px; font-weight: 600; padding: 3px 9px; border-radius: 5px;
+    }
+    .diff-stat.ds-changed { background: rgba(234,179,8,.15);  color: #fbbf24; }
+    .diff-stat.ds-only-a  { background: rgba(239,68,68,.12);  color: #f87171; }
+    .diff-stat.ds-only-b  { background: rgba(74,222,128,.12); color: #4ade80; }
+    .diff-stat.ds-same    { background: rgba(148,163,184,.1); color: var(--muted); }
+
+    .diff-filter-btn {
+      margin-left: auto;
+      background: transparent; color: var(--muted); border: 1px solid var(--border);
+      border-radius: 6px; padding: 4px 12px; font-size: 11px; font-weight: 600;
+      cursor: pointer; transition: color .15s, border-color .15s, background .15s;
+    }
+    .diff-filter-btn:hover { color: var(--text); border-color: var(--border-h); }
+    .diff-filter-btn.active {
+      background: rgba(37,99,235,.15); color: var(--accent-h); border-color: rgba(37,99,235,.4);
+    }
+
+    /* ── DIFF TABLE ── */
+    .diff-area { flex: 1; overflow-y: auto; }
+
+    .diff-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+
+    .diff-col-header {
+      position: sticky; top: 0; z-index: 5;
+      background: var(--surface); padding: 8px 16px;
+      font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 1.5px;
+      color: var(--subtle); border-bottom: 2px solid var(--border); text-align: left;
+    }
+    .diff-col-header.key-col { width: 240px; }
+
+    .diff-section-row td {
+      background: var(--surface2); padding: 6px 16px;
+      font-size: 11px; font-weight: 700; color: var(--text);
+      border-top: 1px solid var(--border); border-bottom: 1px solid var(--border);
+    }
+
+    .diff-section-badge {
+      display: inline-block; font-size: 9px; font-weight: 700; padding: 2px 6px;
+      border-radius: 4px; margin-left: 8px; text-transform: uppercase; letter-spacing: .4px;
+    }
+    .diff-section-badge.sb-changed { background: rgba(234,179,8,.2);  color: #fbbf24; }
+    .diff-section-badge.sb-only-a  { background: rgba(239,68,68,.15); color: #f87171; }
+    .diff-section-badge.sb-only-b  { background: rgba(74,222,128,.15);color: #4ade80; }
+    .diff-section-badge.sb-same    { background: rgba(148,163,184,.1);color: var(--muted); }
+
+    .diff-key-row td {
+      padding: 7px 16px; border-bottom: 1px solid rgba(30,45,69,.45); vertical-align: middle;
+    }
+    .diff-key-row.diff-changed { background: rgba(234,179,8,.05); }
+    .diff-key-row.diff-only-a  { background: rgba(239,68,68,.05); }
+    .diff-key-row.diff-only-b  { background: rgba(74,222,128,.05); }
+
+    .diff-key-name { font-weight: 600; color: var(--text); word-break: break-all; }
+    .diff-val { font-family: 'Cascadia Code','Fira Code','Consolas',monospace; color: var(--muted); word-break: break-all; }
+    .diff-val.val-changed-a { color: #f87171; }
+    .diff-val.val-changed-b { color: #4ade80; }
+    .diff-val.val-missing   { color: var(--subtle); font-style: italic; }
+
+    .diff-empty {
+      text-align: center; padding: 60px 20px; color: var(--subtle);
+      font-size: 13px; line-height: 1.9;
+    }
 
     /* ── SCROLLBAR ── */
     ::-webkit-scrollbar { width: 5px; }
@@ -326,8 +634,11 @@
     <span id="topbar-title">Kiosk Backend Editor</span>
     <span id="save-status">✓ Saved</span>
     <button id="save-btn" class="topbar-btn" style="display:none">💾 Save to Company</button>
+    <button id="send-kiosk-btn" class="topbar-btn" style="display:none">📤 Send to Kiosk</button>
     <button id="export-btn" class="topbar-btn" style="display:none">⬇ Export .ini</button>
     <button id="back-home-btn" class="topbar-btn ghost" style="display:none">← Home</button>
+    <button id="compare-btn" class="topbar-btn ghost">🔀 Compare</button>
+    <button id="back-from-compare-btn" class="topbar-btn ghost" style="display:none">← Home</button>
     <button id="topbar-logout" onclick="doLogout()">↩ Logout</button>
   </div>
 
@@ -341,26 +652,37 @@
         <button id="btn-show-add-form">+ Add Company</button>
       </div>
 
+      <!-- Company Filters -->
+      <div id="company-filters">
+        <select class="filter-select" id="filter-country">
+          <option value="">🌍 All Countries</option>
+        </select>
+        <select class="filter-select" id="filter-type">
+          <option value="">⚙ All Types</option>
+          <option value="K3">K3</option>
+          <option value="K4">K4</option>
+          <option value="K5">K5</option>
+        </select>
+      </div>
+
       <!-- Add Company Form (admin only, toggled via JS) -->
       <div id="add-company-form" style="display:none">
         <div class="form-row">
-          <input class="form-input" type="text" id="co-name" placeholder="Company Name" autocomplete="off">
+          <input class="form-input" type="text" id="co-name" placeholder="Group / Company Name" autocomplete="off">
         </div>
         <div class="form-row">
-          <input class="form-input" type="text" id="co-location" placeholder="Location" autocomplete="off">
+          <select class="form-select" id="co-location" style="flex:1">
+            <option value="">Select Country…</option>
+          </select>
           <select class="form-select" id="co-type" style="width:80px;flex-shrink:0">
             <option value="K3">K3</option>
             <option value="K4">K4</option>
             <option value="K5">K5</option>
           </select>
         </div>
-        <div class="form-ini-zone" id="add-ini-zone" tabindex="0">
-          <span id="add-ini-label">📄 Drop .ini file or click to browse</span>
-        </div>
-        <input type="file" id="add-ini-input" accept=".ini,.cfg,.INI" style="display:none">
         <div class="form-actions">
           <button class="btn-ghost" id="btn-cancel-add">Cancel</button>
-          <button class="btn-primary" id="btn-confirm-add">Add Company</button>
+          <button class="btn-primary" id="btn-confirm-add">Create Group</button>
         </div>
       </div>
 
@@ -369,6 +691,9 @@
         <div class="companies-empty" id="companies-empty">
           No companies yet.<br>
           <span id="companies-empty-hint" style="color:var(--subtle);font-size:12px"></span>
+        </div>
+        <div class="companies-empty" id="companies-no-results" style="display:none">
+          No companies match the current filters.
         </div>
       </div>
     </div>
@@ -403,27 +728,139 @@
     </div>
   </div>
 
+  <!-- COMPARE VIEW -->
+  <div id="compare-view" style="display:none">
+
+    <!-- Source Pickers -->
+    <div class="compare-setup">
+
+      <!-- Source A -->
+      <div class="compare-side">
+        <div class="compare-side-label">🅐 &nbsp;Source A</div>
+        <select class="form-select" id="cmp-a-co" style="width:100%">
+          <option value="">— Select a Kiosk —</option>
+        </select>
+        <div style="display:flex;align-items:center;gap:8px;padding-top:2px;border-top:1px solid var(--border)">
+          <span style="font-size:11px;color:var(--subtle);flex-shrink:0">or upload:</span>
+          <button class="btn-ghost" id="cmp-a-file-btn" style="font-size:11px;padding:4px 10px;flex-shrink:0">📂 .ini file</button>
+          <span id="cmp-a-file-name" style="font-size:11px;color:var(--accent-h);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0"></span>
+        </div>
+        <input type="file" id="cmp-a-file-input" accept=".ini,.cfg,.INI" style="display:none">
+        <div id="cmp-a-label" style="font-size:12px;color:var(--subtle);font-style:italic;padding-top:2px">No source selected</div>
+      </div>
+
+      <!-- Mid -->
+      <div class="compare-mid">
+        <button class="topbar-btn" id="cmp-run-btn" style="padding:8px 20px">▶ Compare</button>
+        <button class="btn-ghost" id="cmp-swap-btn" style="font-size:11px;padding:5px 14px">↔ Swap</button>
+      </div>
+
+      <!-- Source B -->
+      <div class="compare-side">
+        <div class="compare-side-label">🅑 &nbsp;Source B</div>
+        <select class="form-select" id="cmp-b-co" style="width:100%">
+          <option value="">— Select a Kiosk —</option>
+        </select>
+        <div style="display:flex;align-items:center;gap:8px;padding-top:2px;border-top:1px solid var(--border)">
+          <span style="font-size:11px;color:var(--subtle);flex-shrink:0">or upload:</span>
+          <button class="btn-ghost" id="cmp-b-file-btn" style="font-size:11px;padding:4px 10px;flex-shrink:0">📂 .ini file</button>
+          <span id="cmp-b-file-name" style="font-size:11px;color:var(--accent-h);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0"></span>
+        </div>
+        <input type="file" id="cmp-b-file-input" accept=".ini,.cfg,.INI" style="display:none">
+        <div id="cmp-b-label" style="font-size:12px;color:var(--subtle);font-style:italic;padding-top:2px">No source selected</div>
+      </div>
+
+    </div><!-- /.compare-setup -->
+
+    <!-- Diff Toolbar (hidden until first comparison) -->
+    <div class="diff-toolbar" id="diff-toolbar" style="display:none">
+      <span class="diff-stat ds-changed" id="diff-stat-changed">0 changed</span>
+      <span class="diff-stat ds-only-a"  id="diff-stat-only-a">0 only in A</span>
+      <span class="diff-stat ds-only-b"  id="diff-stat-only-b">0 only in B</span>
+      <span class="diff-stat ds-same"    id="diff-stat-same">0 identical</span>
+      <button class="diff-filter-btn" id="diff-filter-btn">Show all keys</button>
+    </div>
+
+    <!-- Diff Results -->
+    <div class="diff-area" id="diff-area">
+      <div class="diff-empty" id="diff-placeholder">
+        Select two sources above and click <strong>▶ Compare</strong> to see differences.
+      </div>
+    </div>
+
+  </div><!-- /#compare-view -->
+
 </div><!-- /#main-wrap -->
 
 <!-- EDIT COMPANY MODAL -->
 <div id="edit-company-overlay">
   <div id="edit-company-modal">
-    <div class="edit-modal-title">✏️ Edit Company</div>
-    <input class="form-input" type="text" id="edit-co-name" placeholder="Company Name" autocomplete="off">
-    <input class="form-input" type="text" id="edit-co-location" placeholder="Location" autocomplete="off">
-    <select class="form-select" id="edit-co-type">
-      <option value="K3">K3</option>
-      <option value="K4">K4</option>
-      <option value="K5">K5</option>
-    </select>
-    <div class="form-ini-zone" id="edit-ini-zone" tabindex="0">
-      <span id="edit-ini-label">📄 Drop .ini to replace, or click to browse</span>
+    <div class="edit-modal-title">✏️ Edit Group</div>
+    <input class="form-input" type="text" id="edit-co-name" placeholder="Group / Company Name" autocomplete="off">
+    <div class="form-row">
+      <select class="form-select" id="edit-co-location" style="flex:1">
+        <option value="">Select Country…</option>
+      </select>
+      <select class="form-select" id="edit-co-type" style="width:80px;flex-shrink:0">
+        <option value="K3">K3</option>
+        <option value="K4">K4</option>
+        <option value="K5">K5</option>
+      </select>
     </div>
-    <input type="file" id="edit-ini-input" accept=".ini,.cfg,.INI" style="display:none">
     <div class="form-actions" style="margin-top:4px">
       <button class="btn-ghost" id="btn-cancel-edit">Cancel</button>
       <button class="btn-primary" id="btn-confirm-edit">Save Changes</button>
     </div>
+  </div>
+</div>
+
+<!-- STORE MODAL (add / edit store inside a group) -->
+<div id="store-modal-overlay">
+  <div id="store-modal">
+    <div class="edit-modal-title" id="store-modal-title">➕ Add Store</div>
+    <input class="form-input" type="text" id="store-name-input" placeholder="Store name (e.g. Matriz)" autocomplete="off">
+
+    <!-- Config Engine connection (optional) — used to load this store's kiosks -->
+    <div class="tpi-panel open" id="tpi-panel">
+      <div class="tpi-panel-head" id="tpi-toggle">
+        <span>🔌 Config Engine connection <span style="font-weight:400;color:var(--muted)">(optional)</span></span>
+        <span class="tpi-caret">▾</span>
+      </div>
+      <div class="tpi-panel-body">
+        <input class="form-input" type="text" id="tpi-host" placeholder="Host / IP (e.g. 192.168.83.1:33000)" autocomplete="off">
+        <div class="form-row">
+          <input class="form-input" type="text"     id="tpi-user"   placeholder="User"     autocomplete="off" style="flex:1">
+          <input class="form-input" type="password" id="tpi-pass"   placeholder="Password" autocomplete="new-password" style="flex:1">
+          <input class="form-input" type="text"     id="tpi-compid" placeholder="PC ID" value="1" autocomplete="off" style="width:70px;flex-shrink:0">
+        </div>
+        <div class="tpi-status" id="tpi-status" style="min-height:0">The password is kept only for this session, never saved.</div>
+      </div>
+    </div>
+
+    <div class="form-actions" style="margin-top:4px">
+      <button class="btn-ghost" id="btn-cancel-store">Cancel</button>
+      <button class="btn-primary" id="btn-confirm-store">Add Store</button>
+    </div>
+  </div>
+</div>
+
+<!-- FRONT-END VIEWER (read-only: buttons, images, screen sets) -->
+<div id="frontend-overlay">
+  <div id="fe-header">
+    <button class="topbar-btn ghost" id="fe-back">← Voltar</button>
+    <div class="topbar-sep"></div>
+    <span id="fe-title">🖼 Front-end</span>
+    <span id="fe-sub"></span>
+    <label id="fe-screen-wrap" style="display:none; margin-left:auto">Screen
+      <select class="form-select" id="fe-screen" style="width:auto"></select>
+    </label>
+    <label id="fe-lang-wrap" style="display:none">Language
+      <select class="form-select" id="fe-lang" style="width:auto"></select>
+    </label>
+  </div>
+  <div id="fe-body">
+    <div id="fe-status">Loading…</div>
+    <div id="fe-content"></div>
   </div>
 </div>
 
@@ -460,16 +897,248 @@ const _session = (() => { try { return JSON.parse(localStorage.getItem('evo_sess
 const isAdmin  = _session && _session.role === 'admin';
 
 // ── COMPANIES DATA ─────────────────────────────────────────────────────────
-function getCompanies() { try { return JSON.parse(localStorage.getItem('evo_companies') || '[]'); } catch(e) { return []; } }
-function saveCompanies(arr) { localStorage.setItem('evo_companies', JSON.stringify(arr)); }
+// In-memory cache so repeated getCompanies() calls within one operation skip
+// JSON.parse. Cache is invalidated whenever saveCompanies() writes new data.
+let _companiesCache = null;
+
+function getCompanies() {
+  if (_companiesCache !== null) return _companiesCache;
+  try { _companiesCache = JSON.parse(localStorage.getItem('evo_companies') || '[]'); }
+  catch(e) { _companiesCache = []; }
+  return _companiesCache;
+}
+
+function saveCompanies(arr) {
+  _companiesCache = arr;
+  localStorage.setItem('evo_companies', JSON.stringify(arr));
+}
+
 function genId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
 
+// Migrate old formats → current Company > Store > Kiosks structure.
+//  • Very old flat format: iniContent on the company.
+//  • Previous format: a "store" was really one kiosk (store.storeId + store.iniContent).
+//    Now a Store is a location holding many Kiosks; the old store becomes one kiosk.
+function normalizeStore(store) {
+  const s = Object.assign({}, store);
+  // Store label: prefer new .name, fall back to the old free-text storeId
+  if (!s.name) s.name = s.storeId || 'Store';
+  // Connection holder (optional; password is never persisted here)
+  if (!s.tpi || typeof s.tpi !== 'object') s.tpi = { host: '', user: '', computerId: '1' };
+  // Kiosks list — carry a pre-existing INI into a single kiosk so nothing is lost
+  if (!Array.isArray(s.kiosks)) {
+    s.kiosks = [];
+    if (s.iniContent) {
+      s.kiosks.push({
+        id:           genId(),
+        computerName: s.storeId || s.name,
+        description:  '',
+        iniContent:   s.iniContent,
+        iniFilename:  s.iniFilename || null,
+        createdAt:    s.createdAt || Date.now(),
+        updatedAt:    s.updatedAt || Date.now()
+      });
+    }
+  }
+  delete s.iniContent;
+  delete s.iniFilename;
+  return s;
+}
+
+function migrateCompanies(arr) {
+  let changed = false;
+  const result = arr.map(co => {
+    let migrated = co;
+    if (!Array.isArray(co.stores)) {
+      changed = true;
+      migrated = Object.assign({}, co, { stores: [] });
+      if (co.iniContent) {
+        migrated.stores.push({
+          id:          genId(),
+          name:        co.iniFilename ? co.iniFilename.replace(/\.[^.]+$/, '') : 'Store 1',
+          iniContent:  co.iniContent,
+          iniFilename: co.iniFilename,
+          createdAt:   co.createdAt || Date.now(),
+          updatedAt:   co.updatedAt || Date.now()
+        });
+      }
+      delete migrated.iniContent;
+      delete migrated.iniFilename;
+    }
+    // Normalize every store to the Store > Kiosks shape
+    const stores = (migrated.stores || []).map(st => {
+      const needs = !st.name || !Array.isArray(st.kiosks) || !st.tpi;
+      if (needs) changed = true;
+      return normalizeStore(st);
+    });
+    if (stores !== migrated.stores) migrated = Object.assign({}, migrated, { stores });
+    return migrated;
+  });
+  return changed ? result : arr;
+}
+
+// ── SERVER SYNC ────────────────────────────────────────────────────────────
+// Fetch companies from server on page load so all users see the same list.
+async function loadCompaniesFromServer() {
+  try {
+    const resp = await fetch('/api/companies', {
+      headers: { 'X-Evo-Token': 'EvoAssist2025InternalToken' }
+    });
+    if (resp.ok) {
+      const serverData = await resp.json();
+      if (Array.isArray(serverData)) {
+        const local = getCompanies();
+
+        // 1. Start from server data, merging local INI blobs back in
+        //    (server stores metadata but strips large iniContent to keep JSON small)
+        const serverMerged = serverData.map(sc => {
+          const lc = local.find(c => c.id === sc.id);
+          if (lc && Array.isArray(sc.stores)) {
+            sc = Object.assign({}, sc, {
+              stores: sc.stores.map(ss => {
+                const ls = (lc.stores || []).find(s => s.id === ss.id);
+                if (!ls) return ss;
+                // New shape: restore each kiosk's INI blob if the server dropped it
+                if (Array.isArray(ss.kiosks)) {
+                  return Object.assign({}, ss, {
+                    kiosks: ss.kiosks.map(sk => {
+                      if (!sk.iniContent) {
+                        const lk = (ls.kiosks || []).find(k => k.id === sk.id);
+                        if (lk && lk.iniContent) return Object.assign({}, sk, { iniContent: lk.iniContent, iniFilename: lk.iniFilename });
+                      }
+                      return sk;
+                    })
+                  });
+                }
+                // Old shape (store-level INI): restore then let migrateCompanies convert it
+                if (!ss.iniContent && ls.iniContent) {
+                  return Object.assign({}, ss, { iniContent: ls.iniContent, iniFilename: ls.iniFilename });
+                }
+                return ss;
+              })
+            });
+          }
+          return sc;
+        });
+
+        // 2. Re-append any local-only companies that weren't on the server yet
+        //    (happens when syncCompaniesToServer failed or was still in-flight)
+        let needsResync = false;
+        local.forEach(lc => {
+          if (!serverData.find(sc => sc.id === lc.id)) {
+            serverMerged.push(lc);
+            needsResync = true;
+          }
+        });
+
+        const final = migrateCompanies(serverMerged);
+        saveCompanies(final);
+
+        // 3. If we rescued local-only entries, push the complete list back to the server
+        if (needsResync) syncCompaniesToServer();
+      }
+    } else {
+      // Server unreachable or error — keep local data as-is
+      saveCompanies(migrateCompanies(getCompanies()));
+    }
+  } catch(e) {
+    saveCompanies(migrateCompanies(getCompanies()));
+  }
+  renderCompanies();
+}
+
+// Push the current companies array to the server.
+// Debounced for rapid edits; pass immediate=true (used by deletes) to send now so
+// the change can't be lost by navigating away before the debounce fires. `keepalive`
+// lets the request finish even if the page starts unloading.
+let _syncTimer   = null;
+let _syncPending = false;
+function _doSync() {
+  clearTimeout(_syncTimer);
+  _syncTimer = null;
+  _syncPending = false;
+  return fetch('/api/companies/sync', {
+    method:    'POST',
+    headers:   { 'Content-Type': 'application/json', 'X-Evo-Token': 'EvoAssist2025InternalToken' },
+    body:      JSON.stringify(getCompanies()),
+    keepalive: true
+  }).catch(() => {});
+}
+function syncCompaniesToServer(immediate) {
+  clearTimeout(_syncTimer);
+  _syncPending = true;
+  if (immediate) { _doSync(); return; }
+  _syncTimer = setTimeout(_doSync, 1500);
+}
+// Flush any pending sync before the page is hidden/unloaded (back to menu, close…)
+window.addEventListener('pagehide', () => { if (_syncPending) _doSync(); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && _syncPending) _doSync(); });
+
+// ── COUNTRIES ──────────────────────────────────────────────────────────────
+const COUNTRIES = [
+  'Afghanistan','Albania','Algeria','Andorra','Angola','Antigua & Barbuda','Argentina',
+  'Armenia','Australia','Austria','Azerbaijan','Bahamas','Bahrain','Bangladesh','Barbados',
+  'Belarus','Belgium','Belize','Benin','Bhutan','Bolivia','Bosnia & Herzegovina','Botswana',
+  'Brazil','Brunei','Bulgaria','Burkina Faso','Burundi','Cabo Verde','Cambodia','Cameroon',
+  'Canada','Central African Republic','Chad','Chile','China','Colombia','Comoros',
+  'Congo (Brazzaville)','Congo (Kinshasa)','Costa Rica','Croatia','Cuba','Cyprus',
+  'Czech Republic','Denmark','Djibouti','Dominica','Dominican Republic','Ecuador','Egypt',
+  'El Salvador','Equatorial Guinea','Eritrea','Estonia','Eswatini','Ethiopia','Fiji',
+  'Finland','France','Gabon','Gambia','Georgia','Germany','Ghana','Greece','Grenada',
+  'Guatemala','Guinea','Guinea-Bissau','Guyana','Haiti','Honduras','Hungary','Iceland',
+  'India','Indonesia','Iran','Iraq','Ireland','Israel','Italy','Ivory Coast','Jamaica',
+  'Japan','Jordan','Kazakhstan','Kenya','Kiribati','Kuwait','Kyrgyzstan','Laos','Latvia',
+  'Lebanon','Lesotho','Liberia','Libya','Liechtenstein','Lithuania','Luxembourg',
+  'Madagascar','Malawi','Malaysia','Maldives','Mali','Malta','Marshall Islands',
+  'Mauritania','Mauritius','Mexico','Micronesia','Moldova','Monaco','Mongolia','Montenegro',
+  'Morocco','Mozambique','Myanmar','Namibia','Nauru','Nepal','Netherlands','New Zealand',
+  'Nicaragua','Niger','Nigeria','North Korea','North Macedonia','Norway','Oman','Pakistan',
+  'Palau','Panama','Papua New Guinea','Paraguay','Peru','Philippines','Poland','Portugal',
+  'Qatar','Romania','Russia','Rwanda','Saint Kitts & Nevis','Saint Lucia',
+  'Saint Vincent & the Grenadines','Samoa','San Marino','São Tomé & Príncipe',
+  'Saudi Arabia','Senegal','Serbia','Seychelles','Sierra Leone','Singapore','Slovakia',
+  'Slovenia','Solomon Islands','Somalia','South Africa','South Korea','South Sudan',
+  'Spain','Sri Lanka','Sudan','Suriname','Sweden','Switzerland','Syria','Taiwan',
+  'Tajikistan','Tanzania','Thailand','Timor-Leste','Togo','Tonga','Trinidad & Tobago',
+  'Tunisia','Turkey','Turkmenistan','Tuvalu','Uganda','Ukraine','United Arab Emirates',
+  'United Kingdom','United States','Uruguay','Uzbekistan','Vanuatu','Vatican City',
+  'Venezuela','Vietnam','Yemen','Zambia','Zimbabwe'
+];
+
+function populateCountrySelects() {
+  // Build all <option> markup once; reuse for both selects
+  const optsHTML = '<option value=""></option>' +
+    COUNTRIES.map(c => `<option value="${c}">${c}</option>`).join('');
+  ['co-location', 'edit-co-location'].forEach(id => {
+    document.getElementById(id).innerHTML = optsHTML;
+  });
+}
+
+function updateCountryFilter(allCompanies) {
+  const filter  = document.getElementById('filter-country');
+  const current = filter.value;
+  const used    = [...new Set(allCompanies.map(co => co.location).filter(Boolean))].sort();
+
+  // Rebuild only when the set of countries actually changed
+  const prev = Array.from(filter.options).slice(1).map(o => o.value).join('|');
+  if (prev === used.join('|')) return;
+
+  filter.innerHTML = '<option value="">🌍 All Countries</option>' +
+    used.map(c => `<option value="${c}"${c === current ? ' selected' : ''}>${c}</option>`).join('');
+}
+
 // ── INI STATE ──────────────────────────────────────────────────────────────
-let blocks         = [];
-let activeIdx      = 0;
-let idCounter      = 0;
+let blocks          = [];
+let activeIdx       = 0;
+let idCounter       = 0;
 let activeCompanyId = null;   // null = quick edit, string = company ID
+let activeStoreId   = null;   // null = quick edit, string = store ID
+let activeKioskId   = null;   // null = quick edit, string = kiosk ID (save target)
 let quickFileHandle = null;   // File System Access API handle for quick save
+
+// Remember which companies / stores are expanded so a re-render keeps them open
+const _expandedCompanies = new Set();
+const _expandedStores    = new Set();
 
 // ── ROLE-BASED UI INIT ─────────────────────────────────────────────────────
 if (isAdmin) {
@@ -479,27 +1148,43 @@ if (isAdmin) {
   document.getElementById('companies-empty-hint').textContent = 'Contact an admin to add companies.';
 }
 
-renderCompanies();
+// Populate country dropdowns (add form + edit modal)
+populateCountrySelects();
+
+// Filter change listeners
+document.getElementById('filter-country').addEventListener('change', renderCompanies);
+document.getElementById('filter-type').addEventListener('change',    renderCompanies);
+
+// Fetch from server so all users see the same company list regardless of machine
+loadCompaniesFromServer();
 
 // ── VIEW TRANSITIONS ───────────────────────────────────────────────────────
 function showHomeView() {
-  document.getElementById('home-view').style.display    = 'flex';
-  document.getElementById('editor-view').style.display  = 'none';
-  document.getElementById('save-btn').style.display     = 'none';
-  document.getElementById('export-btn').style.display   = 'none';
-  document.getElementById('back-home-btn').style.display = 'none';
-  document.getElementById('topbar-back').style.display  = '';
-  document.getElementById('topbar-title').textContent   = 'Kiosk Backend Editor';
+  document.getElementById('home-view').style.display              = 'flex';
+  document.getElementById('editor-view').style.display            = 'none';
+  document.getElementById('compare-view').style.display           = 'none';
+  document.getElementById('save-btn').style.display               = 'none';
+  document.getElementById('export-btn').style.display             = 'none';
+  document.getElementById('back-home-btn').style.display          = 'none';
+  document.getElementById('compare-btn').style.display            = '';
+  document.getElementById('back-from-compare-btn').style.display  = 'none';
+  document.getElementById('topbar-back').style.display            = '';
+  document.getElementById('topbar-title').textContent             = 'Kiosk Backend Editor';
   activeCompanyId = null;
+  activeStoreId   = null;
+  activeKioskId   = null;
   quickFileHandle = null;
 }
 
 function showEditorView(filename, companyId) {
-  document.getElementById('home-view').style.display    = 'none';
-  document.getElementById('editor-view').style.display  = 'flex';
-  document.getElementById('topbar-back').style.display  = 'none';
-  document.getElementById('back-home-btn').style.display = '';
-  document.getElementById('topbar-title').textContent   = filename;
+  document.getElementById('home-view').style.display             = 'none';
+  document.getElementById('editor-view').style.display           = 'flex';
+  document.getElementById('compare-view').style.display          = 'none';
+  document.getElementById('topbar-back').style.display           = 'none';
+  document.getElementById('back-home-btn').style.display         = '';
+  document.getElementById('compare-btn').style.display           = 'none';
+  document.getElementById('back-from-compare-btn').style.display = 'none';
+  document.getElementById('topbar-title').textContent            = filename;
 
   if (companyId) {
     document.getElementById('save-btn').textContent     = '💾 Save to Company';
@@ -509,27 +1194,29 @@ function showEditorView(filename, companyId) {
     document.getElementById('save-btn').style.display   = 'none';
     document.getElementById('export-btn').style.display = '';
   }
+
+  // "Send to Kiosk" only when editing a specific kiosk whose store is connected
+  let canSend = false;
+  if (activeCompanyId && activeStoreId && activeKioskId) {
+    const co = getCompanies().find(c => c.id === activeCompanyId);
+    const st = co && (co.stores || []).find(s => s.id === activeStoreId);
+    canSend = !!(st && st.tpi && st.tpi.host);
+  }
+  document.getElementById('send-kiosk-btn').style.display = canSend ? '' : 'none';
 }
 
 document.getElementById('back-home-btn').addEventListener('click', showHomeView);
 
-// ── ADD COMPANY ────────────────────────────────────────────────────────────
-let addIniContent  = null;
-let addIniFilename = null;
-
+// ── ADD COMPANY (GROUP) ────────────────────────────────────────────────────
 document.getElementById('btn-show-add-form').addEventListener('click', () => {
   const form = document.getElementById('add-company-form');
   const showing = form.style.display !== 'none';
   if (showing) {
     form.style.display = 'none';
   } else {
-    // Reset form
     document.getElementById('co-name').value     = '';
     document.getElementById('co-location').value = '';
     document.getElementById('co-type').value     = 'K3';
-    document.getElementById('add-ini-label').textContent = '📄 Drop .ini file or click to browse';
-    document.getElementById('add-ini-zone').classList.remove('has-file');
-    addIniContent = null; addIniFilename = null;
     form.style.display = 'flex';
     document.getElementById('co-name').focus();
   }
@@ -539,15 +1226,6 @@ document.getElementById('btn-cancel-add').addEventListener('click', () => {
   document.getElementById('add-company-form').style.display = 'none';
 });
 
-// Add-form INI drop zone
-const addZone = document.getElementById('add-ini-zone');
-addZone.addEventListener('click',   () => document.getElementById('add-ini-input').click());
-addZone.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') document.getElementById('add-ini-input').click(); });
-addZone.addEventListener('dragover',  e => { e.preventDefault(); addZone.classList.add('has-file'); });
-addZone.addEventListener('dragleave', () => { if (!addIniContent) addZone.classList.remove('has-file'); });
-addZone.addEventListener('drop',      e => { e.preventDefault(); handleIniFileDrop(e.dataTransfer.files[0], 'add'); });
-document.getElementById('add-ini-input').addEventListener('change', e => { if (e.target.files[0]) handleIniFileDrop(e.target.files[0], 'add'); });
-
 document.getElementById('btn-confirm-add').addEventListener('click', () => {
   const name     = document.getElementById('co-name').value.trim();
   const location = document.getElementById('co-location').value.trim();
@@ -555,29 +1233,19 @@ document.getElementById('btn-confirm-add').addEventListener('click', () => {
   if (!name) { document.getElementById('co-name').focus(); return; }
 
   const companies = getCompanies();
-  companies.push({ id: genId(), name, location, type, iniContent: addIniContent, iniFilename: addIniFilename, createdAt: Date.now(), updatedAt: Date.now() });
+  companies.push({ id: genId(), name, location, type, stores: [], createdAt: Date.now(), updatedAt: Date.now() });
   saveCompanies(companies);
-  auditLog('add_company', `Added company: ${name} (${type})`);
+  auditLog('add_company', `Created group: ${name} (${type})`);
+  syncCompaniesToServer();
 
   document.getElementById('add-company-form').style.display = 'none';
-  addIniContent = null; addIniFilename = null;
   renderCompanies();
 });
 
-// ── EDIT COMPANY MODAL ─────────────────────────────────────────────────────
+// ── EDIT COMPANY (GROUP) MODAL ─────────────────────────────────────────────
 let editingCompanyId = null;
-let editIniContent   = null;
-let editIniFilename  = null;
 
 const editOverlay = document.getElementById('edit-company-overlay');
-const editZone    = document.getElementById('edit-ini-zone');
-
-editZone.addEventListener('click',   () => document.getElementById('edit-ini-input').click());
-editZone.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') document.getElementById('edit-ini-input').click(); });
-editZone.addEventListener('dragover',  e => { e.preventDefault(); editZone.classList.add('has-file'); });
-editZone.addEventListener('dragleave', () => { if (!editIniContent) editZone.classList.remove('has-file'); });
-editZone.addEventListener('drop',      e => { e.preventDefault(); handleIniFileDrop(e.dataTransfer.files[0], 'edit'); });
-document.getElementById('edit-ini-input').addEventListener('change', e => { if (e.target.files[0]) handleIniFileDrop(e.target.files[0], 'edit'); });
 
 editOverlay.addEventListener('click', e => { if (e.target === editOverlay) closeEditModal(); });
 document.getElementById('btn-cancel-edit').addEventListener('click',  closeEditModal);
@@ -587,17 +1255,10 @@ function openEditModal(companyId) {
   const co = getCompanies().find(c => c.id === companyId);
   if (!co) return;
   editingCompanyId = companyId;
-  editIniContent   = null;
-  editIniFilename  = null;
 
   document.getElementById('edit-co-name').value     = co.name;
   document.getElementById('edit-co-location').value = co.location || '';
   document.getElementById('edit-co-type').value     = co.type || 'K3';
-  const hasIni = !!co.iniContent;
-  document.getElementById('edit-ini-label').textContent = hasIni
-    ? `✓ Current: ${co.iniFilename || 'ini file'} — drop to replace`
-    : '📄 Drop .ini file or click to browse';
-  editZone.classList.toggle('has-file', hasIni);
   editOverlay.classList.add('open');
   document.getElementById('edit-co-name').focus();
 }
@@ -605,8 +1266,6 @@ function openEditModal(companyId) {
 function closeEditModal() {
   editOverlay.classList.remove('open');
   editingCompanyId = null;
-  editIniContent   = null;
-  editIniFilename  = null;
 }
 
 function confirmEditCompany() {
@@ -620,16 +1279,13 @@ function confirmEditCompany() {
   const idx = companies.findIndex(c => c.id === editingCompanyId);
   if (idx === -1) return;
 
-  companies[idx].name     = name;
-  companies[idx].location = location;
-  companies[idx].type     = type;
+  companies[idx].name      = name;
+  companies[idx].location  = location;
+  companies[idx].type      = type;
   companies[idx].updatedAt = Date.now();
-  if (editIniContent !== null) {
-    companies[idx].iniContent  = editIniContent;
-    companies[idx].iniFilename = editIniFilename;
-  }
   saveCompanies(companies);
-  auditLog('edit_company', `Edited company: ${name} (${type})`);
+  auditLog('edit_company', `Edited group: ${name} (${type})`);
+  syncCompaniesToServer();
   closeEditModal();
   renderCompanies();
 }
@@ -641,114 +1297,819 @@ function deleteCompany(companyId) {
   if (!co) return;
   if (!confirm(`Delete "${co.name}"? This cannot be undone.`)) return;
   saveCompanies(companies.filter(c => c.id !== companyId));
+  _expandedCompanies.delete(companyId);
   auditLog('delete_company', `Deleted company: ${co.name}`);
+  syncCompaniesToServer(true);
   renderCompanies();
 }
 
 // ── RENDER COMPANIES ───────────────────────────────────────────────────────
 function renderCompanies() {
-  const companies = getCompanies();
+  const allCompanies   = getCompanies();
+  const filterCountry  = document.getElementById('filter-country').value;
+  const filterType     = document.getElementById('filter-type').value;
+
+  // Keep filter options in sync with actual data (preserves current selection)
+  updateCountryFilter(allCompanies);
+
+  // Highlight active filters visually
+  document.getElementById('filter-country').classList.toggle('filter-active', filterCountry !== '');
+  document.getElementById('filter-type').classList.toggle('filter-active', filterType !== '');
+
+  // Apply filters
+  const companies = allCompanies.filter(co => {
+    if (filterCountry && co.location !== filterCountry) return false;
+    if (filterType    && co.type     !== filterType)    return false;
+    return true;
+  });
+
   const container = document.getElementById('company-list');
   const emptyEl   = document.getElementById('companies-empty');
+  const noResEl   = document.getElementById('companies-no-results');
 
-  // Remove existing cards, keep the empty-message element
-  container.querySelectorAll('.company-card').forEach(c => c.remove());
+  // Remove only the dynamically-created cards, not the static empty-state elements
+  let child = container.firstChild;
+  while (child) {
+    const next = child.nextSibling;
+    if (child.classList && child.classList.contains('company-card')) container.removeChild(child);
+    child = next;
+  }
 
-  if (companies.length === 0) {
+  if (allCompanies.length === 0) {
     emptyEl.style.display = 'block';
+    noResEl.style.display = 'none';
     return;
   }
   emptyEl.style.display = 'none';
 
+  if (companies.length === 0) {
+    noResEl.style.display = 'block';
+    return;
+  }
+  noResEl.style.display = 'none';
+
+  const cardsFrag = document.createDocumentFragment();
   companies.forEach(co => {
     const card = document.createElement('div');
     card.className = 'company-card';
+    if (_expandedCompanies.has(co.id)) card.classList.add('expanded');
 
-    // Top row: name + type badge
-    const top = document.createElement('div');
-    top.className = 'company-card-top';
-    const nameEl = document.createElement('span');
-    nameEl.className = 'company-name';
-    nameEl.textContent = co.name;
+    // ── Header (always visible) ───────────────────────────────────────────
+    const header = document.createElement('div');
+    header.className = 'company-card-header';
+
     const badge = document.createElement('span');
     badge.className = 'company-type-badge';
     badge.textContent = co.type || 'K?';
-    top.appendChild(nameEl);
-    top.appendChild(badge);
 
-    // Location
-    const locEl = document.createElement('div');
-    locEl.className = 'company-location';
-    locEl.textContent = co.location || 'No location set';
+    const nameEl = document.createElement('span');
+    nameEl.className = 'company-name';
+    nameEl.textContent = co.name;
+    nameEl.title = co.name;
 
-    // INI status
-    const iniStatus = document.createElement('div');
-    iniStatus.className = 'company-ini-status' + (co.iniContent ? ' has-ini' : '');
-    iniStatus.textContent = co.iniContent ? `✓ ${co.iniFilename || 'INI loaded'}` : '○ No INI file';
+    const arrow = document.createElement('button');
+    arrow.className = 'company-expand-btn';
+    arrow.type = 'button';
+    arrow.innerHTML = '›';
+    arrow.setAttribute('aria-label', 'Expand');
 
-    // Action buttons
-    const actions = document.createElement('div');
-    actions.className = 'company-actions';
+    header.appendChild(badge);
+    header.appendChild(nameEl);
 
-    if (co.iniContent) {
-      const openBtn = document.createElement('button');
-      openBtn.className = 'company-btn open-btn';
-      openBtn.textContent = '📂 Open INI';
-      openBtn.addEventListener('click', () => openCompanyINI(co.id));
-      actions.appendChild(openBtn);
+    if (co.location) {
+      const locEl = document.createElement('span');
+      locEl.className = 'company-location';
+      locEl.textContent = co.location;
+      locEl.title = co.location;
+      header.appendChild(locEl);
     }
+
+    header.appendChild(arrow);
+
+    // Toggle expand/collapse on header click
+    header.addEventListener('click', () => {
+      const isOpen = card.classList.toggle('expanded');
+      if (isOpen) _expandedCompanies.add(co.id); else _expandedCompanies.delete(co.id);
+      arrow.setAttribute('aria-label', isOpen ? 'Collapse' : 'Expand');
+    });
+
+    // ── Body (collapsible) ────────────────────────────────────────────────
+    const body = document.createElement('div');
+    body.className = 'company-card-body';
+
+    const bodyInner = document.createElement('div');
+    bodyInner.className = 'company-card-body-inner';
+
+    const stores = co.stores || [];
+
+    // ── Stores header row (label + group edit/delete for admin) ──
+    const storesTopRow = document.createElement('div');
+    storesTopRow.style.cssText = 'display:flex;align-items:center;justify-content:space-between';
+
+    const storesHdr = document.createElement('div');
+    storesHdr.className = 'stores-header';
+    storesHdr.textContent = stores.length > 0
+      ? `${stores.length} store${stores.length !== 1 ? 's' : ''}`
+      : 'No stores yet';
+    storesTopRow.appendChild(storesHdr);
 
     if (isAdmin) {
-      const editBtn = document.createElement('button');
-      editBtn.className = 'company-btn';
-      editBtn.textContent = '✏️ Edit';
-      editBtn.addEventListener('click', () => openEditModal(co.id));
-      actions.appendChild(editBtn);
+      const grpBtns = document.createElement('div');
+      grpBtns.style.cssText = 'display:flex;gap:4px';
 
-      const delBtn = document.createElement('button');
-      delBtn.className = 'company-btn danger-btn';
-      delBtn.textContent = '🗑 Delete';
-      delBtn.addEventListener('click', () => deleteCompany(co.id));
-      actions.appendChild(delBtn);
+      const editGrpBtn = document.createElement('button');
+      editGrpBtn.className = 'store-btn';
+      editGrpBtn.textContent = '✏️ Group';
+      editGrpBtn.title = 'Edit group details';
+      editGrpBtn.addEventListener('click', e => { e.stopPropagation(); openEditModal(co.id); });
+      grpBtns.appendChild(editGrpBtn);
+
+      const delGrpBtn = document.createElement('button');
+      delGrpBtn.className = 'store-btn danger-btn';
+      delGrpBtn.textContent = '🗑';
+      delGrpBtn.title = 'Delete group';
+      delGrpBtn.addEventListener('click', e => { e.stopPropagation(); deleteCompany(co.id); });
+      grpBtns.appendChild(delGrpBtn);
+
+      storesTopRow.appendChild(grpBtns);
+    }
+    bodyInner.appendChild(storesTopRow);
+
+    // ── Store list (each store holds its own kiosks) ──────────────
+    if (stores.length > 0) {
+      const storeList = document.createElement('div');
+      storeList.className = 'store-list';
+
+      stores.forEach(store => {
+        const wrap = document.createElement('div');
+        wrap.className = 'store-wrap';
+        if (_expandedStores.has(store.id)) wrap.classList.add('expanded');
+
+        // — Store row —
+        const item = document.createElement('div');
+        item.className = 'store-item';
+
+        const caret = document.createElement('span');
+        caret.className = 'store-expand';
+        caret.textContent = '▸';
+
+        const icon = document.createElement('span');
+        icon.className = 'store-ico';
+        icon.textContent = '🏬';
+
+        const lbl = document.createElement('span');
+        lbl.className = 'store-id-label';
+        lbl.textContent = store.name;
+        lbl.title = store.name;
+
+        const conn = document.createElement('span');
+        conn.className = 'conn-badge' + (store.tpi && store.tpi.host ? ' connected' : '');
+        conn.textContent = store.tpi && store.tpi.host ? `🔌 ${store.tpi.host}` : 'no connection';
+
+        const kct = document.createElement('span');
+        kct.className = 'kiosk-count';
+        const nk = (store.kiosks || []).length;
+        kct.textContent = nk ? `${nk} kiosk${nk !== 1 ? 's' : ''}` : '';
+
+        const btns = document.createElement('div');
+        btns.className = 'store-btns';
+
+        if (isAdmin) {
+          const editBtn = document.createElement('button');
+          editBtn.className = 'store-btn icon-btn';
+          editBtn.textContent = '✏️';
+          editBtn.title = 'Edit store';
+          editBtn.addEventListener('click', e => { e.stopPropagation(); openStoreModal(co.id, store.id); });
+          btns.appendChild(editBtn);
+
+          const delBtn = document.createElement('button');
+          delBtn.className = 'store-btn danger-btn icon-btn';
+          delBtn.textContent = '🗑';
+          delBtn.title = 'Delete store';
+          delBtn.addEventListener('click', e => { e.stopPropagation(); deleteStore(co.id, store.id); });
+          btns.appendChild(delBtn);
+        }
+
+        item.appendChild(caret);
+        item.appendChild(icon);
+        item.appendChild(lbl);
+        item.appendChild(conn);
+        item.appendChild(kct);
+        item.appendChild(btns);
+        item.addEventListener('click', () => {
+          const open = wrap.classList.toggle('expanded');
+          if (open) _expandedStores.add(store.id); else _expandedStores.delete(store.id);
+        });
+
+        // — Kiosk sub-list —
+        const kioskList = document.createElement('div');
+        kioskList.className = 'kiosk-list';
+        renderKioskList(kioskList, co.id, store);
+
+        wrap.appendChild(item);
+        wrap.appendChild(kioskList);
+        storeList.appendChild(wrap);
+      });
+
+      bodyInner.appendChild(storeList);
     }
 
-    card.appendChild(top);
-    card.appendChild(locEl);
-    card.appendChild(iniStatus);
-    if (actions.children.length > 0) card.appendChild(actions);
-    container.appendChild(card);
+    // ── Add Store button (admin only) ─────────────────────────────
+    if (isAdmin) {
+      const addStoreBtn = document.createElement('button');
+      addStoreBtn.className = 'btn-add-store';
+      addStoreBtn.textContent = '+ Add Store';
+      addStoreBtn.addEventListener('click', e => { e.stopPropagation(); openStoreModal(co.id, null); });
+      bodyInner.appendChild(addStoreBtn);
+    }
+
+    body.appendChild(bodyInner);
+
+    card.appendChild(header);
+    card.appendChild(body);
+    cardsFrag.appendChild(card);
+  });
+  container.appendChild(cardsFrag);
+}
+
+// ── STORE MODAL (add / edit a store = a location + Config Engine connection) ─
+let storeModalCompanyId = null;
+let storeModalStoreId   = null;   // null = adding new store
+
+// Password kept ONLY in memory for the current session, keyed by store id.
+// Never written to localStorage or synced to the server.
+const _tpiPass = {};
+
+const storeOverlay = document.getElementById('store-modal-overlay');
+
+storeOverlay.addEventListener('click', e => { if (e.target === storeOverlay) closeStoreModal(); });
+document.getElementById('btn-cancel-store').addEventListener('click', closeStoreModal);
+document.getElementById('btn-confirm-store').addEventListener('click', confirmStoreModal);
+document.getElementById('tpi-toggle').addEventListener('click', () => {
+  document.getElementById('tpi-panel').classList.toggle('open');
+});
+
+function openStoreModal(companyId, storeId) {
+  storeModalCompanyId = companyId;
+  storeModalStoreId   = storeId;
+
+  const co    = getCompanies().find(c => c.id === companyId);
+  const store = storeId && co ? (co.stores || []).find(s => s.id === storeId) : null;
+
+  if (store) {
+    document.getElementById('store-modal-title').textContent = '✏️ Edit Store';
+    document.getElementById('btn-confirm-store').textContent = 'Save Changes';
+    document.getElementById('store-name-input').value = store.name || '';
+    document.getElementById('tpi-host').value   = (store.tpi && store.tpi.host) || '';
+    document.getElementById('tpi-user').value   = (store.tpi && store.tpi.user) || 'admin';
+    document.getElementById('tpi-compid').value = (store.tpi && store.tpi.computerId) || '1';
+    document.getElementById('tpi-pass').value   = _tpiPass[storeId] || '';
+  } else {
+    document.getElementById('store-modal-title').textContent = '➕ Add Store';
+    document.getElementById('btn-confirm-store').textContent = 'Add Store';
+    document.getElementById('store-name-input').value = '';
+    document.getElementById('tpi-host').value   = '';
+    document.getElementById('tpi-user').value   = 'admin';
+    document.getElementById('tpi-compid').value = '1';
+    document.getElementById('tpi-pass').value   = '';
+  }
+
+  document.getElementById('tpi-panel').classList.add('open');
+  storeOverlay.classList.add('open');
+  document.getElementById('store-name-input').focus();
+}
+
+function closeStoreModal() {
+  storeOverlay.classList.remove('open');
+  storeModalCompanyId = null;
+  storeModalStoreId   = null;
+}
+
+function confirmStoreModal() {
+  const name = document.getElementById('store-name-input').value.trim();
+  if (!name) { document.getElementById('store-name-input').focus(); return; }
+
+  const host   = document.getElementById('tpi-host').value.trim();
+  const user   = document.getElementById('tpi-user').value.trim();
+  const compid = document.getElementById('tpi-compid').value.trim() || '1';
+  const pass   = document.getElementById('tpi-pass').value;
+  const tpi    = { host, user, computerId: compid };
+
+  const companies = getCompanies();
+  const cidx      = companies.findIndex(c => c.id === storeModalCompanyId);
+  if (cidx === -1) return;
+  if (!Array.isArray(companies[cidx].stores)) companies[cidx].stores = [];
+
+  let targetId = storeModalStoreId;
+  if (storeModalStoreId) {
+    const sidx = companies[cidx].stores.findIndex(s => s.id === storeModalStoreId);
+    if (sidx === -1) return;
+    companies[cidx].stores[sidx].name      = name;
+    companies[cidx].stores[sidx].tpi       = tpi;
+    companies[cidx].stores[sidx].updatedAt = Date.now();
+    auditLog('edit_store', `Edited store: ${companies[cidx].name} › ${name}`);
+  } else {
+    targetId = genId();
+    companies[cidx].stores.push({
+      id: targetId, name, tpi, kiosks: [],
+      createdAt: Date.now(), updatedAt: Date.now()
+    });
+    auditLog('add_store', `Added store: ${companies[cidx].name} › ${name}`);
+  }
+
+  // Password lives in session memory only (used later by "Load kiosks")
+  if (host && pass) _tpiPass[targetId] = pass;
+
+  companies[cidx].updatedAt = Date.now();
+  _expandedCompanies.add(storeModalCompanyId);
+  saveCompanies(companies);
+  syncCompaniesToServer();
+  closeStoreModal();
+  renderCompanies();
+}
+
+function deleteStore(companyId, storeId) {
+  const companies = getCompanies();
+  const cidx      = companies.findIndex(c => c.id === companyId);
+  if (cidx === -1) return;
+  const store = (companies[cidx].stores || []).find(s => s.id === storeId);
+  if (!store) return;
+  if (!confirm(`Delete store "${store.name}" and its kiosks from "${companies[cidx].name}"?\nThis cannot be undone.`)) return;
+  companies[cidx].stores    = companies[cidx].stores.filter(s => s.id !== storeId);
+  companies[cidx].updatedAt = Date.now();
+  _expandedCompanies.add(companyId);
+  _expandedStores.delete(storeId);
+  saveCompanies(companies);
+  auditLog('delete_store', `Deleted store: ${companies[cidx].name} › ${store.name}`);
+  syncCompaniesToServer(true);
+  renderCompanies();
+}
+
+// ── KIOSK SUB-LIST (children of a store) ────────────────────────────────────
+function renderKioskList(container, companyId, store) {
+  container.innerHTML = '';
+  const kiosks  = store.kiosks || [];
+  const hasConn = !!(store.tpi && store.tpi.host);
+
+  // Toolbar: Load / Refresh all (only when the store has a connection)
+  if (hasConn) {
+    const bar = document.createElement('div');
+    bar.className = 'kiosk-bar';
+    const lbl = document.createElement('span');
+    lbl.className = 'kiosk-bar-label';
+    lbl.textContent = 'KIOSKS';
+    bar.appendChild(lbl);
+
+    const loadBtn = document.createElement('button');
+    loadBtn.className = 'store-btn open-btn';
+    loadBtn.textContent = '🔄 Load kiosks';
+    loadBtn.title = 'Fetch the kiosk list and pull configs for new kiosks';
+    loadBtn.addEventListener('click', e => { e.stopPropagation(); loadKiosksForStore(companyId, store.id, loadBtn, false); });
+    bar.appendChild(loadBtn);
+
+    if (kiosks.length) {
+      const refreshBtn = document.createElement('button');
+      refreshBtn.className = 'store-btn';
+      refreshBtn.textContent = '⟳ Refresh all';
+      refreshBtn.title = 'Replace every stored config with the live copy from the server';
+      refreshBtn.addEventListener('click', e => { e.stopPropagation(); loadKiosksForStore(companyId, store.id, refreshBtn, true); });
+      bar.appendChild(refreshBtn);
+    }
+    container.appendChild(bar);
+  }
+
+  if (!kiosks.length) {
+    const empty = document.createElement('div');
+    empty.className = 'kiosk-empty';
+    empty.textContent = hasConn
+      ? 'No kiosks yet — click “Load kiosks” above to fetch them from the Config Engine.'
+      : 'No kiosks yet — edit this store to add a Config Engine connection.';
+    container.appendChild(empty);
+    return;
+  }
+  kiosks.forEach(k => {
+    const row = document.createElement('div');
+    row.className = 'kiosk-item';
+
+    const ico = document.createElement('span');
+    ico.className = 'kiosk-ico';
+    ico.textContent = '🖥️';
+
+    const dot = document.createElement('span');
+    dot.className = 'store-dot' + (k.iniContent ? ' has-ini' : '');
+    dot.title = k.iniContent ? 'INI attached' : 'No INI';
+
+    const name = document.createElement('span');
+    name.className = 'kiosk-name';
+    name.textContent = k.computerName;
+    name.title = k.computerName;
+
+    const desc = document.createElement('span');
+    desc.className = 'kiosk-desc';
+    desc.textContent = (k.description && k.description !== k.computerName) ? k.description : '';
+
+    const btns = document.createElement('div');
+    btns.className = 'store-btns';
+    const hasConn = !!(store.tpi && store.tpi.host);
+    const mkBtn = (label, title, cls, handler) => {
+      const b = document.createElement('button');
+      b.className = 'store-btn icon-btn' + (cls ? ' ' + cls : '');
+      b.textContent = label;
+      b.title = title;
+      b.addEventListener('click', e => { e.stopPropagation(); handler(b); });
+      btns.appendChild(b);
+      return b;
+    };
+
+    if (k.iniContent) {
+      mkBtn('📂', 'Open in editor', 'open-btn', () => openKioskINI(companyId, store.id, k.id));
+    }
+    // Pull config straight from the Config Engine (primary path when connected)
+    if (hasConn) {
+      mkBtn(k.iniContent ? '⟳' : '⬇',
+            k.iniContent ? 'Reload config from the server (overwrites)' : 'Load this kiosk’s config from the server',
+            k.iniContent ? '' : 'open-btn',
+            (b) => loadKioskConfig(companyId, store.id, k.id, b));
+      // Front-end viewer temporarily disabled — layout rendering needs more work.
+      // Re-enable by restoring this button (openFrontendViewer + /api/tpi/frontend stay in place):
+      // mkBtn('🖼', 'View front-end (buttons & images)', '', () => openFrontendViewer(companyId, store.id, k.id));
+    }
+    if (isAdmin) {
+      mkBtn('⬆', 'Manually upload a backend .ini for this kiosk', '', () => uploadKioskINI(companyId, store.id, k.id));
+      mkBtn('🗑', 'Remove kiosk', 'danger-btn', () => deleteKiosk(companyId, store.id, k.id));
+    }
+
+    row.appendChild(ico);
+    row.appendChild(dot);
+    row.appendChild(name);
+    row.appendChild(desc);
+    row.appendChild(btns);
+    container.appendChild(row);
   });
 }
 
-// ── INI FILE DROP HELPER ───────────────────────────────────────────────────
-function handleIniFileDrop(file, mode) {
-  if (!file) return;
-  const reader = new FileReader();
-  reader.onload = ev => {
-    if (mode === 'add') {
-      addIniContent  = ev.target.result;
-      addIniFilename = file.name;
-      document.getElementById('add-ini-label').textContent = `✓ ${file.name}`;
-      document.getElementById('add-ini-zone').classList.add('has-file');
-    } else if (mode === 'edit') {
-      editIniContent  = ev.target.result;
-      editIniFilename = file.name;
-      document.getElementById('edit-ini-label').textContent = `✓ ${file.name}`;
-      document.getElementById('edit-ini-zone').classList.add('has-file');
+// ── LOAD KIOSKS FROM THE STORE'S CONFIG ENGINE (read-only) ──────────────────
+// Uses the server proxy (/api/tpi/kiosks) so the token stays off the client and
+// CORS is avoided. Only GET endpoints are called — nothing is modified.
+async function loadKiosksForStore(companyId, storeId, btnEl, force) {
+  const companies = getCompanies();
+  const cidx      = companies.findIndex(c => c.id === companyId);
+  if (cidx === -1) return;
+  const store = (companies[cidx].stores || []).find(s => s.id === storeId);
+  if (!store || !store.tpi || !store.tpi.host) {
+    alert('This store has no Config Engine connection.\nEdit the store to add a host and credentials.');
+    return;
+  }
+  if (force && (store.kiosks || []).some(k => k.iniContent) &&
+      !confirm(`Refresh ALL kiosks in "${store.name}" from the server?\nThis replaces every stored config with the live copy.`)) return;
+
+  let pass = _tpiPass[storeId];
+  if (!pass) {
+    pass = prompt(`Password for "${store.tpi.user || 'user'}" at ${store.tpi.host}:`);
+    if (pass === null) return;          // cancelled
+    _tpiPass[storeId] = pass;
+  }
+
+  const original = btnEl.textContent;
+  btnEl.disabled = true;
+  btnEl.textContent = '⏳ Loading…';
+  try {
+    const res = await fetch('/api/tpi/kiosks', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Evo-Token': 'EvoAssist2025InternalToken' },
+      body: JSON.stringify({ host: store.tpi.host, user: store.tpi.user, pass, computerId: store.tpi.computerId || '1', withConfig: true })
+    });
+    const data = await res.json();
+    if (!data.ok) {
+      delete _tpiPass[storeId];          // clear so a wrong password re-prompts
+      alert('Could not load kiosks: ' + (data.err || 'unknown error'));
+      return;
     }
-  };
-  reader.readAsText(file);
+
+    // Merge: bring each kiosk's backend config from the server. Existing local
+    // INIs are preserved (never overwritten here) so unsaved edits survive; use
+    // a kiosk's "⟳ Reload config" button to deliberately pull a fresh copy.
+    const existing = store.kiosks || [];
+    const byName   = {};
+    existing.forEach(k => { byName[k.computerName] = k; });
+    const apiNames = new Set((data.kiosks || []).map(k => k.ComputerName));
+    let withCfg = 0;
+
+    const merged = (data.kiosks || []).map(api => {
+      const prev    = byName[api.ComputerName];
+      const hadIni  = prev && prev.iniContent;
+      // force → always take the live server config; otherwise preserve local edits
+      const keepLocal = hadIni && !force;
+      const useIni  = keepLocal ? prev.iniContent : (api.ini || (prev ? prev.iniContent : null));
+      const useName = keepLocal ? prev.iniFilename : (api.ini ? `${api.ComputerName}_backEnd.ini` : (prev ? prev.iniFilename : null));
+      if (useIni) withCfg++;
+      return {
+        id:           prev ? prev.id : genId(),
+        computerName: api.ComputerName,
+        description:  api.Description || (prev ? prev.description : ''),
+        iniContent:   useIni,
+        iniFilename:  useName,
+        createdAt:    prev ? prev.createdAt : Date.now(),
+        updatedAt:    Date.now()
+      };
+    });
+    // Keep manually-added kiosks the API didn't return
+    existing.forEach(k => { if (!apiNames.has(k.computerName)) merged.push(k); });
+
+    store.kiosks    = merged;
+    store.updatedAt = Date.now();
+    companies[cidx].updatedAt = Date.now();
+    _expandedCompanies.add(companyId);
+    _expandedStores.add(storeId);
+    saveCompanies(companies);
+    syncCompaniesToServer();
+    auditLog('load_kiosks', `Loaded ${merged.length} kiosks (${withCfg} with config): ${companies[cidx].name} › ${store.name}`);
+    renderCompanies();
+  } catch (e) {
+    alert('Connection error — is the EVO Assist server running?');
+  } finally {
+    btnEl.disabled = false;
+    btnEl.textContent = original;
+  }
 }
 
-// ── OPEN COMPANY INI ───────────────────────────────────────────────────────
-function openCompanyINI(companyId) {
-  const co = getCompanies().find(c => c.id === companyId);
-  if (!co || !co.iniContent) return;
+// Pull (or refresh) one kiosk's backend config from the Config Engine (read-only).
+// Overwrites that kiosk's stored INI with the live server copy.
+async function loadKioskConfig(companyId, storeId, kioskId, btnEl) {
+  const companies = getCompanies();
+  const cidx      = companies.findIndex(c => c.id === companyId);
+  if (cidx === -1) return;
+  const store = (companies[cidx].stores || []).find(s => s.id === storeId);
+  const kiosk = store && (store.kiosks || []).find(k => k.id === kioskId);
+  if (!kiosk) return;
+  if (!store.tpi || !store.tpi.host) { alert('This store has no Config Engine connection.'); return; }
+  if (kiosk.iniContent && !confirm(`Replace the stored config for "${kiosk.computerName}" with the live copy from the server?`)) return;
+
+  let pass = _tpiPass[storeId];
+  if (!pass) {
+    pass = prompt(`Password for "${store.tpi.user || 'user'}" at ${store.tpi.host}:`);
+    if (pass === null) return;
+    _tpiPass[storeId] = pass;
+  }
+
+  const original = btnEl.textContent;
+  btnEl.disabled = true;
+  btnEl.textContent = '⏳';
+  try {
+    const res = await fetch('/api/tpi/kioskconfig', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Evo-Token': 'EvoAssist2025InternalToken' },
+      body: JSON.stringify({ host: store.tpi.host, user: store.tpi.user, pass, computerId: store.tpi.computerId || '1', computerName: kiosk.computerName })
+    });
+    const data = await res.json();
+    if (!data.ok) {
+      if (/credential/i.test(data.err || '')) delete _tpiPass[storeId];
+      alert('Could not load config: ' + (data.err || 'unknown error'));
+      return;
+    }
+    kiosk.iniContent  = data.ini;
+    kiosk.iniFilename = `${kiosk.computerName}_backEnd.ini`;
+    kiosk.updatedAt   = Date.now();
+    store.updatedAt   = Date.now();
+    companies[cidx].updatedAt = Date.now();
+    _expandedCompanies.add(companyId);
+    _expandedStores.add(storeId);
+    saveCompanies(companies);
+    syncCompaniesToServer();
+    auditLog('load_kiosk_config', `Loaded config: ${companies[cidx].name} › ${store.name} › ${kiosk.computerName}`);
+    renderCompanies();
+  } catch (e) {
+    alert('Connection error — is the EVO Assist server running?');
+  } finally {
+    btnEl.disabled = false;
+    btnEl.textContent = original;
+  }
+}
+
+// ── FRONT-END VIEWER (read-only: buttons, images, screen sets) ──────────────
+function feEsc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;' }[c])); }
+let _feCtx = null;
+
+function openFrontendViewer(companyId, storeId, kioskId) {
+  const co    = getCompanies().find(c => c.id === companyId);
+  const store = co && (co.stores || []).find(s => s.id === storeId);
+  const kiosk = store && (store.kiosks || []).find(k => k.id === kioskId);
+  if (!kiosk || !store.tpi || !store.tpi.host) return;
+  _feCtx = { storeId, cn: kiosk.computerName, store, label: `${co.name} › ${store.name} › ${kiosk.computerName}` };
+  document.getElementById('fe-sub').textContent = _feCtx.label;
+  document.getElementById('fe-lang-wrap').style.display = 'none';
+  document.getElementById('fe-content').innerHTML = '';
+  document.getElementById('frontend-overlay').classList.add('open');
+  fetchFrontend('');
+}
+
+function closeFrontend() { document.getElementById('frontend-overlay').classList.remove('open'); _feCtx = null; }
+
+async function fetchFrontend(language) {
+  if (!_feCtx) return;
+  const { store, cn, storeId } = _feCtx;
+  let pass = _tpiPass[storeId];
+  if (!pass) {
+    pass = prompt(`Password for "${store.tpi.user || 'user'}" at ${store.tpi.host}:`);
+    if (pass === null) { closeFrontend(); return; }
+    _tpiPass[storeId] = pass;
+  }
+  const st = document.getElementById('fe-status');
+  st.className = ''; st.style.display = ''; st.textContent = 'Loading front-end…';
+  try {
+    const res = await fetch('/api/tpi/frontend', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Evo-Token': 'EvoAssist2025InternalToken' },
+      body: JSON.stringify({ host: store.tpi.host, user: store.tpi.user, pass, computerId: store.tpi.computerId || '1', computerName: cn, language })
+    });
+    const data = await res.json();
+    if (!data.ok) {
+      if (/credential/i.test(data.err || '')) delete _tpiPass[storeId];
+      st.className = 'err'; st.textContent = 'Failed: ' + (data.err || 'unknown error');
+      return;
+    }
+    st.style.display = 'none';
+    renderFrontend(data);
+    auditLog('view_frontend', `Viewed front-end: ${_feCtx.label} (${data.language})`);
+  } catch (e) {
+    st.className = 'err'; st.textContent = 'Connection error — is the EVO Assist server running?';
+  }
+}
+
+function fePct(v, total) { return (total ? (v / total * 100) : 0) + '%'; }
+let _feData = null;
+
+function renderFrontend(data) {
+  _feData = data;
+  const langWrap = document.getElementById('fe-lang-wrap');
+  const langSel  = document.getElementById('fe-lang');
+  if (data.languages && data.languages.length) {
+    langSel.innerHTML = data.languages.map(l => `<option value="${feEsc(l.Code)}">${feEsc(l.Name)} (${feEsc(l.Code)})</option>`).join('');
+    langSel.value = data.language;
+    langWrap.style.display = '';
+  }
+
+  // Screen picker — every screen that positions elements
+  const screens = data.screens || [];
+  const scrWrap = document.getElementById('fe-screen-wrap');
+  const scrSel  = document.getElementById('fe-screen');
+  if (screens.length) {
+    scrSel.innerHTML = screens.map((s, i) => `<option value="${i}">${feEsc(s.name)} (${s.elements.length})</option>`).join('');
+    const prefer = screens.findIndex(s => s.name === 'Products Screen');
+    scrSel.value = prefer >= 0 ? prefer : 0;
+    scrWrap.style.display = '';
+  } else {
+    scrWrap.style.display = 'none';
+  }
+  renderScreenCanvas();
+}
+
+function renderScreenCanvas() {
+  const data = _feData; if (!data) return;
+  const screens = data.screens || [];
+  const idx = parseInt(document.getElementById('fe-screen').value || '0', 10);
+  const sc  = screens[idx];
+  const dim = data.screen || { w: 1080, h: 1920 };
+
+  const c = document.getElementById('fe-content');
+  c.innerHTML = '';
+
+  if (data.screenSets && data.screenSets.length) {
+    const lbl = document.createElement('div'); lbl.className = 'fe-section-label'; lbl.textContent = 'Screen sets';
+    const chips = document.createElement('div'); chips.className = 'fe-chips';
+    data.screenSets.forEach(s => { const ch = document.createElement('span'); ch.className = 'fe-chip'; ch.textContent = s; chips.appendChild(ch); });
+    c.appendChild(lbl); c.appendChild(chips);
+  }
+  if (!sc) { const n = document.createElement('div'); n.textContent = 'No positioned screens found.'; c.appendChild(n); return; }
+
+  const lbl2 = document.createElement('div'); lbl2.className = 'fe-section-label';
+  lbl2.textContent = `${sc.name} — ${dim.w}×${dim.h}` + (sc.background ? ` · ${sc.background}` : '');
+  c.appendChild(lbl2);
+
+  const wrap = document.createElement('div'); wrap.className = 'fe-canvas-wrap';
+  const canvas = document.createElement('div'); canvas.className = 'fe-canvas';
+  canvas.style.aspectRatio = `${dim.w} / ${dim.h}`;
+
+  // Draw larger elements first so small buttons stay clickable/visible on top
+  const els = (sc.elements || []).slice().sort((a, b) => (b.w * b.h) - (a.w * a.h));
+  els.forEach(e => {
+    const el = document.createElement('div');
+    el.className = 'fe-el k-' + (e.kind || 'other') + (e.outOfBounds ? ' oob' : '');
+    el.style.left = fePct(e.x, dim.w);  el.style.top    = fePct(e.y, dim.h);
+    el.style.width = fePct(e.w, dim.w); el.style.height = fePct(e.h, dim.h);
+    el.title = `${e.name}${e.label ? ' — ' + e.label : ''}: ${e.w}×${e.h}px @ ${e.x},${e.y}`
+             + (e.backPicture ? ` (${e.backPicture})` : '')
+             + (e.outOfBounds ? ' — OUTSIDE the screen' : '');
+    const isBack = e.backPicture && /arrow-left/i.test(e.backPicture);
+    const isFwd  = e.backPicture && /arrow-right/i.test(e.backPicture);
+    const nm = document.createElement('span');
+    nm.textContent = isBack ? '←' : isFwd ? '→' : (e.label || e.name);
+    el.appendChild(nm);
+    // Only label size on elements big enough to read it
+    if (e.w >= 90 && e.h >= 70) { const d = document.createElement('span'); d.className = 'dim'; d.textContent = `${e.w}×${e.h}`; el.appendChild(d); }
+    canvas.appendChild(el);
+  });
+  wrap.appendChild(canvas);
+
+  // Legend + stats
+  const leg = document.createElement('div'); leg.className = 'fe-legend';
+  const counts = {};
+  (sc.elements || []).forEach(e => { counts[e.kind] = (counts[e.kind] || 0) + 1; });
+  const names = { prod: 'Product buttons', nav: 'Navigation', kpad: 'Keypad', card: 'Card buttons', other: 'Text / grids' };
+  const colors = { prod: '#3b82f6', nav: 'rgba(74,222,128,.7)', kpad: 'rgba(168,85,247,.7)', card: 'rgba(234,179,8,.7)', other: 'rgba(148,163,184,.6)' };
+  ['prod','nav','kpad','card','other'].forEach(k => {
+    if (!counts[k]) return;
+    const row = document.createElement('div'); row.className = 'fe-legend-row';
+    const sw = document.createElement('span'); sw.className = 'fe-sw'; sw.style.background = colors[k];
+    const tx = document.createElement('span'); tx.textContent = `${names[k]} — ${counts[k]}`;
+    row.appendChild(sw); row.appendChild(tx); leg.appendChild(row);
+  });
+  const oob = (sc.elements || []).filter(e => e.outOfBounds);
+  if (oob.length) {
+    const w = document.createElement('div'); w.className = 'fe-warn';
+    w.textContent = `⚠ ${oob.length} element${oob.length > 1 ? 's' : ''} outside the ${dim.w}×${dim.h} screen: ` +
+                    oob.map(e => `${e.name} (${e.x},${e.y} ${e.w}×${e.h})`).join(', ');
+    leg.appendChild(w);
+  }
+  const bs = (data.buttonSets || [])[0];
+  if (bs) {
+    const note = document.createElement('div'); note.className = 'fe-canvas-dim';
+    note.textContent = `Button set “${bs.Name}” — ${bs.cols}×${bs.rows}, margin ${bs.margin}`;
+    leg.appendChild(note);
+  }
+  wrap.appendChild(leg);
+  c.appendChild(wrap);
+}
+
+document.getElementById('fe-back').addEventListener('click', closeFrontend);
+document.getElementById('fe-lang').addEventListener('change', e => fetchFrontend(e.target.value));
+document.getElementById('fe-screen').addEventListener('change', renderScreenCanvas);
+
+// ── KIOSK INI (manual upload / open in editor) ──────────────────────────────
+function openKioskINI(companyId, storeId, kioskId) {
+  const co    = getCompanies().find(c => c.id === companyId);
+  if (!co) return;
+  const store = (co.stores || []).find(s => s.id === storeId);
+  const kiosk = store && (store.kiosks || []).find(k => k.id === kioskId);
+  if (!kiosk || !kiosk.iniContent) return;
   activeCompanyId = companyId;
+  activeStoreId   = storeId;
+  activeKioskId   = kioskId;
   quickFileHandle = null;
-  loadINIText(co.iniContent);
-  showEditorView(co.iniFilename || `${co.name}.ini`, companyId);
-  auditLog('open_file', `Opened company INI: ${co.name}`);
+  loadINIText(kiosk.iniContent);
+  showEditorView(kiosk.iniFilename || `${kiosk.computerName}.ini`, companyId);
+  auditLog('open_file', `Opened kiosk INI: ${co.name} › ${store.name} › ${kiosk.computerName}`);
+}
+
+function uploadKioskINI(companyId, storeId, kioskId) {
+  const input = document.createElement('input');
+  input.type = 'file';
+  input.accept = '.ini,.cfg,.INI';
+  input.addEventListener('change', () => {
+    const file = input.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = ev => {
+      const companies = getCompanies();
+      const cidx      = companies.findIndex(c => c.id === companyId);
+      if (cidx === -1) return;
+      const store = (companies[cidx].stores || []).find(s => s.id === storeId);
+      const kiosk = store && (store.kiosks || []).find(k => k.id === kioskId);
+      if (!kiosk) return;
+      kiosk.iniContent  = ev.target.result;
+      kiosk.iniFilename = file.name;
+      kiosk.updatedAt   = Date.now();
+      store.updatedAt   = Date.now();
+      companies[cidx].updatedAt = Date.now();
+      _expandedCompanies.add(companyId);
+      _expandedStores.add(storeId);
+      saveCompanies(companies);
+      syncCompaniesToServer();
+      auditLog('upload_kiosk_ini', `Uploaded INI: ${companies[cidx].name} › ${store.name} › ${kiosk.computerName}`);
+      renderCompanies();
+    };
+    reader.readAsText(file);
+  });
+  input.click();
+}
+
+function deleteKiosk(companyId, storeId, kioskId) {
+  const companies = getCompanies();
+  const cidx      = companies.findIndex(c => c.id === companyId);
+  if (cidx === -1) return;
+  const store = (companies[cidx].stores || []).find(s => s.id === storeId);
+  const kiosk = store && (store.kiosks || []).find(k => k.id === kioskId);
+  if (!kiosk) return;
+  if (!confirm(`Remove kiosk "${kiosk.computerName}" from "${store.name}"?`)) return;
+  store.kiosks    = (store.kiosks || []).filter(k => k.id !== kioskId);
+  store.updatedAt = Date.now();
+  companies[cidx].updatedAt = Date.now();
+  _expandedCompanies.add(companyId);
+  _expandedStores.add(storeId);
+  saveCompanies(companies);
+  auditLog('delete_kiosk', `Removed kiosk: ${companies[cidx].name} › ${store.name} › ${kiosk.computerName}`);
+  syncCompaniesToServer(true);
+  renderCompanies();
 }
 
 // ── QUICK EDIT ─────────────────────────────────────────────────────────────
@@ -763,7 +2124,7 @@ quickZone.addEventListener('drop', e => {
   e.preventDefault();
   quickZone.classList.remove('drag-over');
   const file = e.dataTransfer.files[0];
-  if (file) { quickFileHandle = null; readQuickFile(file); }
+  if (file) { quickFileHandle = null; activeStoreId = null; readQuickFile(file); }
 });
 quickFileInput.addEventListener('change', e => {
   if (e.target.files[0]) { quickFileHandle = null; readQuickFile(e.target.files[0]); }
@@ -780,6 +2141,8 @@ async function openQuickFile() {
       const file = await handle.getFile();
       const text = await file.text();
       activeCompanyId = null;
+      activeStoreId   = null;
+      activeKioskId   = null;
       loadINIText(text);
       showEditorView(file.name, null);
       auditLog('open_file', 'Quick edit: ' + file.name);
@@ -795,6 +2158,8 @@ function readQuickFile(file) {
   const reader = new FileReader();
   reader.onload = ev => {
     activeCompanyId = null;
+    activeStoreId   = null;
+    activeKioskId   = null;
     loadINIText(ev.target.result);
     showEditorView(file.name, null);
     auditLog('open_file', 'Quick edit: ' + file.name);
@@ -816,29 +2181,103 @@ function loadINIText(text, preserveSection) {
 document.getElementById('save-btn').addEventListener('click', saveToCompany);
 
 function saveToCompany() {
-  if (!activeCompanyId) return;
+  if (!activeCompanyId || !activeStoreId || !activeKioskId) return;
   const companies = getCompanies();
-  const idx = companies.findIndex(c => c.id === activeCompanyId);
-  if (idx === -1) return;
+  const cidx = companies.findIndex(c => c.id === activeCompanyId);
+  if (cidx === -1) return;
+  const store = (companies[cidx].stores || []).find(s => s.id === activeStoreId);
+  if (!store) return;
+  const kiosk = (store.kiosks || []).find(k => k.id === activeKioskId);
+  if (!kiosk) return;
 
   const btn = document.getElementById('save-btn');
   btn.disabled = true;
   const text     = buildINI();
   const savedIdx = activeIdx;
 
-  companies[idx].iniContent  = text;
-  companies[idx].updatedAt   = Date.now();
+  kiosk.iniContent = text;
+  kiosk.updatedAt  = Date.now();
+  store.updatedAt  = Date.now();
+  companies[cidx].updatedAt = Date.now();
   saveCompanies(companies);
 
-  // Refresh editor
+  // Refresh editor with updated content
   loadINIText(text, savedIdx);
 
   const status = document.getElementById('save-status');
   status.classList.add('show');
   setTimeout(() => status.classList.remove('show'), 2500);
 
-  auditLog('save', `Saved to company: ${companies[idx].name}`);
+  auditLog('save', `Saved kiosk INI: ${companies[cidx].name} › ${store.name} › ${kiosk.computerName}`);
+  syncCompaniesToServer();
   btn.disabled = false;
+}
+
+// ── SEND CONFIG TO THE KIOSK (WRITE to the Config Engine) ───────────────────
+document.getElementById('send-kiosk-btn').addEventListener('click', sendToKiosk);
+
+async function sendToKiosk() {
+  if (!activeCompanyId || !activeStoreId || !activeKioskId) return;
+  const companies = getCompanies();
+  const cidx  = companies.findIndex(c => c.id === activeCompanyId);
+  if (cidx === -1) return;
+  const store = (companies[cidx].stores || []).find(s => s.id === activeStoreId);
+  const kiosk = store && (store.kiosks || []).find(k => k.id === activeKioskId);
+  if (!kiosk || !store.tpi || !store.tpi.host) return;
+
+  const text = buildINI();
+  if (!confirm(`Send this config to kiosk "${kiosk.computerName}" at ${store.tpi.host}?\n\nThis OVERWRITES the kiosk's live backend configuration.`)) return;
+
+  let pass = _tpiPass[activeStoreId];
+  if (!pass) {
+    pass = prompt(`Password for "${store.tpi.user || 'user'}" at ${store.tpi.host}:`);
+    if (pass === null) return;
+    _tpiPass[activeStoreId] = pass;
+  }
+
+  const btn = document.getElementById('send-kiosk-btn');
+  const orig = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = '⏳ Sending…';
+  try {
+    const res = await fetch('/api/tpi/setkiosk', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Evo-Token': 'EvoAssist2025InternalToken' },
+      body: JSON.stringify({
+        host: store.tpi.host, user: store.tpi.user, pass,
+        computerId: store.tpi.computerId || '1',
+        computerName: kiosk.computerName, ini: text
+      })
+    });
+    const data = await res.json();
+    if (!data.ok) {
+      if (/credential/i.test(data.err || '')) delete _tpiPass[activeStoreId];
+      alert('Could not send config: ' + (data.err || 'unknown error'));
+      return;
+    }
+    // Sync local copy to what the server now reports (source of truth)
+    const savedIdx = activeIdx;
+    if (data.ini) {
+      kiosk.iniContent = data.ini;
+      kiosk.updatedAt  = Date.now();
+      store.updatedAt  = Date.now();
+      companies[cidx].updatedAt = Date.now();
+      saveCompanies(companies);
+      syncCompaniesToServer();
+      loadINIText(data.ini, savedIdx);
+    }
+    auditLog('send_to_kiosk', `Sent config to kiosk: ${companies[cidx].name} › ${store.name} › ${kiosk.computerName} (verified: ${data.verified})`);
+    const status = document.getElementById('save-status');
+    status.textContent = data.verified ? '✓ Sent to kiosk' : '⚠ Sent (verify manually)';
+    status.classList.add('show');
+    setTimeout(() => { status.classList.remove('show'); status.textContent = '✓ Saved'; }, 3000);
+    if (!data.verified) alert('The config was sent, but the read-back did not match exactly. Please verify on the kiosk.');
+  } catch (e) {
+    alert('Connection error — is the EVO Assist server running?');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = orig;
+  }
 }
 
 // ── EXPORT / QUICK SAVE ────────────────────────────────────────────────────
@@ -945,18 +2384,24 @@ function parseINI(text) {
 }
 
 // ── INI BUILDER ─────────────────────────────────────────────────────────────
+// entry.value is kept in sync by the input listener in renderContent(),
+// so we read from the data model directly — no DOM query per keyval needed.
+// For the currently visible section we do a final DOM-flush first.
 function buildINI() {
+  // Flush any un-synced value from the visible section (safety net)
+  if (blocks[activeIdx]) {
+    blocks[activeIdx].entries.forEach(entry => {
+      if (entry.type !== 'keyval') return;
+      const el = document.getElementById('ei' + entry.id);
+      if (el) entry.value = el.value;
+    });
+  }
+
   const lines = [];
   for (const block of blocks) {
     if (block.name !== '__preamble__') lines.push(`[${block.name}]`);
     for (const entry of block.entries) {
-      if (entry.type === 'keyval') {
-        const el  = document.getElementById('ei' + entry.id);
-        const val = el ? el.value : entry.value;
-        lines.push(`${entry.key}=${val}`);
-      } else {
-        lines.push(entry.raw);
-      }
+      lines.push(entry.type === 'keyval' ? `${entry.key}=${entry.value}` : entry.raw);
     }
   }
   return lines.join('\n');
@@ -964,8 +2409,9 @@ function buildINI() {
 
 // ── SIDEBAR ─────────────────────────────────────────────────────────────────
 function renderSidebar() {
+  _activeSectionBtn = null;   // DOM is being rebuilt; reset cached reference
   const list = document.getElementById('section-list');
-  list.innerHTML = '';
+  const frag = document.createDocumentFragment();
   blocks.forEach((block, i) => {
     if (block.name === '__preamble__' && block.entries.every(e => e.type === 'blank')) return;
     const btn = document.createElement('button');
@@ -973,25 +2419,43 @@ function renderSidebar() {
     btn.textContent = block.displayName;
     btn.dataset.idx = i;
     btn.addEventListener('click', () => selectBlock(i));
-    list.appendChild(btn);
+    if (i === activeIdx) _activeSectionBtn = btn;
+    frag.appendChild(btn);
   });
+  list.innerHTML = '';
+  list.appendChild(frag);
 }
 
+// Debounce sidebar search so rapid typing doesn't trigger a querySelectorAll
+// on every keypress (large INI files have hundreds of section buttons).
+let _searchTimer = null;
 document.getElementById('sidebar-search').addEventListener('input', () => {
-  const q = document.getElementById('sidebar-search').value.toLowerCase();
-  document.querySelectorAll('.section-btn').forEach(btn => {
-    btn.style.display = btn.textContent.toLowerCase().includes(q) ? '' : 'none';
-  });
+  clearTimeout(_searchTimer);
+  _searchTimer = setTimeout(() => {
+    const q    = document.getElementById('sidebar-search').value.toLowerCase();
+    const list = document.getElementById('section-list');
+    list.querySelectorAll('.section-btn').forEach(btn => {
+      btn.style.display = btn.textContent.toLowerCase().includes(q) ? '' : 'none';
+    });
+  }, 80);
 });
 
 // ── CONTENT ─────────────────────────────────────────────────────────────────
+// Track last active button to swap class without scanning every section button.
+let _activeSectionBtn = null;
+
 function selectBlock(idx) {
   activeIdx = idx;
-  document.querySelectorAll('.section-btn').forEach(btn => {
-    btn.classList.toggle('active', parseInt(btn.dataset.idx) === idx);
-  });
-  const activeBtn = document.querySelector(`.section-btn[data-idx="${idx}"]`);
-  if (activeBtn) activeBtn.scrollIntoView({ block: 'nearest' });
+
+  // Deactivate previous
+  if (_activeSectionBtn) _activeSectionBtn.classList.remove('active');
+
+  // Activate new — look it up by data-idx on the sidebar list (scoped query)
+  const list = document.getElementById('section-list');
+  const btn  = list.querySelector(`.section-btn[data-idx="${idx}"]`);
+  if (btn) { btn.classList.add('active'); btn.scrollIntoView({ block: 'nearest' }); }
+  _activeSectionBtn = btn || null;
+
   renderContent(blocks[idx]);
   document.getElementById('content').scrollTop = 0;
 }
@@ -1273,9 +2737,319 @@ function renderContent(block) {
   });
 }
 
+// ── COMPARE VIEW ───────────────────────────────────────────────────────────
+let _cmpAContent  = null;   // raw INI text for source A
+let _cmpALabel    = null;   // display name
+let _cmpBContent  = null;
+let _cmpBLabel    = null;
+let _diffData     = null;   // last computed diff
+let _diffShowAll  = false;  // false = differences only
+
+function showCompareView() {
+  document.getElementById('home-view').style.display              = 'none';
+  document.getElementById('editor-view').style.display            = 'none';
+  document.getElementById('compare-view').style.display           = 'flex';
+  document.getElementById('save-btn').style.display               = 'none';
+  document.getElementById('export-btn').style.display             = 'none';
+  document.getElementById('back-home-btn').style.display          = 'none';
+  document.getElementById('compare-btn').style.display            = 'none';
+  document.getElementById('back-from-compare-btn').style.display  = '';
+  document.getElementById('topbar-back').style.display            = '';
+  document.getElementById('topbar-title').textContent             = 'INI Comparison';
+  populateCompareSelects();
+}
+
+function populateCompareSelects() {
+  const parts = ['<option value="">— Select a Kiosk —</option>'];
+  getCompanies().forEach(co => {
+    (co.stores || []).forEach(store => {
+      (store.kiosks || []).forEach(kiosk => {
+        if (kiosk.iniContent) {
+          const v = co.id + '|' + store.id + '|' + kiosk.id;
+          const l = co.name + '  ›  ' + store.name + '  ›  ' + kiosk.computerName;
+          parts.push(`<option value="${v}">${l}</option>`);
+        }
+      });
+    });
+  });
+  const optsHTML = parts.join('');
+  ['cmp-a-co', 'cmp-b-co'].forEach(id => {
+    const sel  = document.getElementById(id);
+    const prev = sel.value;
+    sel.innerHTML = optsHTML;
+    if (prev) sel.value = prev;
+  });
+}
+
+// ── Compare button ────────────────────────────────────────────────────────
+document.getElementById('compare-btn').addEventListener('click', showCompareView);
+document.getElementById('back-from-compare-btn').addEventListener('click', showHomeView);
+
+// ── Source A pickers ──────────────────────────────────────────────────────
+document.getElementById('cmp-a-co').addEventListener('change', function() {
+  const [coId, storeId, kioskId] = (this.value || '').split('|');
+  const co    = getCompanies().find(c => c.id === coId);
+  const store = co && (co.stores || []).find(s => s.id === storeId);
+  const kiosk = store && (store.kiosks || []).find(k => k.id === kioskId);
+  if (!kiosk || !kiosk.iniContent) return;
+  _cmpAContent = kiosk.iniContent;
+  _cmpALabel   = co.name + ' › ' + store.name + ' › ' + kiosk.computerName;
+  document.getElementById('cmp-a-label').textContent     = _cmpALabel;
+  document.getElementById('cmp-a-label').style.color     = 'var(--accent-h)';
+  document.getElementById('cmp-a-label').style.fontStyle = 'normal';
+  document.getElementById('cmp-a-file-name').textContent = '';
+});
+
+document.getElementById('cmp-a-file-btn').addEventListener('click', () =>
+  document.getElementById('cmp-a-file-input').click()
+);
+document.getElementById('cmp-a-file-input').addEventListener('change', function() {
+  const file = this.files[0];
+  if (!file) return;
+  const r = new FileReader();
+  r.onload = ev => {
+    _cmpAContent = ev.target.result;
+    _cmpALabel   = file.name;
+    document.getElementById('cmp-a-label').textContent     = file.name;
+    document.getElementById('cmp-a-label').style.color     = 'var(--accent-h)';
+    document.getElementById('cmp-a-label').style.fontStyle = 'normal';
+    document.getElementById('cmp-a-file-name').textContent = file.name;
+    document.getElementById('cmp-a-co').value = '';
+  };
+  r.readAsText(file);
+});
+
+// ── Source B pickers ──────────────────────────────────────────────────────
+document.getElementById('cmp-b-co').addEventListener('change', function() {
+  const [coId, storeId, kioskId] = (this.value || '').split('|');
+  const co    = getCompanies().find(c => c.id === coId);
+  const store = co && (co.stores || []).find(s => s.id === storeId);
+  const kiosk = store && (store.kiosks || []).find(k => k.id === kioskId);
+  if (!kiosk || !kiosk.iniContent) return;
+  _cmpBContent = kiosk.iniContent;
+  _cmpBLabel   = co.name + ' › ' + store.name + ' › ' + kiosk.computerName;
+  document.getElementById('cmp-b-label').textContent     = _cmpBLabel;
+  document.getElementById('cmp-b-label').style.color     = 'var(--accent-h)';
+  document.getElementById('cmp-b-label').style.fontStyle = 'normal';
+  document.getElementById('cmp-b-file-name').textContent = '';
+});
+
+document.getElementById('cmp-b-file-btn').addEventListener('click', () =>
+  document.getElementById('cmp-b-file-input').click()
+);
+document.getElementById('cmp-b-file-input').addEventListener('change', function() {
+  const file = this.files[0];
+  if (!file) return;
+  const r = new FileReader();
+  r.onload = ev => {
+    _cmpBContent = ev.target.result;
+    _cmpBLabel   = file.name;
+    document.getElementById('cmp-b-label').textContent     = file.name;
+    document.getElementById('cmp-b-label').style.color     = 'var(--accent-h)';
+    document.getElementById('cmp-b-label').style.fontStyle = 'normal';
+    document.getElementById('cmp-b-file-name').textContent = file.name;
+    document.getElementById('cmp-b-co').value = '';
+  };
+  r.readAsText(file);
+});
+
+// ── Swap ──────────────────────────────────────────────────────────────────
+document.getElementById('cmp-swap-btn').addEventListener('click', () => {
+  [_cmpAContent, _cmpBContent] = [_cmpBContent, _cmpAContent];
+  [_cmpALabel,   _cmpBLabel  ] = [_cmpBLabel,   _cmpALabel  ];
+
+  // Swap labels
+  const aLab = document.getElementById('cmp-a-label');
+  const bLab = document.getElementById('cmp-b-label');
+  [aLab.textContent, bLab.textContent] = [bLab.textContent, aLab.textContent];
+  const aHasSource = !!_cmpAContent;
+  const bHasSource = !!_cmpBContent;
+  aLab.style.color     = aHasSource ? 'var(--accent-h)' : 'var(--subtle)';
+  aLab.style.fontStyle = aHasSource ? 'normal' : 'italic';
+  bLab.style.color     = bHasSource ? 'var(--accent-h)' : 'var(--subtle)';
+  bLab.style.fontStyle = bHasSource ? 'normal' : 'italic';
+
+  // Swap selects
+  const aCoSel = document.getElementById('cmp-a-co');
+  const bCoSel = document.getElementById('cmp-b-co');
+  [aCoSel.value, bCoSel.value] = [bCoSel.value, aCoSel.value];
+
+  // Swap file name spans
+  const aFN = document.getElementById('cmp-a-file-name');
+  const bFN = document.getElementById('cmp-b-file-name');
+  [aFN.textContent, bFN.textContent] = [bFN.textContent, aFN.textContent];
+});
+
+// ── Run ───────────────────────────────────────────────────────────────────
+document.getElementById('cmp-run-btn').addEventListener('click', runComparison);
+
+document.getElementById('diff-filter-btn').addEventListener('click', () => {
+  _diffShowAll = !_diffShowAll;
+  const btn = document.getElementById('diff-filter-btn');
+  btn.textContent = _diffShowAll ? 'Differences only' : 'Show all keys';
+  btn.classList.toggle('active', _diffShowAll);
+  if (_diffData) renderDiff(_diffData);
+});
+
+function runComparison() {
+  if (!_cmpAContent || !_cmpBContent) {
+    alert('Please select two sources (companies or .ini files) to compare.');
+    return;
+  }
+  // Parse in an isolated idCounter scope so editor state is not disturbed
+  const savedCounter = idCounter;
+  idCounter = 0;
+  const bA = parseINI(_cmpAContent);
+  idCounter = 0;
+  const bB = parseINI(_cmpBContent);
+  idCounter = savedCounter;
+
+  _diffData = computeINIDiff(bA, bB);
+
+  // Update toolbar counts
+  document.getElementById('diff-stat-changed').textContent = _diffData.summary.changed + ' changed';
+  document.getElementById('diff-stat-only-a').textContent  = _diffData.summary.onlyA   + ' only in A';
+  document.getElementById('diff-stat-only-b').textContent  = _diffData.summary.onlyB   + ' only in B';
+  document.getElementById('diff-stat-same').textContent    = _diffData.summary.same    + ' identical';
+  document.getElementById('diff-toolbar').style.display    = 'flex';
+
+  // Reset to differences-only view
+  _diffShowAll = false;
+  const btn = document.getElementById('diff-filter-btn');
+  btn.textContent = 'Show all keys';
+  btn.classList.remove('active');
+
+  renderDiff(_diffData);
+  auditLog('compare', 'Compared "' + _cmpALabel + '" vs "' + _cmpBLabel + '"');
+}
+
+// ── Diff computation ──────────────────────────────────────────────────────
+function computeINIDiff(bA, bB) {
+  // Build section-name → key → value maps
+  function toMap(blockList) {
+    const m = {};
+    for (const block of blockList) {
+      if (!m[block.name]) m[block.name] = {};
+      for (const e of block.entries) {
+        if (e.type === 'keyval') m[block.name][e.key.trim()] = e.value;
+      }
+    }
+    return m;
+  }
+
+  const mapA = toMap(bA);
+  const mapB = toMap(bB);
+
+  const allSections = [...new Set([...Object.keys(mapA), ...Object.keys(mapB)])];
+  const summary     = { changed: 0, onlyA: 0, onlyB: 0, same: 0 };
+  const sections    = [];
+
+  for (const sName of allSections) {
+    const keysA  = mapA[sName] || {};
+    const keysB  = mapB[sName] || {};
+    const allKs  = [...new Set([...Object.keys(keysA), ...Object.keys(keysB)])];
+    let sHasDiff = false;
+    const keys   = [];
+
+    for (const k of allKs) {
+      const inA = k in keysA, inB = k in keysB;
+      let status;
+      if      (inA && inB) status = keysA[k] === keysB[k] ? 'same' : 'changed';
+      else if (inA)        status = 'only-a';
+      else                 status = 'only-b';
+
+      if      (status === 'changed') summary.changed++;
+      else if (status === 'only-a')  summary.onlyA++;
+      else if (status === 'only-b')  summary.onlyB++;
+      else                           summary.same++;
+
+      if (status !== 'same') sHasDiff = true;
+      keys.push({ key: k, status, valueA: inA ? keysA[k] : null, valueB: inB ? keysB[k] : null });
+    }
+
+    const inA = sName in mapA, inB = sName in mapB;
+    const sStatus = !inA ? 'only-b' : !inB ? 'only-a' : sHasDiff ? 'changed' : 'same';
+    sections.push({ name: sName, status: sStatus, keys });
+  }
+
+  return { sections, summary };
+}
+
+// ── Diff render ───────────────────────────────────────────────────────────
+function renderDiff(diff) {
+  const area    = document.getElementById('diff-area');
+  const showAll = _diffShowAll;
+
+  const visSections = diff.sections.filter(s => showAll || s.status !== 'same');
+
+  if (visSections.length === 0) {
+    area.innerHTML = '<div class="diff-empty">✓ No differences found — the two files are identical.</div>';
+    return;
+  }
+
+  const labelA = esc(_cmpALabel || 'Source A');
+  const labelB = esc(_cmpBLabel || 'Source B');
+
+  let html = `
+    <table class="diff-table">
+      <thead><tr>
+        <th class="diff-col-header key-col">Key</th>
+        <th class="diff-col-header">${labelA}</th>
+        <th class="diff-col-header">${labelB}</th>
+      </tr></thead>
+      <tbody>
+  `;
+
+  const badgeLabel  = { changed: 'Changed', 'only-a': 'Only in A', 'only-b': 'Only in B', same: 'Same' };
+  const badgeClass  = { changed: 'sb-changed', 'only-a': 'sb-only-a', 'only-b': 'sb-only-b', same: 'sb-same' };
+
+  for (const sec of visSections) {
+    const sDisplay = sec.name === '__preamble__' ? '(File Header)' : sec.name;
+    html += `
+      <tr class="diff-section-row">
+        <td colspan="3">
+          ${esc(sDisplay)}
+          <span class="diff-section-badge ${badgeClass[sec.status]}">${badgeLabel[sec.status]}</span>
+        </td>
+      </tr>
+    `;
+
+    const visKeys = sec.keys.filter(k => showAll || k.status !== 'same');
+    for (const kr of visKeys) {
+      const rowCls = kr.status !== 'same' ? ' diff-' + kr.status : '';
+      let valACls, valBCls;
+      if (kr.status === 'changed') {
+        valACls = 'diff-val val-changed-a';
+        valBCls = 'diff-val val-changed-b';
+      } else if (kr.status === 'only-a') {
+        valACls = 'diff-val';
+        valBCls = 'diff-val val-missing';
+      } else if (kr.status === 'only-b') {
+        valACls = 'diff-val val-missing';
+        valBCls = 'diff-val';
+      } else {
+        valACls = valBCls = 'diff-val';
+      }
+      const valA = kr.valueA !== null ? esc(kr.valueA) : '<em style="color:var(--subtle)">—</em>';
+      const valB = kr.valueB !== null ? esc(kr.valueB) : '<em style="color:var(--subtle)">—</em>';
+      html += `
+        <tr class="diff-key-row${rowCls}">
+          <td><span class="diff-key-name">${esc(kr.key)}</span></td>
+          <td><span class="${valACls}">${valA}</span></td>
+          <td><span class="${valBCls}">${valB}</span></td>
+        </tr>
+      `;
+    }
+  }
+
+  html += '</tbody></table>';
+  area.innerHTML = html;
+}
+
 function esc(s) {
   return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 }
 </script>
+<script src="session-guard.js"></script>
 </body>
 </html>

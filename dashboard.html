@@ -4,14 +4,15 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>EVO ASSIST</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <!-- Auth guard: redirect to login if no valid session -->
   <script>
   (function(){
     try {
       var s = JSON.parse(localStorage.getItem('evo_session'));
-      if (!s || !s.token || (Date.now() - s.loginTime) > 86400000) {
+      if (!s || !s.token || (Date.now() - (s.lastActivity || s.loginTime)) > 1200000) {
         localStorage.removeItem('evo_session');
-        location.replace('index.html');
+        location.replace('index.html?expired=1');
       }
     } catch(e) { location.replace('index.html'); }
   })();
@@ -574,7 +575,7 @@
       border: 1px solid var(--border);
       border-radius: 14px;
       width: 100%;
-      max-width: 720px;
+      max-width: 900px;
       box-shadow: 0 32px 80px rgba(0,0,0,.7);
       display: flex;
       flex-direction: column;
@@ -674,6 +675,193 @@
       color: var(--subtle);
       font-size: 13px;
     }
+
+    /* ── ACTION BUTTONS IN USERS TABLE ── */
+    .btn-tbl-action {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 4px 9px;
+      border-radius: 5px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid;
+      background: transparent;
+      transition: background .15s, color .15s;
+      white-space: nowrap;
+    }
+    .btn-tbl-edit  { border-color: rgba(37,99,235,.4);   color: var(--accent-h); }
+    .btn-tbl-edit:hover  { background: rgba(37,99,235,.12); border-color: var(--accent); }
+    .btn-tbl-delete { border-color: rgba(239,68,68,.3);  color: #fca5a5; }
+    .btn-tbl-delete:hover { background: rgba(239,68,68,.1); border-color: #f87171; }
+
+    /* ── EDIT USER MODAL ── */
+    #edit-user-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 300;
+      background: rgba(5,9,20,.92);
+      backdrop-filter: blur(6px);
+      align-items: center;
+      justify-content: center;
+      padding: 32px 16px;
+    }
+    #edit-user-overlay.open { display: flex; }
+
+    #edit-user-modal {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      width: 100%;
+      max-width: 480px;
+      box-shadow: 0 32px 80px rgba(0,0,0,.75);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .edit-user-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .edit-user-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text);
+      flex: 1;
+    }
+
+    .edit-email-badge {
+      font-size: 11px;
+      color: var(--muted);
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 2px 8px;
+      font-family: monospace;
+      max-width: 200px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .edit-user-body {
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      overflow-y: auto;
+      max-height: calc(100vh - 260px);
+    }
+
+    .edit-section { display: flex; flex-direction: column; gap: 12px; }
+
+    .edit-section-label {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      color: var(--subtle);
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .edit-section-note {
+      font-weight: 400;
+      text-transform: none;
+      letter-spacing: 0;
+    }
+
+    .edit-field { display: flex; flex-direction: column; gap: 5px; }
+
+    .edit-field label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    .edit-field input,
+    .edit-field select {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 8px 10px;
+      font-size: 13px;
+      color: var(--text);
+      outline: none;
+      transition: border-color .15s;
+      width: 100%;
+    }
+    .edit-field input:focus,
+    .edit-field select:focus { border-color: var(--accent); }
+    .edit-field input:disabled,
+    .edit-field select:disabled { opacity: .5; cursor: not-allowed; }
+
+    #edit-error {
+      display: none;
+      font-size: 12px;
+      color: #fca5a5;
+      background: rgba(239,68,68,.1);
+      border: 1px solid rgba(239,68,68,.25);
+      border-radius: 6px;
+      padding: 8px 12px;
+    }
+
+    .edit-user-footer {
+      display: flex;
+      align-items: center;
+      padding: 14px 20px;
+      border-top: 1px solid var(--border);
+      gap: 8px;
+    }
+
+    .btn-delete-user {
+      padding: 7px 14px;
+      background: transparent;
+      border: 1px solid rgba(239,68,68,.4);
+      border-radius: 7px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #fca5a5;
+      cursor: pointer;
+      transition: background .15s, border-color .15s;
+    }
+    .btn-delete-user:hover { background: rgba(239,68,68,.12); border-color: #f87171; }
+
+    .edit-footer-actions { display: flex; gap: 8px; margin-left: auto; }
+
+    .btn-cancel-edit {
+      padding: 7px 16px;
+      background: transparent;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+      transition: background .15s;
+    }
+    .btn-cancel-edit:hover { background: var(--border); color: var(--text); }
+
+    .btn-save-edit {
+      padding: 7px 16px;
+      background: var(--accent);
+      border: 1px solid transparent;
+      border-radius: 7px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #fff;
+      cursor: pointer;
+      transition: background .15s;
+    }
+    .btn-save-edit:hover { background: var(--accent-h); }
+    .btn-save-edit:disabled { opacity: .5; cursor: not-allowed; }
   </style>
 </head>
 <body>
@@ -769,11 +957,64 @@
               <th>Email / Username</th>
               <th>Role</th>
               <th>Joined</th>
+              <th style="text-align:right">Actions</th>
             </tr>
           </thead>
           <tbody id="users-tbody"></tbody>
         </table>
         <div class="users-empty" id="users-empty" style="display:none">No users registered yet.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- EDIT USER MODAL -->
+  <div id="edit-user-overlay">
+    <div id="edit-user-modal">
+      <div class="edit-user-header">
+        <span class="edit-user-title">✏️ Edit User</span>
+        <span class="edit-email-badge" id="edit-email-badge"></span>
+        <button class="users-close" onclick="closeEditUser()">✕</button>
+      </div>
+      <div class="edit-user-body">
+        <div id="edit-error"></div>
+        <!-- Profile -->
+        <div class="edit-section">
+          <div class="edit-section-label">Profile</div>
+          <div class="edit-field">
+            <label for="edit-name">Full Name</label>
+            <input type="text" id="edit-name" placeholder="Full name" autocomplete="off" />
+          </div>
+          <div class="edit-field">
+            <label for="edit-username">Username</label>
+            <input type="text" id="edit-username" placeholder="username" autocomplete="off" />
+          </div>
+          <div class="edit-field">
+            <label for="edit-role">Role</label>
+            <select id="edit-role">
+              <option value="user">User</option>
+              <option value="admin">Admin</option>
+            </select>
+          </div>
+        </div>
+        <!-- Password Reset -->
+        <div class="edit-section">
+          <div class="edit-section-label">Reset Password <span class="edit-section-note" style="color:var(--subtle)">— leave blank to keep current</span></div>
+          <div class="edit-field">
+            <label for="edit-new-pw">New Password</label>
+            <input type="password" id="edit-new-pw" placeholder="Min. 10 characters, mix of cases, numbers &amp; symbols" autocomplete="new-password" />
+          </div>
+          <div class="edit-field">
+            <label for="edit-confirm-pw">Confirm Password</label>
+            <input type="password" id="edit-confirm-pw" placeholder="Confirm new password" autocomplete="new-password" />
+          </div>
+        </div>
+      </div>
+      <div class="edit-user-footer">
+        <button class="btn-delete-user" id="btn-delete-user">🗑 Delete User</button>
+        <div class="edit-footer-actions">
+          <button class="btn-cancel-edit" onclick="closeEditUser()">Cancel</button>
+          <button class="btn-save-edit" id="btn-save-edit">Save Changes</button>
+        </div>
       </div>
     </div>
   </div>
@@ -1105,6 +1346,8 @@
     var usersCountdown   = document.getElementById('users-countdown');
     var _usersTimer      = null;
     var _usersCountSecs  = 60;
+    var _cachedUsers     = [];
+    var _editTargetEmail = null;
 
     document.getElementById('btn-users').addEventListener('click', openUsers);
     document.getElementById('users-close').addEventListener('click', closeUsers);
@@ -1175,6 +1418,7 @@
             if (b.email === 'admin') return 1;
             return (a.createdAt || 0) - (b.createdAt || 0);
           });
+          _cachedUsers = users.slice(); // cache for edit modal
 
           usersCountEl.textContent = users.length + ' user' + (users.length !== 1 ? 's' : '');
 
@@ -1224,10 +1468,34 @@
               tdJoined.textContent = '—';
             }
 
+            var tdActions = document.createElement('td');
+            tdActions.style.textAlign = 'right';
+            tdActions.style.whiteSpace = 'nowrap';
+            if (!isDefaultAdmin) {
+              var btnEdit = document.createElement('button');
+              btnEdit.className = 'btn-tbl-action btn-tbl-edit';
+              btnEdit.textContent = '✏ Edit';
+              (function(em) {
+                btnEdit.addEventListener('click', function() { openEditUser(em); });
+              })(u.email);
+
+              var btnDel = document.createElement('button');
+              btnDel.className = 'btn-tbl-action btn-tbl-delete';
+              btnDel.style.marginLeft = '6px';
+              btnDel.textContent = '🗑';
+              (function(em) {
+                btnDel.addEventListener('click', function() { deleteUser(em); });
+              })(u.email);
+
+              tdActions.appendChild(btnEdit);
+              tdActions.appendChild(btnDel);
+            }
+
             tr.appendChild(tdName);
             tr.appendChild(tdEmail);
             tr.appendChild(tdRole);
             tr.appendChild(tdJoined);
+            tr.appendChild(tdActions);
             frag.appendChild(tr);
           });
 
@@ -1262,6 +1530,217 @@
       }
     }
 
+    // ── SHA-256 (standalone — dashboard.html does not import script.js) ─────────
+    function _sha256pure(message) {
+      function rotr(x, n) { return (x >>> n) | (x << (32 - n)); }
+      var K = [
+        0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
+        0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
+        0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
+        0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
+        0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,
+        0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
+        0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
+        0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2
+      ];
+      var b = [];
+      for (var i = 0; i < message.length; i++) {
+        var c = message.charCodeAt(i);
+        if      (c < 0x80)    { b.push(c); }
+        else if (c < 0x800)   { b.push(0xC0|(c>>6), 0x80|(c&0x3F)); }
+        else if (c < 0x10000) { b.push(0xE0|(c>>12), 0x80|((c>>6)&0x3F), 0x80|(c&0x3F)); }
+        else { c-=0x10000; b.push(0xF0|((c>>18)&7), 0x80|((c>>12)&0x3F), 0x80|((c>>6)&0x3F), 0x80|(c&0x3F)); }
+      }
+      var bitLenHi = Math.floor(b.length / 0x20000000) >>> 0;
+      var bitLenLo = (b.length * 8) >>> 0;
+      b.push(0x80);
+      while (b.length % 64 !== 56) b.push(0);
+      b.push((bitLenHi>>>24)&0xFF,(bitLenHi>>>16)&0xFF,(bitLenHi>>>8)&0xFF,bitLenHi&0xFF,
+             (bitLenLo>>>24)&0xFF,(bitLenLo>>>16)&0xFF,(bitLenLo>>>8)&0xFF,bitLenLo&0xFF);
+      var H = [0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
+      for (var o = 0; o < b.length; o += 64) {
+        var W = [];
+        for (var wi = 0; wi < 16; wi++)
+          W[wi] = (b[o+wi*4]<<24)|(b[o+wi*4+1]<<16)|(b[o+wi*4+2]<<8)|b[o+wi*4+3];
+        for (var wi = 16; wi < 64; wi++) {
+          var s0 = rotr(W[wi-15],7)^rotr(W[wi-15],18)^(W[wi-15]>>>3);
+          var s1 = rotr(W[wi-2],17)^rotr(W[wi-2],19)^(W[wi-2]>>>10);
+          W[wi] = (W[wi-16]+s0+W[wi-7]+s1)|0;
+        }
+        var a=H[0],b2=H[1],cc=H[2],d=H[3],e=H[4],f=H[5],g=H[6],h=H[7];
+        for (var wi = 0; wi < 64; wi++) {
+          var T1 = (h + (rotr(e,6)^rotr(e,11)^rotr(e,25)) + ((e&f)^(~e&g)) + K[wi] + W[wi])|0;
+          var T2 = ((rotr(a,2)^rotr(a,13)^rotr(a,22)) + ((a&b2)^(a&cc)^(b2&cc)))|0;
+          h=g; g=f; f=e; e=(d+T1)|0; d=cc; cc=b2; b2=a; a=(T1+T2)|0;
+        }
+        H[0]=(H[0]+a)|0; H[1]=(H[1]+b2)|0; H[2]=(H[2]+cc)|0; H[3]=(H[3]+d)|0;
+        H[4]=(H[4]+e)|0; H[5]=(H[5]+f)|0;  H[6]=(H[6]+g)|0;  H[7]=(H[7]+h)|0;
+      }
+      return H.map(function(v) { return (v>>>0).toString(16).padStart(8,'0'); }).join('');
+    }
+
+    function _dashHashPassword(password) {
+      if (window.crypto && window.crypto.subtle) {
+        return crypto.subtle.digest('SHA-256', new TextEncoder().encode(password))
+          .then(function(buf) {
+            return Array.from(new Uint8Array(buf))
+              .map(function(b) { return b.toString(16).padStart(2,'0'); }).join('');
+          })
+          .catch(function() { return Promise.resolve(_sha256pure(password)); });
+      }
+      return Promise.resolve(_sha256pure(password));
+    }
+
+    // ── EDIT USER MODAL ───────────────────────────────────────────────────────
+    function openEditUser(email) {
+      var user = null;
+      for (var i = 0; i < _cachedUsers.length; i++) {
+        if (_cachedUsers[i].email === email) { user = _cachedUsers[i]; break; }
+      }
+      if (!user) return;
+      _editTargetEmail = email;
+      var isDefaultAdmin = (email === 'admin');
+
+      document.getElementById('edit-email-badge').textContent = email;
+      document.getElementById('edit-name').value     = user.name     || '';
+      document.getElementById('edit-username').value = user.username || '';
+      var roleEl = document.getElementById('edit-role');
+      roleEl.value    = user.role || 'user';
+      roleEl.disabled = isDefaultAdmin;
+      document.getElementById('edit-new-pw').value     = '';
+      document.getElementById('edit-confirm-pw').value = '';
+      var errEl = document.getElementById('edit-error');
+      errEl.style.display = 'none';
+      errEl.textContent   = '';
+      document.getElementById('btn-delete-user').style.display = isDefaultAdmin ? 'none' : 'inline-flex';
+      var saveBtn = document.getElementById('btn-save-edit');
+      saveBtn.disabled    = false;
+      saveBtn.textContent = 'Save Changes';
+      document.getElementById('edit-user-overlay').classList.add('open');
+    }
+
+    function closeEditUser() {
+      document.getElementById('edit-user-overlay').classList.remove('open');
+      _editTargetEmail = null;
+    }
+
+    function saveEditUser() {
+      var email = _editTargetEmail;
+      if (!email) return;
+
+      var name       = document.getElementById('edit-name').value.trim();
+      var username   = document.getElementById('edit-username').value.trim();
+      var role       = document.getElementById('edit-role').value;
+      var newPw      = document.getElementById('edit-new-pw').value;
+      var confirmPw  = document.getElementById('edit-confirm-pw').value;
+      var errEl      = document.getElementById('edit-error');
+
+      function showErr(msg) {
+        errEl.textContent   = msg;
+        errEl.style.display = 'block';
+      }
+
+      errEl.style.display = 'none';
+
+      if (!name || name.length < 2)    return showErr('Full name must be at least 2 characters.');
+      if (!username)                   return showErr('Username is required.');
+      if (!/^[a-zA-Z0-9_.\-]+$/.test(username)) return showErr('Username may only contain letters, numbers, underscores, dots and hyphens.');
+      if (username.length < 3)         return showErr('Username must be at least 3 characters.');
+
+      var payload = { email: email, name: name, username: username };
+      if (email !== 'admin') payload.role = role;
+
+      var saveBtn = document.getElementById('btn-save-edit');
+
+      // Helper: finish after optional hashing
+      function doSave(pw) {
+        if (pw) payload.passwordHash = pw;
+        saveBtn.disabled    = true;
+        saveBtn.textContent = 'Saving…';
+
+        fetch('/api/users/upsert', {
+          method:  'POST',
+          headers: { 'Content-Type': 'application/json', 'X-Evo-Token': 'EvoAssist2025InternalToken' },
+          body:    JSON.stringify(payload)
+        })
+        .then(function(r) {
+          if (!r.ok) throw new Error('HTTP ' + r.status);
+          return r.json();
+        })
+        .then(function() {
+          // Mirror changes to local localStorage
+          var localUsers = getUsers();
+          for (var i = 0; i < localUsers.length; i++) {
+            if (localUsers[i].email === email) {
+              localUsers[i].name     = name;
+              localUsers[i].username = username;
+              if (email !== 'admin') localUsers[i].role = role;
+              if (payload.passwordHash) localUsers[i].passwordHash = payload.passwordHash;
+              break;
+            }
+          }
+          saveUsersData(localUsers);
+          // Update running session if the admin edited their own profile
+          if (_session && _session.email === email && email !== 'admin') {
+            _session.role = role;
+            localStorage.setItem('evo_session', JSON.stringify(_session));
+          }
+          closeEditUser();
+          renderUsersTable();
+        })
+        .catch(function() {
+          showErr('Failed to save. Check server connection.');
+          saveBtn.disabled    = false;
+          saveBtn.textContent = 'Save Changes';
+        });
+      }
+
+      if (newPw || confirmPw) {
+        if (newPw !== confirmPw)              return showErr('Passwords do not match.');
+        if (newPw.length < 10)               return showErr('Password must be at least 10 characters.');
+        if (!/[a-z]/.test(newPw))            return showErr('Password must contain a lowercase letter.');
+        if (!/[A-Z]/.test(newPw))            return showErr('Password must contain an uppercase letter.');
+        if (!/[0-9]/.test(newPw))            return showErr('Password must contain a number.');
+        if (!/[^a-zA-Z0-9]/.test(newPw))     return showErr('Password must contain a special character.');
+        _dashHashPassword(newPw).then(function(h) { doSave(h); });
+      } else {
+        doSave(null);
+      }
+    }
+
+    function deleteUser(email) {
+      if (!email || email === 'admin') return;
+      if (!confirm('Permanently delete user "' + email + '"?\nThis cannot be undone.')) return;
+
+      fetch('/api/users/delete', {
+        method:  'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Evo-Token': 'EvoAssist2025InternalToken' },
+        body:    JSON.stringify({ email: email })
+      })
+      .then(function(r) {
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        return r.json();
+      })
+      .then(function() {
+        // Remove from local storage
+        saveUsersData(getUsers().filter(function(u) { return u.email !== email; }));
+        closeEditUser();
+        renderUsersTable();
+      })
+      .catch(function() {
+        alert('Failed to delete user. Make sure the server is running.');
+      });
+    }
+
+    // Wire up modal buttons
+    document.getElementById('btn-save-edit').addEventListener('click', saveEditUser);
+    document.getElementById('btn-delete-user').addEventListener('click', function() {
+      deleteUser(_editTargetEmail);
+    });
+    document.getElementById('edit-user-overlay').addEventListener('click', function(e) {
+      if (e.target === this) closeEditUser();
+    });
+
     function exportCSV() {
       var rows = [['Time','User','Tool','Action','Details']];
       _cachedLogs.forEach(function(l) {
@@ -1285,6 +1764,7 @@
       URL.revokeObjectURL(url);
     }
   </script>
+  <script src="session-guard.js"></script>
 
 </body>
 </html>

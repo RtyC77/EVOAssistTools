@@ -4,8 +4,9 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Kiosk UI Editor</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <script>
-  (function(){try{var s=JSON.parse(localStorage.getItem('evo_session'));if(!s||!s.token||(Date.now()-s.loginTime)>86400000){localStorage.removeItem('evo_session');location.replace('index.html');}}catch(e){location.replace('index.html');}})();
+  (function(){try{var s=JSON.parse(localStorage.getItem('evo_session'));if(!s||!s.token||(Date.now()-(s.lastActivity||s.loginTime))>1200000){localStorage.removeItem('evo_session');location.replace('index.html?expired=1');}}catch(e){location.replace('index.html');}})();
   </script>
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -109,6 +110,61 @@
       color: var(--muted); cursor: pointer; text-decoration: underline;
     }
     #setup-skip a:hover { color: var(--text); }
+
+    /* ── SOURCE TABS (kiosk vs. local files) ── */
+    #setup-card { width: 560px; }
+    .src-tabs { display: flex; gap: 8px; }
+    .src-tab {
+      flex: 1; display: flex; flex-direction: column; gap: 3px; text-align: left;
+      padding: 12px 14px; border-radius: 9px; cursor: pointer;
+      background: var(--surface2); border: 1px solid var(--border); color: var(--muted);
+      transition: border-color .15s, background .15s, color .15s;
+    }
+    .src-tab:hover { border-color: var(--border-h); color: var(--text); }
+    .src-tab.active {
+      border-color: var(--accent); background: rgba(59,130,246,.10); color: var(--text);
+    }
+    .src-tab .t { font-size: 12.5px; font-weight: 700; display: flex; align-items: center; gap: 6px; }
+    .src-tab .d { font-size: 10.5px; color: var(--subtle); line-height: 1.45; }
+    .src-tab .badge {
+      font-size: 9px; font-weight: 700; letter-spacing: .4px; padding: 1px 6px;
+      border-radius: 10px; background: rgba(59,130,246,.2); color: var(--accent-lt);
+    }
+    .src-pane { display: none; flex-direction: column; gap: 16px; }
+    .src-pane.active { display: flex; }
+
+    .setup-field { display: flex; flex-direction: column; gap: 5px; }
+    .setup-field label { font-size: 11px; font-weight: 600; color: var(--muted); }
+    .setup-select, .setup-input {
+      width: 100%; padding: 8px 10px; border-radius: 6px; font-size: 12px;
+      background: var(--bg); border: 1px solid var(--border); color: var(--text);
+      outline: none; transition: border-color .15s;
+    }
+    .setup-select:focus, .setup-input:focus { border-color: var(--accent); }
+    .setup-select:disabled { opacity: .45; cursor: not-allowed; }
+    .setup-grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+    .setup-btn-primary {
+      width: 100%; padding: 10px; border-radius: 7px; border: 1px solid var(--accent);
+      background: rgba(59,130,246,.15); color: var(--accent-lt);
+      font-size: 12.5px; font-weight: 700; cursor: pointer; transition: background .15s;
+    }
+    .setup-btn-primary:hover:not(:disabled) { background: rgba(59,130,246,.28); }
+    .setup-btn-primary:disabled { opacity: .4; cursor: not-allowed; }
+
+    #load-progress { display: none; flex-direction: column; gap: 6px; }
+    #load-progress.on { display: flex; }
+    .prog-track { height: 5px; border-radius: 3px; background: var(--border); overflow: hidden; }
+    .prog-fill  { height: 100%; width: 0%; background: var(--accent); transition: width .2s; }
+    .prog-text  { font-size: 10.5px; color: var(--muted); }
+    .prog-text.err { color: #f87171; }
+    .prog-text.ok  { color: #4ade80; }
+
+    #no-stores-hint {
+      font-size: 11px; color: var(--subtle); line-height: 1.6;
+      background: var(--bg); border: 1px dashed var(--border); border-radius: 8px; padding: 12px 14px;
+    }
+    #no-stores-hint a { color: var(--accent-lt); text-decoration: underline; }
 
     /* ── SCROLLBAR ── */
     ::-webkit-scrollbar { width: 5px; height: 5px; }
@@ -274,6 +330,20 @@
     }
     .elem-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
     .elem-hidden { color: var(--muted); font-size: 10px; margin-left: auto; flex-shrink: 0; }
+    .elem-oob { color: #f87171; font-size: 10px; margin-left: auto; flex-shrink: 0; }
+
+    /* Elements that fall outside the screen bounds */
+    .elem-overlay.out-of-bounds {
+      outline: 2px dashed #f87171;
+      outline-offset: -2px;
+    }
+    #oob-warning {
+      display: flex; align-items: flex-start; gap: 8px;
+      background: rgba(248,113,113,.08); border: 1px solid rgba(248,113,113,.35);
+      color: #fca5a5; border-radius: 7px; padding: 8px 12px; margin-bottom: 10px;
+      font-size: 11px; line-height: 1.55; flex-shrink: 0; max-width: 100%;
+    }
+    #oob-warning b { color: #f87171; }
 
     /* ── CANVAS AREA ── */
     #canvas-area {
@@ -478,55 +548,110 @@
 <div id="setup-overlay">
   <div id="setup-card">
 
+    <a href="dashboard.html" style="display:inline-flex;align-items:center;gap:5px;align-self:flex-start;color:#64748b;font-size:11px;font-weight:500;text-decoration:none;padding:4px 10px;border-radius:5px;border:1px solid #334155;transition:color .15s,border-color .15s,background .15s;margin-bottom:4px;" onmouseover="this.style.color='#e2e8f0';this.style.borderColor='#4a6589';this.style.background='rgba(255,255,255,.04)'" onmouseout="this.style.color='#64748b';this.style.borderColor='#334155';this.style.background='transparent'">← Back to Menu</a>
+
     <div id="setup-logo">
       <span style="font-size:36px;">🖥</span>
       <span class="title">Kiosk UI Editor</span>
-      <span class="sub">Load your files to begin</span>
+      <span class="sub">Choose where to load the kiosk screens from</span>
     </div>
 
-    <!-- Step 1 – INI -->
-    <div class="setup-step">
-      <div class="setup-step-header">
-        <span class="setup-num" id="snum-ini">1</span>
-        <span class="setup-step-label">Load the .ini configuration file</span>
+    <!-- Source picker -->
+    <div class="src-tabs">
+      <div class="src-tab active" id="tab-kiosk" onclick="setSource('kiosk')">
+        <span class="t">🔌 From the kiosk <span class="badge">FASTEST</span></span>
+        <span class="d">Pulls the layout and all screen images automatically</span>
       </div>
-      <div class="setup-row">
-        <label class="setup-file-btn">
-          📂 Choose .ini file
-          <input type="file" id="setup-ini-input" accept=".ini,.INI" style="display:none">
-        </label>
-        <span class="setup-status" id="setup-ini-status">No file selected</span>
+      <div class="src-tab" id="tab-files" onclick="setSource('files')">
+        <span class="t">📂 From my computer</span>
+        <span class="d">Use an .ini file and an images folder you already have</span>
       </div>
     </div>
 
-    <!-- Step 2 – Images -->
-    <div class="setup-step">
-      <div class="setup-step-header">
-        <span class="setup-num" id="snum-img">2</span>
-        <span class="setup-step-label">Load the screens image folder</span>
+    <!-- ── PANE A: load from a connected kiosk ── -->
+    <div class="src-pane active" id="pane-kiosk">
+      <div id="no-stores-hint" style="display:none">
+        No store has a Config Engine connection yet.<br>
+        Set one up in the <a href="backend-editor.html">Backend Editor</a> (edit a store and fill in
+        host, user and password), or switch to <b>From my computer</b> above.
       </div>
-      <div class="setup-row">
-        <label class="setup-file-btn" title="Select the entire screens folder at once">
-          📁 Choose folder
-          <input type="file" id="setup-img-folder" webkitdirectory multiple style="display:none">
-        </label>
-        <label class="setup-file-btn" title="Select individual image files">
-          🖼 Choose files
-          <input type="file" id="setup-img-files" accept="image/*,.jpg,.jpeg,.png,.bmp,.gif" multiple style="display:none">
-        </label>
-        <span class="setup-status" id="setup-img-status">No images loaded</span>
+
+      <div id="kiosk-form" style="display:flex;flex-direction:column;gap:14px">
+        <div class="setup-grid2">
+          <div class="setup-field">
+            <label for="sel-store">Store</label>
+            <select class="setup-select" id="sel-store"></select>
+          </div>
+          <div class="setup-field">
+            <label for="sel-kiosk">Kiosk</label>
+            <select class="setup-select" id="sel-kiosk"></select>
+          </div>
+        </div>
+        <div class="setup-grid2">
+          <div class="setup-field">
+            <label for="sel-screenset">Screen set</label>
+            <select class="setup-select" id="sel-screenset" disabled>
+              <option>— load first —</option>
+            </select>
+          </div>
+          <div class="setup-field">
+            <label for="sel-language">Language</label>
+            <select class="setup-select" id="sel-language" disabled>
+              <option>— load first —</option>
+            </select>
+          </div>
+        </div>
+        <button class="setup-btn-primary" id="btn-load-kiosk" onclick="loadFromKiosk()">
+          ⬇ Load layout &amp; screens
+        </button>
+        <div id="load-progress">
+          <div class="prog-track"><div class="prog-fill" id="prog-fill"></div></div>
+          <div class="prog-text" id="prog-text"></div>
+        </div>
       </div>
     </div>
 
-    <!-- Notice -->
-    <div id="setup-notice">
-      <span class="icon">⚠️</span>
-      <div class="body">
-        <strong>Important:</strong> The background filenames referenced inside the <code>.ini</code>
-        file (e.g. <code>Background=01-Start-Multi.jpg</code>) must <strong>exactly match</strong>
-        the image filenames in your screens folder.
-        Matching is <strong>case-insensitive</strong>, so <code>Start.JPG</code> and
-        <code>start.jpg</code> are treated the same.
+    <!-- ── PANE B: manual files ── -->
+    <div class="src-pane" id="pane-files">
+      <div class="setup-step">
+        <div class="setup-step-header">
+          <span class="setup-num" id="snum-ini">1</span>
+          <span class="setup-step-label">Load the .ini configuration file</span>
+        </div>
+        <div class="setup-row">
+          <label class="setup-file-btn">
+            📂 Choose .ini file
+            <input type="file" id="setup-ini-input" accept=".ini,.INI" style="display:none">
+          </label>
+          <span class="setup-status" id="setup-ini-status">No file selected</span>
+        </div>
+      </div>
+
+      <div class="setup-step">
+        <div class="setup-step-header">
+          <span class="setup-num" id="snum-img">2</span>
+          <span class="setup-step-label">Load the screens image folder</span>
+        </div>
+        <div class="setup-row">
+          <label class="setup-file-btn" title="Select the entire screens folder at once">
+            📁 Choose folder
+            <input type="file" id="setup-img-folder" webkitdirectory multiple style="display:none">
+          </label>
+          <label class="setup-file-btn" title="Select individual image files">
+            🖼 Choose files
+            <input type="file" id="setup-img-files" accept="image/*,.jpg,.jpeg,.png,.bmp,.gif" multiple style="display:none">
+          </label>
+          <span class="setup-status" id="setup-img-status">No images loaded</span>
+        </div>
+      </div>
+
+      <div id="setup-notice">
+        <span class="icon">⚠️</span>
+        <div class="body">
+          The image filenames must match the <code>Background=</code> values inside the
+          <code>.ini</code>. Matching ignores upper/lower case, so <code>Start.JPG</code> and
+          <code>start.jpg</code> both work.
+        </div>
       </div>
     </div>
 
@@ -815,7 +940,165 @@ function openEditor() {
 
 function checkSetupReady() {
   const ready = iniData !== null && Object.keys(images).length > 0;
-  document.getElementById('setup-open-btn').disabled = !ready;
+  const btn = document.getElementById('setup-open-btn');
+  btn.disabled = !ready;
+  btn.textContent = ready ? 'Open Editor →'
+    : (iniData === null ? 'Load a layout to continue' : 'Load the screen images to continue');
+}
+
+/* ── LOAD FROM A CONNECTED KIOSK ─────────────────────────────────────────────
+   Reuses the stores/kiosks and Config Engine connection configured in the
+   Backend Editor (shared via localStorage 'evo_companies'). Read-only. */
+const EVO_HDR = { 'Content-Type': 'application/json', 'X-Evo-Token': 'EvoAssist2025InternalToken' };
+const _kPass  = {};   // store id -> password, in memory for this session only
+let _kManifest = null;
+
+function setSource(which) {
+  document.getElementById('tab-kiosk').classList.toggle('active', which === 'kiosk');
+  document.getElementById('tab-files').classList.toggle('active', which === 'files');
+  document.getElementById('pane-kiosk').classList.toggle('active', which === 'kiosk');
+  document.getElementById('pane-files').classList.toggle('active', which === 'files');
+}
+
+function getConnectedStores() {
+  let cos = [];
+  try { cos = JSON.parse(localStorage.getItem('evo_companies') || '[]'); } catch (e) {}
+  const out = [];
+  cos.forEach(co => (co.stores || []).forEach(s => {
+    if (s.tpi && s.tpi.host) out.push({ co, store: s });
+  }));
+  return out;
+}
+
+function initKioskPicker() {
+  const list = getConnectedStores();
+  const form = document.getElementById('kiosk-form');
+  const hint = document.getElementById('no-stores-hint');
+  if (!list.length) {
+    form.style.display = 'none'; hint.style.display = '';
+    setSource('files');
+    return;
+  }
+  hint.style.display = 'none'; form.style.display = '';
+  const sel = document.getElementById('sel-store');
+  sel.innerHTML = list.map((e, i) => `<option value="${i}">${e.co.name} › ${e.store.name}</option>`).join('');
+  sel.onchange = fillKioskSelect;
+  fillKioskSelect();
+}
+
+function fillKioskSelect() {
+  const list = getConnectedStores();
+  const entry = list[parseInt(document.getElementById('sel-store').value || '0', 10)];
+  const sel = document.getElementById('sel-kiosk');
+  const kiosks = (entry && entry.store.kiosks) || [];
+  if (!kiosks.length) {
+    sel.innerHTML = '<option value="">— no kiosks loaded for this store —</option>';
+  } else {
+    sel.innerHTML = kiosks.map(k => `<option value="${k.computerName}">${k.computerName}</option>`).join('');
+  }
+  document.getElementById('btn-load-kiosk').disabled = !kiosks.length;
+}
+
+function setProg(pct, msg, kind) {
+  document.getElementById('load-progress').classList.add('on');
+  document.getElementById('prog-fill').style.width = pct + '%';
+  const t = document.getElementById('prog-text');
+  t.textContent = msg;
+  t.className = 'prog-text' + (kind ? ' ' + kind : '');
+}
+
+function currentConn() {
+  const list = getConnectedStores();
+  const entry = list[parseInt(document.getElementById('sel-store').value || '0', 10)];
+  if (!entry) return null;
+  const cn = document.getElementById('sel-kiosk').value;
+  if (!cn) return null;
+  return { entry, cn, tpi: entry.store.tpi, storeId: entry.store.id };
+}
+
+async function loadFromKiosk() {
+  const c = currentConn();
+  if (!c) return;
+  let pass = _kPass[c.storeId];
+  if (!pass) {
+    pass = prompt(`Password for "${c.tpi.user || 'user'}" at ${c.tpi.host}:`);
+    if (pass === null) return;
+    _kPass[c.storeId] = pass;
+  }
+  const btn = document.getElementById('btn-load-kiosk');
+  btn.disabled = true;
+  const base = { host: c.tpi.host, user: c.tpi.user, pass, computerId: c.tpi.computerId || '1' };
+
+  try {
+    setProg(5, 'Connecting to the kiosk…');
+    const res = await fetch('/api/tpi/screens', {
+      method: 'POST', headers: EVO_HDR,
+      body: JSON.stringify(Object.assign({}, base, { computerName: c.cn }))
+    });
+    const data = await res.json();
+    if (!data.ok) {
+      if (/credential/i.test(data.err || '')) delete _kPass[c.storeId];
+      setProg(0, 'Failed: ' + (data.err || 'unknown error'), 'err');
+      return;
+    }
+    _kManifest = data;
+
+    // Layout is ready — feed it into the editor exactly like a loaded .ini
+    iniData = parseINI(data.ini);
+    const gen = iniData.sections['General'] || {};
+    SW = parseInt(gen['Screen Width']  || '1080', 10);
+    SH = parseInt(gen['Screen Height'] || '1920', 10);
+    iniName = c.cn + '_frontEnd.ini';
+    $iniName.textContent = iniName;
+    $exportBtn.disabled = false;
+    buildScreenList();
+    const first = getScreenSections()[0];
+    if (first) selectScreen(first);
+
+    // Populate screen set / language pickers (default to the first of each)
+    const ssSel = document.getElementById('sel-screenset');
+    ssSel.innerHTML = (data.screenSets || []).map(s => `<option value="${s}">${s}</option>`).join('');
+    ssSel.disabled = false;
+    const lgSel = document.getElementById('sel-language');
+    lgSel.innerHTML = (data.languages || []).map(l => `<option value="${l.Code}">${l.Name} (${l.Code})</option>`).join('');
+    lgSel.disabled = false;
+
+    await downloadScreenImages(base, ssSel.value, lgSel.value);
+    // Re-fetch images when the user changes screen set or language
+    ssSel.onchange = () => downloadScreenImages(base, ssSel.value, lgSel.value);
+    lgSel.onchange = () => downloadScreenImages(base, ssSel.value, lgSel.value);
+  } catch (e) {
+    setProg(0, 'Connection error — is the EVO Assist server running?', 'err');
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+async function downloadScreenImages(base, screenSet, language) {
+  if (!_kManifest) return;
+  const names = _kManifest.images || [];
+  Object.values(images).forEach(u => { if (u.startsWith('blob:')) URL.revokeObjectURL(u); });
+  images = {};
+  let done = 0, failed = 0;
+  for (const name of names) {
+    try {
+      const r = await fetch('/api/tpi/screenimage', {
+        method: 'POST', headers: EVO_HDR,
+        body: JSON.stringify(Object.assign({}, base, { screenSet, language, name }))
+      });
+      const d = await r.json();
+      if (d.ok && d.dataUri) images[name.toLowerCase()] = d.dataUri; else failed++;
+    } catch (e) { failed++; }
+    done++;
+    setProg(Math.round(done / names.length * 100), `Downloading screens… ${done}/${names.length}`);
+  }
+  const got = Object.keys(images).length;
+  $imgCount.textContent = `${got} images`;
+  $imgCount.style.display = 'inline';
+  setProg(100, `✓ Layout and ${got} screens loaded${failed ? ` (${failed} not found on the server)` : ''}`, 'ok');
+  auditLog('load_from_kiosk', `Loaded layout + ${got} screens from kiosk (${screenSet}/${language})`);
+  checkSetupReady();
+  if (curScreen) renderCanvas();
 }
 
 function handleIniFile(file) {
@@ -886,6 +1169,10 @@ document.getElementById('setup-img-folder').addEventListener('change', function(
 document.getElementById('setup-img-files').addEventListener('change', function(e) {
   handleImageFiles(e.target.files);
 });
+
+// Populate the "from the kiosk" picker from the stores configured in the Backend Editor
+initKioskPicker();
+checkSetupReady();
 
 /* ═══════════════════════════════════════════════════════════════
    ZOOM & LABELS
@@ -970,7 +1257,9 @@ function buildElemList() {
   updateRemoveNavBtn();
   names.forEach(name => {
     const el = elems[name];
-    const hidden = el.LocationX < 0 || el.LocationY < 0 || el.Width <= 0 || el.Height <= 0;
+    const disabled = el.Width <= 0 || el.Height <= 0;          // 0-sized = turned off
+    const offScreen = !disabled && (el.LocationX < 0 || el.LocationY < 0 ||
+                      (el.LocationX + el.Width) > SW || (el.LocationY + el.Height) > SH);
     const item = document.createElement('div');
     item.className = 'elem-item' + (selElem === name ? ' active' : '');
     item.dataset.elem = name;
@@ -978,7 +1267,8 @@ function buildElemList() {
     item.innerHTML = `
       <span class="elem-dot" style="background:rgba(${elemRgb(name)},.85)"></span>
       <span class="elem-name">${name}</span>
-      ${hidden ? '<span class="elem-hidden">hidden</span>' : ''}
+      ${disabled ? '<span class="elem-hidden">disabled</span>' : ''}
+      ${offScreen ? '<span class="elem-oob">off-screen</span>' : ''}
     `;
     item.addEventListener('click', () => selectElement(name));
     $elemList.appendChild(item);
@@ -1096,17 +1386,40 @@ function renderCanvas() {
     $canvasWrap.appendChild(noBg);
   }
 
-  // Elements
+  // Elements — everything positioned is drawn, including elements that sit partly
+  // (or fully) outside the screen. Those get flagged instead of silently dropped,
+  // since a negative/oversized coordinate is usually a real config mistake.
   const elems = extractElements(sd);
+  const offScreen = [];
   for (const name of Object.keys(elems)) {
     const el = elems[name];
     if (el.LocationX === undefined) continue;
-    if (el.LocationX < 0 || el.LocationY < 0) continue;
-    if (el.Width <= 0 || el.Height <= 0) continue;
+    if (el.Width <= 0 || el.Height <= 0) continue;   // genuinely disabled (0-sized)
+
+    const out = el.LocationX < 0 || el.LocationY < 0 ||
+                (el.LocationX + el.Width)  > SW ||
+                (el.LocationY + el.Height) > SH;
 
     const div = createElemOverlay(name, el);
+    if (out) {
+      div.classList.add('out-of-bounds');
+      div.title = `${name}: ${el.Width}×${el.Height} @ ${el.LocationX},${el.LocationY} — outside the ${SW}×${SH} screen`;
+      offScreen.push(`${name} (${el.LocationX},${el.LocationY} ${el.Width}×${el.Height})`);
+    }
     $canvasWrap.appendChild(div);
   }
+  renderOffScreenWarning(offScreen);
+}
+
+// Banner above the canvas listing elements that fall outside the screen
+function renderOffScreenWarning(list) {
+  const old = document.getElementById('oob-warning');
+  if (old) old.remove();
+  if (!list.length) return;
+  const bar = document.createElement('div');
+  bar.id = 'oob-warning';
+  bar.innerHTML = `<span>⚠</span><span><b>${list.length} element${list.length > 1 ? 's' : ''} outside the ${SW}×${SH} screen:</b> ${list.join(' · ')}</span>`;
+  $canvasArea.insertBefore(bar, $canvasArea.firstChild);
 }
 
 // Canvas background click — registered ONCE, not inside renderCanvas
@@ -1564,5 +1877,6 @@ document.addEventListener('keydown', e => {
   }
 });
 </script>
+<script src="session-guard.js"></script>
 </body>
 </html>

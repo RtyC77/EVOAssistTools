@@ -7,7 +7,7 @@ const STORAGE_LOCKOUT = 'evo_lockout';
 const STORAGE_AUDIT   = 'evo_audit';
 const MAX_ATTEMPTS    = 5;
 const LOCKOUT_MINUTES = 15;
-const SESSION_TTL_MS  = 24 * 60 * 60 * 1000; // 24 h
+const SESSION_TTL_MS  = 20 * 60 * 1000; // 20 min inactivity
 const MAX_AUDIT       = 1000;
 const ALLOWED_DOMAIN  = '@lanevo.com.br';
 
@@ -220,33 +220,77 @@ async function doLogin(emailRaw, password) {
   // Always hash (even for unknown users) to prevent timing-based user enumeration
   const hash = await hashPassword(password);
 
-  if (!user || !safeEqual(hash, user.passwordHash)) {
-    recordFailedAttempt(email);
-    addAuditLog('Auth', 'login_failed', `Failed login attempt for: ${email}`);
-    const lockNow = checkLocked(email);
-    if (lockNow.locked)
-      return { ok: false, msg: `Too many failed attempts. Account locked for ${LOCKOUT_MINUTES} minutes.` };
-    return { ok: false, msg: 'Invalid credentials. Please try again.' };
+  // ── Local auth ────────────────────────────────────────────────────────────
+  if (user && safeEqual(hash, user.passwordHash)) {
+    clearLockout(email);
+    const session = {
+      email:        user.email,
+      role:         user.role,
+      loginTime:    Date.now(),
+      lastActivity: Date.now(),
+      token:        secureToken()
+    };
+    saveSession(session);
+    addAuditLog('Auth', 'login', `Logged in as ${user.role}`);
+    // Sync to server — include hash so cross-machine auth stays current
+    syncUserToServer({
+      email:        user.email,
+      name:         user.name      || '',
+      username:     user.username  || '',
+      role:         user.role      || 'user',
+      createdAt:    user.createdAt || Date.now(),
+      passwordHash: hash
+    });
+    return { ok: true, role: user.role };
   }
 
-  clearLockout(email);
-  const session = {
-    email:     user.email,
-    role:      user.role,
-    loginTime: Date.now(),
-    token:     secureToken()
-  };
-  saveSession(session);
-  addAuditLog('Auth', 'login', `Logged in as ${user.role}`);
-  // Sync to server so admin panel shows this user across all machines
-  syncUserToServer({
-    email:     user.email,
-    name:      user.name      || '',
-    username:  user.username  || '',
-    role:      user.role      || 'user',
-    createdAt: user.createdAt || Date.now()
-  });
-  return { ok: true, role: user.role };
+  // ── Server auth fallback (user registered on a different machine) ─────────
+  try {
+    const resp = await fetch('/api/auth/verify', {
+      method:  'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Evo-Token': 'EvoAssist2025InternalToken' },
+      body:    JSON.stringify({ email, passwordHash: hash })
+    });
+    if (resp.ok) {
+      const result = await resp.json();
+      if (result.ok && result.user) {
+        const su = result.user;
+        // Merge server user into local storage (with hash so next login works offline)
+        const allUsers = getUsers();
+        const idx = allUsers.findIndex(u => u.email === email);
+        const merged = {
+          email:        su.email,
+          name:         su.name      || '',
+          username:     su.username  || '',
+          role:         su.role      || 'user',
+          createdAt:    su.createdAt || Date.now(),
+          passwordHash: hash
+        };
+        if (idx >= 0) { Object.assign(allUsers[idx], merged); }
+        else          { allUsers.push(merged); }
+        saveUsers(allUsers);
+        clearLockout(email);
+        const session = {
+          email:        su.email,
+          role:         su.role || 'user',
+          loginTime:    Date.now(),
+          lastActivity: Date.now(),
+          token:        secureToken()
+        };
+        saveSession(session);
+        addAuditLog('Auth', 'login', `Logged in as ${su.role || 'user'} (server auth)`);
+        return { ok: true, role: su.role || 'user' };
+      }
+    }
+  } catch(e) { /* server unreachable — fall through to failure */ }
+
+  // ── Auth failed ───────────────────────────────────────────────────────────
+  recordFailedAttempt(email);
+  addAuditLog('Auth', 'login_failed', `Failed login attempt for: ${email}`);
+  const lockNow = checkLocked(email);
+  if (lockNow.locked)
+    return { ok: false, msg: `Too many failed attempts. Account locked for ${LOCKOUT_MINUTES} minutes.` };
+  return { ok: false, msg: 'Invalid credentials. Please try again.' };
 }
 
 // ── REGISTER ──────────────────────────────────────────────────────────────────
@@ -302,8 +346,8 @@ async function doRegister(nameRaw, usernameRaw, emailRaw, password, passwordConf
   users.push({ name, username, email, passwordHash, role: 'user', createdAt });
   saveUsers(users);
   addAuditLog('Auth', 'register', `New account created: ${name} (@${username}) — ${email}`);
-  // Sync to server (no password hash)
-  syncUserToServer({ email, name, username, role: 'user', createdAt });
+  // Sync to server including hash so any machine can authenticate this user
+  syncUserToServer({ email, name, username, role: 'user', createdAt, passwordHash });
   return { ok: true };
 }
 

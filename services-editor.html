@@ -4,8 +4,9 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Services Editor — EVO ASSIST</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <script>
-  (function(){try{var s=JSON.parse(localStorage.getItem('evo_session'));if(!s||!s.token||(Date.now()-s.loginTime)>86400000){localStorage.removeItem('evo_session');location.replace('index.html');}}catch(e){location.replace('index.html');}})();
+  (function(){try{var s=JSON.parse(localStorage.getItem('evo_session'));if(!s||!s.token||(Date.now()-(s.lastActivity||s.loginTime))>1200000){localStorage.removeItem('evo_session');location.replace('index.html?expired=1');}}catch(e){location.replace('index.html');}})();
   </script>
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -608,6 +609,9 @@
 ════════════════════════════════════════════════════════════════════════════ -->
 <div id="setup-overlay">
   <div class="setup-card">
+    <div style="text-align:left;margin-bottom:8px">
+      <a href="dashboard.html" style="display:inline-flex;align-items:center;gap:5px;color:#4a6080;font-size:11px;font-weight:500;text-decoration:none;padding:4px 10px;border-radius:5px;border:1px solid #1e2d45;transition:color .15s,border-color .15s,background .15s;" onmouseover="this.style.color='#e8edf5';this.style.borderColor='#2e4268';this.style.background='rgba(255,255,255,.04)'" onmouseout="this.style.color='#4a6080';this.style.borderColor='#1e2d45';this.style.background='transparent'">← Back to Menu</a>
+    </div>
     <span class="setup-icon">🔧</span>
     <div class="setup-title">Services Editor</div>
     <div class="setup-desc">
@@ -1213,5 +1217,6 @@ function esc(s) {
     .replace(/"/g, '&quot;');
 }
 </script>
+<script src="session-guard.js"></script>
 </body>
 </html>

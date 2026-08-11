@@ -1,8 +1,9 @@
 # Runtime log files
 Logs/
 
-# Server-side user registry (runtime data)
+# Server-side runtime data
 users.json
+companies.json
 
 # Local test / scratch folders
 Kiosk Testes/
