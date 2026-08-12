@@ -821,6 +821,118 @@ while ($true) {
       }
     }
 
+    # ── API: POST /api/tpi/setfrontend — WRITE one kiosk's front-end layout ─────
+    # Body: { host, user, pass, computerId, computerName, ini }
+    # Mirror of /api/tpi/setkiosk but swaps ONLY the frontEnd section: fetches the
+    # kiosk's current full config, replaces frontEnd with the submitted INI, and
+    # posts it back so backEnd and buttonsSet are preserved untouched. setKiosk
+    # drops the socket without a clean reply, so success is confirmed by re-reading.
+    # This MUTATES the store — only used when the operator explicitly sends edits.
+    elseif ($urlPath -eq '/api/tpi/setfrontend' -and $method -eq 'POST') {
+      try {
+        $tok = Get-Header $req 'X-Evo-Token'
+        if ($tok -ne $apiToken) { Json-Response $stream '{"ok":false,"err":"unauthorized"}'; continue }
+        $bodyStr = (Read-RequestBody $stream $req $buf $read).Trim()
+        if ($bodyStr -eq '') { Json-Response $stream '{"ok":false,"err":"empty body"}'; continue }
+        $cfg = $bodyStr | ConvertFrom-Json
+
+        $host2  = ([string]$cfg.host).Trim().TrimEnd('/')
+        $user   = [string]$cfg.user
+        $pass   = [string]$cfg.pass
+        $compId = if ($cfg.PSObject.Properties['computerId'] -and "$($cfg.computerId)" -ne '') { $cfg.computerId } else { 1 }
+        $cn     = [string]$cfg.computerName
+        $newIni = [string]$cfg.ini
+        $sset   = if ($cfg.PSObject.Properties['screenSet']) { [string]$cfg.screenSet } else { '' }
+        if ($host2 -eq '')  { Json-Response $stream '{"ok":false,"err":"missing host"}'; continue }
+        if ($cn -eq '')     { Json-Response $stream '{"ok":false,"err":"missing computerName"}'; continue }
+        if ($newIni.Trim() -eq '') { Json-Response $stream '{"ok":false,"err":"empty layout"}'; continue }
+        if ($host2 -notmatch '^https?://') { $host2 = "http://$host2" }
+
+        try { [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12 } catch {}
+        [Net.ServicePointManager]::ServerCertificateValidationCallback = { $true }
+
+        $loginBody = @{ credentials = @{ user = $user; pass = $pass; computerId = $compId } } | ConvertTo-Json -Compress
+        $login = Invoke-RestMethod -Uri "$host2/login/dcsLogin" -Method POST -Body $loginBody -ContentType 'application/json' -TimeoutSec 15
+        if (-not $login.body -or -not $login.body.authorized) {
+          $ec = if ($login.body) { $login.body.errorCode } else { -1 }
+          $msg = if ($ec -eq 1) { 'invalid credentials' } else { "login failed (code $ec)" }
+          Json-Response $stream ('{"ok":false,"err":"' + $msg + '"}'); continue
+        }
+        $t = $login.body.token; $e = $login.body.empId; $un = $login.body.userName
+
+        $authBody = @{ token = $t; empId = $e; userName = $un } | ConvertTo-Json -Compress
+        $list = Invoke-RestMethod -Uri "$host2/kioskv15/getAll" -Method POST -Body $authBody -ContentType 'application/json' -TimeoutSec 15
+        $kioskObj = @($list.body) | Where-Object { [string]$_.ComputerName -eq $cn } | Select-Object -First 1
+        if ($null -eq $kioskObj) { Json-Response $stream '{"ok":false,"err":"kiosk not found"}'; continue }
+
+        $getBody = @{ token = $t; empId = $e; userName = $un; computer = $kioskObj } | ConvertTo-Json -Compress -Depth 6
+        $curr = Invoke-RestMethod -Uri "$host2/kioskv15/getKioskConfig" -Method POST -Body $getBody -ContentType 'application/json' -TimeoutSec 20
+        if (-not $curr.body -or -not $curr.body.frontEnd) { Json-Response $stream '{"ok":false,"err":"kiosk has no front-end config"}'; continue }
+
+        # Rebuild frontEnd from the submitted INI, keeping backEnd/buttonsSet as-is.
+        $newFe = ConvertFrom-Ini $newIni
+
+        # INI can only express scalars, so values like General.openTime /
+        # closeTime, CartProducts Screen.Pages and Languages.list are lost in the
+        # round-trip. Carry them over from the live config — dropping them makes
+        # setKiosk silently reject the whole frontEnd (verified against the lab).
+        foreach ($sp in $curr.body.frontEnd.PSObject.Properties) {
+          $liveSec = $sp.Value
+          if ($null -eq $liveSec -or -not $liveSec.PSObject) { continue }
+          foreach ($kp in $liveSec.PSObject.Properties) {
+            $v = $kp.Value
+            if (-not ($v -is [System.Array] -or $v -is [System.Management.Automation.PSCustomObject])) { continue }
+            if (-not $newFe.Contains($sp.Name)) { $newFe[$sp.Name] = [ordered]@{} }
+            $newFe[$sp.Name][$kp.Name] = $v
+          }
+        }
+
+        # The admin UI adds General.ScreenSet on save and the server REQUIRES it —
+        # without it setKiosk silently ignores the frontEnd (verified against the lab).
+        if ($sset -ne '') {
+          if (-not $newFe.Contains('General')) { $newFe['General'] = [ordered]@{} }
+          $newFe['General']['ScreenSet'] = $sset
+        }
+        $o = $curr.body
+        $o.frontEnd = $newFe
+        $o | Add-Member -NotePropertyName token    -NotePropertyValue $t  -Force
+        $o | Add-Member -NotePropertyName empId    -NotePropertyValue $e  -Force
+        $o | Add-Member -NotePropertyName userName -NotePropertyValue $un -Force
+        $o | Add-Member -NotePropertyName computer -NotePropertyValue $kioskObj -Force
+        $setPayload = $o | ConvertTo-Json -Depth 25 -Compress
+
+        try {
+          Invoke-RestMethod -Uri "$host2/kioskv15/setKiosk" -Method POST -Body $setPayload -ContentType 'application/json' -TimeoutSec 60 | Out-Null
+        } catch { }
+
+        # Confirm by re-reading and comparing the geometry keys we just sent
+        Start-Sleep -Milliseconds 800
+        $login2 = Invoke-RestMethod -Uri "$host2/login/dcsLogin" -Method POST -Body $loginBody -ContentType 'application/json' -TimeoutSec 15
+        $vBody = @{ token = $login2.body.token; empId = $login2.body.empId; userName = $login2.body.userName; computer = $kioskObj } | ConvertTo-Json -Compress -Depth 6
+        $vCfg  = Invoke-RestMethod -Uri "$host2/kioskv15/getKioskConfig" -Method POST -Body $vBody -ContentType 'application/json' -TimeoutSec 20
+        $mismatch = 0; $checked = 0
+        if ($vCfg.body -and $vCfg.body.frontEnd) {
+          $live = $vCfg.body.frontEnd
+          foreach ($secName in $newFe.Keys) {
+            if ($secName -eq 'General') { continue }
+            $liveSec = $live.$secName
+            if ($null -eq $liveSec) { continue }
+            foreach ($k in $newFe[$secName].Keys) {
+              if ($k -notmatch 'Location(X|Y)$|Width$|Height$') { continue }
+              $checked++
+              if ("$($liveSec.$k)".Trim() -ne "$($newFe[$secName][$k])".Trim()) { $mismatch++ }
+            }
+          }
+        }
+        $verified = ($checked -gt 0 -and $mismatch -eq 0)
+        Json-Response $stream ('{"ok":true,"verified":' + ($(if ($verified) {'true'} else {'false'})) +
+          ',"checked":' + $checked + ',"mismatched":' + $mismatch + '}')
+      } catch {
+        $emsg = ("$($_.Exception.Message)" -replace '\\', '\\' -replace '"', '\"' -replace '[\r\n]+', ' ')
+        Json-Response $stream ('{"ok":false,"err":"' + $emsg + '"}')
+      }
+    }
+
     # ── API: POST /api/tpi/screens — READ-ONLY: front-end layout INI + image list ─
     # Body: { host, user, pass, computerId, computerName }
     # Returns the kiosk's frontEnd config as INI text (what the Kiosk UI Editor

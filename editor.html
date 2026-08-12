@@ -248,6 +248,54 @@
     }
     #export-btn:disabled { opacity: .4; cursor: default; }
 
+    #send-kiosk-btn {
+      background: rgba(34,197,94,.16); border: 1px solid rgba(34,197,94,.5);
+      color: #4ade80; padding: 5px 14px; border-radius: 5px; cursor: pointer;
+      font-size: 12px; font-weight: 600; white-space: nowrap;
+      transition: background .15s, opacity .15s;
+    }
+    #send-kiosk-btn:hover:not(:disabled) { background: rgba(34,197,94,.28); }
+    #send-kiosk-btn:disabled { opacity: .5; cursor: default; }
+
+    /* ── BUSINESS RULES BAR ── */
+    #rules-bar {
+      flex-shrink: 0; border-bottom: 1px solid var(--border); background: var(--surface);
+    }
+    #rules-head {
+      display: flex; align-items: center; gap: 10px;
+      padding: 7px 14px; cursor: pointer; user-select: none;
+    }
+    #rules-head:hover { background: rgba(255,255,255,.03); }
+    #rules-toggle { font-size: 12px; font-weight: 700; color: var(--text); white-space: nowrap; }
+    #rules-select, #rules-filter {
+      background: var(--bg); border: 1px solid var(--border); color: var(--text);
+      border-radius: 5px; padding: 4px 8px; font-size: 11.5px; outline: none;
+    }
+    #rules-select { max-width: 240px; }
+    #rules-filter { width: 170px; margin-left: auto; }
+    #rules-filter:focus, #rules-select:focus { border-color: var(--accent); }
+    #rules-count { font-size: 11px; color: var(--subtle); white-space: nowrap; }
+    #rules-caret { color: var(--muted); font-size: 11px; transition: transform .2s; }
+    #rules-bar.open #rules-caret { transform: rotate(180deg); }
+    #rules-body { display: none; max-height: 230px; overflow: auto; padding: 0 14px 12px; }
+    #rules-bar.open #rules-body { display: block; }
+    .rule-row {
+      display: flex; gap: 12px; padding: 3px 0; font-size: 11.5px;
+      border-bottom: 1px solid rgba(255,255,255,.04);
+    }
+    .rule-k { color: var(--accent-lt); flex: 0 0 40%; word-break: break-word; padding-top: 4px; }
+    .rule-empty { font-size: 11.5px; color: var(--subtle); padding: 8px 0; font-style: italic; }
+    .rule-v-input {
+      flex: 1; min-width: 0; font-family: inherit; font-size: 11.5px; line-height: 1.45;
+      background: var(--bg); border: 1px solid transparent; color: var(--text);
+      border-radius: 4px; padding: 3px 7px; outline: none; resize: vertical;
+      transition: border-color .15s, background .15s;
+    }
+    .rule-v-input:hover  { border-color: var(--border); }
+    .rule-v-input:focus  { border-color: var(--accent); background: var(--surface); }
+    .rule-v-input.edited { border-color: rgba(251,191,36,.55); background: rgba(251,191,36,.07); }
+    #rules-dirty { font-size: 11px; font-weight: 600; color: #fbbf24; white-space: nowrap; }
+
     /* ── BODY ── */
     #body {
       display: flex;
@@ -694,8 +742,22 @@
     </label>
     <span id="zoom-label">Zoom: 38%</span>
     <input type="range" id="zoom-slider" min="15" max="90" value="38">
+    <button id="send-kiosk-btn" style="display:none" title="Write this layout back to the kiosk">📤 Send to Kiosk</button>
     <button id="export-btn" disabled>⬇ Export INI</button>
   </div>
+</div>
+
+<!-- BUSINESS RULES (non-screen config blocks) -->
+<div id="rules-bar" style="display:none">
+  <div id="rules-head">
+    <span id="rules-toggle">⚙ Business rules</span>
+    <select id="rules-select"></select>
+    <span id="rules-count"></span>
+    <span id="rules-dirty" style="display:none">● unsaved edits</span>
+    <input type="text" id="rules-filter" placeholder="Filter keys…">
+    <span id="rules-caret">▾</span>
+  </div>
+  <div id="rules-body"></div>
 </div>
 
 <!-- BODY -->
@@ -952,6 +1014,7 @@ function checkSetupReady() {
 const EVO_HDR = { 'Content-Type': 'application/json', 'X-Evo-Token': 'EvoAssist2025InternalToken' };
 const _kPass  = {};   // store id -> password, in memory for this session only
 let _kManifest = null;
+let _kSource   = null;   // where the current layout was loaded from (enables "Send to Kiosk")
 
 function setSource(which) {
   document.getElementById('tab-kiosk').classList.toggle('active', which === 'kiosk');
@@ -1042,6 +1105,8 @@ async function loadFromKiosk() {
       return;
     }
     _kManifest = data;
+    // Remember where this layout came from so it can be written back
+    _kSource = { base, computerName: c.cn, storeId: c.storeId, tpi: c.tpi, screenSet: '' };
 
     // Layout is ready — feed it into the editor exactly like a loaded .ini
     iniData = parseINI(data.ini);
@@ -1052,6 +1117,7 @@ async function loadFromKiosk() {
     $iniName.textContent = iniName;
     $exportBtn.disabled = false;
     buildScreenList();
+    buildRulesBar();
     const first = getScreenSections()[0];
     if (first) selectScreen(first);
 
@@ -1063,9 +1129,12 @@ async function loadFromKiosk() {
     lgSel.innerHTML = (data.languages || []).map(l => `<option value="${l.Code}">${l.Name} (${l.Code})</option>`).join('');
     lgSel.disabled = false;
 
+    _kSource.screenSet = ssSel.value;
+    updateSendButton();
+
     await downloadScreenImages(base, ssSel.value, lgSel.value);
     // Re-fetch images when the user changes screen set or language
-    ssSel.onchange = () => downloadScreenImages(base, ssSel.value, lgSel.value);
+    ssSel.onchange = () => { _kSource.screenSet = ssSel.value; downloadScreenImages(base, ssSel.value, lgSel.value); };
     lgSel.onchange = () => downloadScreenImages(base, ssSel.value, lgSel.value);
   } catch (e) {
     setProg(0, 'Connection error — is the EVO Assist server running?', 'err');
@@ -1101,6 +1170,66 @@ async function downloadScreenImages(base, screenSet, language) {
   if (curScreen) renderCanvas();
 }
 
+/* ── SEND THE EDITED LAYOUT BACK TO THE KIOSK (write) ─────────────────────── */
+function updateSendButton() {
+  const btn = document.getElementById('send-kiosk-btn');
+  btn.style.display = _kSource ? '' : 'none';
+}
+
+async function sendLayoutToKiosk() {
+  if (!_kSource || !iniData) return;
+  const { base, computerName, storeId, tpi, screenSet } = _kSource;
+
+  if (!confirm(`Send this layout to kiosk "${computerName}" at ${tpi.host}?\n\n` +
+               `This OVERWRITES the kiosk's live screen layout (screen set: ${screenSet || 'default'}).`)) return;
+
+  // The password is only kept for this session — ask again if it was cleared
+  let pass = _kPass[storeId] || base.pass;
+  if (!pass) {
+    pass = prompt(`Password for "${tpi.user || 'user'}" at ${tpi.host}:`);
+    if (pass === null) return;
+    _kPass[storeId] = pass;
+  }
+
+  const btn = document.getElementById('send-kiosk-btn');
+  const original = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = '⏳ Sending…';
+  try {
+    const res = await fetch('/api/tpi/setfrontend', {
+      method: 'POST', headers: EVO_HDR,
+      body: JSON.stringify({
+        host: base.host, user: base.user, pass,
+        computerId: base.computerId,
+        computerName, screenSet,
+        ini: buildINI(iniData)
+      })
+    });
+    const data = await res.json();
+    if (!data.ok) {
+      if (/credential/i.test(data.err || '')) delete _kPass[storeId];
+      alert('Could not send the layout: ' + (data.err || 'unknown error'));
+      return;
+    }
+    auditLog('send_layout_to_kiosk',
+      `Sent layout to ${computerName} (${screenSet}) — verified: ${data.verified}, checked ${data.checked} keys`);
+    if (data.verified) {
+      clearRulesDirty();
+      alert(`✓ Layout sent to "${computerName}".\n\n${data.checked} coordinates verified against the kiosk.`);
+    } else {
+      alert(`⚠ The layout was sent, but ${data.mismatched} of ${data.checked} coordinates did not match on read-back.\n\n` +
+            `Reload from the kiosk to see what was actually saved.`);
+    }
+  } catch (e) {
+    alert('Connection error — is the EVO Assist server running?');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = original;
+  }
+}
+
+document.getElementById('send-kiosk-btn').addEventListener('click', sendLayoutToKiosk);
+
 function handleIniFile(file) {
   if (!file) return;
   iniName = file.name;
@@ -1116,6 +1245,7 @@ function handleIniFile(file) {
     SH = parseInt(gen['Screen Height'] || '1920', 10);
     $exportBtn.disabled = false;
     buildScreenList();
+    buildRulesBar();
     const first = getScreenSections()[0];
     if (first) selectScreen(first);
     s.textContent = '✓ ' + file.name;
@@ -1205,6 +1335,128 @@ $exportBtn.addEventListener('click', () => {
 /* ═══════════════════════════════════════════════════════════════
    SCREEN LIST
 ═══════════════════════════════════════════════════════════════ */
+/* ═══════════════════════════════════════════════════════════════
+   BUSINESS RULES — non-screen config blocks, shown read-only
+═══════════════════════════════════════════════════════════════ */
+// Fixed blocks, in the order the operator expects them. "Dictionary" is a
+// prefix match because a kiosk has one section per language (Dictionary EN,
+// Dictionary PT, …) and only some of them exist on any given kiosk.
+const _ruleEdited = {};   // section -> { key: true } for values changed in this session
+
+const RULE_BLOCKS = [
+  { label: 'MessageBox Screen',          match: s => s === 'MessageBox Screen' },
+  { label: 'Dictionary',                 match: s => /^Dictionary\b/i.test(s) },
+  { label: 'Languages',                  match: s => s === 'Languages' },
+  { label: 'Payment Services',           match: s => s === 'Payment Services' },
+  { label: 'Product Catalog Conversion', match: s => s === 'Product Catalog Conversion' },
+  { label: 'General',                    match: s => s === 'General' }
+];
+
+function getRuleSections() {
+  if (!iniData) return [];
+  const out = [];
+  RULE_BLOCKS.forEach(b => {
+    iniData.sectionOrder.forEach(s => {
+      if (b.match(s) && !out.includes(s)) out.push(s);
+    });
+  });
+  return out;
+}
+
+function buildRulesBar() {
+  const bar = document.getElementById('rules-bar');
+  const sections = getRuleSections();
+  if (!sections.length) { bar.style.display = 'none'; return; }
+  bar.style.display = '';
+  const sel = document.getElementById('rules-select');
+  const prev = sel.value;
+  sel.innerHTML = sections.map(s => {
+    const n = Object.keys(iniData.sections[s] || {}).length;
+    return `<option value="${s.replace(/"/g,'&quot;')}">${s} (${n})</option>`;
+  }).join('');
+  if (prev && sections.includes(prev)) sel.value = prev;
+  renderRules();
+}
+
+function renderRules() {
+  const sel  = document.getElementById('rules-select');
+  const body = document.getElementById('rules-body');
+  const name = sel.value;
+  const data = (iniData && iniData.sections[name]) || {};
+  const q    = (document.getElementById('rules-filter').value || '').toLowerCase();
+  const keys = Object.keys(data).filter(k =>
+    !q || k.toLowerCase().includes(q) || String(data[k]).toLowerCase().includes(q));
+
+  document.getElementById('rules-count').textContent =
+    `${keys.length}${q ? ` of ${Object.keys(data).length}` : ''} setting${keys.length === 1 ? '' : 's'}`;
+
+  if (!keys.length) {
+    body.innerHTML = `<div class="rule-empty">${q ? 'No setting matches the filter.' : 'This block is empty.'}</div>`;
+    return;
+  }
+  body.innerHTML = '';
+  keys.forEach(k => {
+    const row = document.createElement('div');
+    row.className = 'rule-row';
+
+    const kEl = document.createElement('span');
+    kEl.className = 'rule-k';
+    kEl.textContent = k;
+    kEl.title = k;
+
+    const val = String(data[k]);
+    // Long values (dictionary strings) get a textarea so they stay readable
+    const input = document.createElement(val.length > 60 ? 'textarea' : 'input');
+    input.className = 'rule-v-input';
+    input.value = val;
+    input.spellcheck = false;
+    if (input.tagName === 'TEXTAREA') input.rows = Math.min(4, Math.ceil(val.length / 70));
+    if (_ruleEdited[name] && _ruleEdited[name][k]) input.classList.add('edited');
+
+    // Write straight into iniData so Export and "Send to Kiosk" pick it up.
+    // No re-render here — that would steal focus mid-typing.
+    input.addEventListener('input', () => {
+      iniData.sections[name][k] = input.value;
+      if (!_ruleEdited[name]) _ruleEdited[name] = {};
+      _ruleEdited[name][k] = true;
+      input.classList.add('edited');
+      onRuleChanged(name, k, input.value);
+    });
+
+    row.appendChild(kEl);
+    row.appendChild(input);
+    body.appendChild(row);
+  });
+}
+
+// Clears the "unsaved edits" flag once the layout has been written out
+function clearRulesDirty() {
+  Object.keys(_ruleEdited).forEach(k => delete _ruleEdited[k]);
+  const d = document.getElementById('rules-dirty');
+  if (d) d.style.display = 'none';
+  document.querySelectorAll('.rule-v-input.edited').forEach(i => i.classList.remove('edited'));
+}
+
+// Keeps the canvas in sync when a rule affects it, and flags unsaved work
+function onRuleChanged(section, key, value) {
+  if (section === 'General' && (key === 'Screen Width' || key === 'Screen Height')) {
+    const n = parseInt(value, 10);
+    if (n > 0) {
+      if (key === 'Screen Width') SW = n; else SH = n;
+      if (curScreen) renderCanvas();
+    }
+  }
+  document.getElementById('rules-dirty').style.display = '';
+}
+
+document.getElementById('rules-head').addEventListener('click', e => {
+  // Let the operator use the dropdown / filter without collapsing the panel
+  if (e.target.id === 'rules-select' || e.target.id === 'rules-filter') return;
+  document.getElementById('rules-bar').classList.toggle('open');
+});
+document.getElementById('rules-select').addEventListener('change', renderRules);
+document.getElementById('rules-filter').addEventListener('input', renderRules);
+
 function getScreenSections() {
   if (!iniData) return [];
   return iniData.sectionOrder.filter(s => {
