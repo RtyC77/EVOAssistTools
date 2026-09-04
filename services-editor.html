@@ -5,27 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Services Editor — EVO ASSIST</title>
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="stylesheet" href="theme.css">
   <script>
   (function(){try{var s=JSON.parse(localStorage.getItem('evo_session'));if(!s||!s.token||(Date.now()-(s.lastActivity||s.loginTime))>1200000){localStorage.removeItem('evo_session');location.replace('index.html?expired=1');}}catch(e){location.replace('index.html');}})();
   </script>
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
-    :root {
-      --bg:          #0a0f1e;
-      --surface:     #111827;
-      --surface2:    #1a2236;
-      --border:      #1e2d45;
-      --border-h:    #2e4268;
-      --text:        #e8edf5;
-      --muted:       #8899b4;
-      --subtle:      #4a6080;
-      --accent:      #2563eb;
-      --accent-h:    #3b82f6;
-      --accent-glow: rgba(37, 99, 235, 0.25);
-      --green:       #4ade80;
-      --yellow:      #fbbf24;
-    }
+    /* Palette comes from theme.css — see the note at the top of that file */
 
     html, body {
       height: 100%;
@@ -1218,5 +1205,7 @@ function esc(s) {
 }
 </script>
 <script src="session-guard.js"></script>
+<script src="version.js"></script>
+<script src="ux.js"></script>
 </body>
 </html>

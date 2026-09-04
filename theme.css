@@ -1,0 +1,352 @@
+/* ════════════════════════════════════════════════════════════════════════════
+   EVO ASSIST — shared design system
+   ────────────────────────────────────────────────────────────────────────────
+   Before this file each page carried its own :root block, and ten tokens
+   disagreed across them (--surface was #111827 on four pages and #1e293b on
+   another, --accent was #2563eb here and #3b82f6 there). Everything now comes
+   from one scale so the tools stop looking like separate products.
+
+   SAFETY: every rule lives inside @layer. Unlayered CSS beats layered CSS
+   regardless of specificity, so each page's own <style> block still wins over
+   anything here. That means this file can be dropped in without re-testing
+   every screen — it raises the floor without overriding intentional work.
+   ════════════════════════════════════════════════════════════════════════════ */
+
+@layer tokens, base, motion, components, responsive;
+
+/* ─── TOKENS ──────────────────────────────────────────────────────────────── */
+@layer tokens {
+  :root {
+    /* Surfaces — a single dark ramp, deepest first */
+    --bg:            #080d1a;
+    --bg-2:          #0a0f1e;
+    --surface:       #111827;
+    --surface2:      #1a2236;
+    --surface3:      #223049;
+
+    /* Lines. Derived from the surface ramp so they stay in family. */
+    --border:        #1e2d45;
+    --border-h:      #2e4268;
+    --border-strong: #3d5680;
+
+    /* Text — 4 steps, high to low emphasis */
+    --text:          #e8edf5;
+    --text-2:        #b6c4da;
+    --muted:         #8899b4;
+    --subtle:        #4a6080;
+
+    /* Brand */
+    --accent:        #2563eb;
+    --accent-h:      #3b82f6;
+    --accent-lt:     #60a5fa;
+    --accent-ink:    #ffffff;
+
+    /* Semantic */
+    --success:       #22c55e;
+    --green:         #22c55e;
+    --warning:       #fb923c;
+    --orange:        #fb923c;
+    --error:         #ef4444;
+    --red:           #ef4444;
+    --yellow:        #fbbf24;
+    --info:          #38bdf8;
+
+    /* Tinted washes. color-mix() derives them from the source colour instead
+       of hard-coding a dozen rgba() values that drift out of sync. */
+    --accent-glow:   rgba(37, 99, 235, .25);
+    --accent-glow:   color-mix(in srgb, var(--accent) 26%, transparent);
+    --accent-wash:   color-mix(in srgb, var(--accent) 12%, transparent);
+    --accent-edge:   color-mix(in srgb, var(--accent) 34%, transparent);
+    --success-bg:    color-mix(in srgb, var(--success) 11%, transparent);
+    --success-border:color-mix(in srgb, var(--success) 30%, transparent);
+    --error-bg:      color-mix(in srgb, var(--error) 11%, transparent);
+    --error-border:  color-mix(in srgb, var(--error) 30%, transparent);
+    --warning-bg:    color-mix(in srgb, var(--warning) 12%, transparent);
+    --warning-border:color-mix(in srgb, var(--warning) 32%, transparent);
+
+    /* Spacing — 4px base */
+    --s-1: 4px;  --s-2: 8px;  --s-3: 12px; --s-4: 16px;
+    --s-5: 20px; --s-6: 24px; --s-8: 32px; --s-10: 40px;
+
+    /* Radii */
+    --r-1: 4px; --r-2: 6px; --r-3: 8px; --r-4: 12px; --r-5: 16px; --r-full: 999px;
+
+    /* Elevation */
+    --sh-1: 0 1px 2px rgba(0,0,0,.28);
+    --sh-2: 0 2px 8px rgba(0,0,0,.34);
+    --sh-3: 0 8px 24px rgba(0,0,0,.42);
+    --sh-4: 0 18px 48px rgba(0,0,0,.55);
+    --ring: 0 0 0 3px var(--accent-glow);
+
+    /* Motion. Durations are deliberately short — this is a tool people use all
+       day, not a landing page. The spring easing is what makes a 180ms move
+       read as responsive rather than merely fast. */
+    --t-fast:   120ms;
+    --t-base:   180ms;
+    --t-slow:   280ms;
+    --ease:     cubic-bezier(.4, 0, .2, 1);
+    --ease-out: cubic-bezier(.16, 1, .3, 1);
+    --spring:   cubic-bezier(.34, 1.56, .64, 1);
+
+    /* Layout */
+    --panel-w:  220px;
+    --tree-w:   316px;
+    --header-h: 48px;
+
+    color-scheme: dark;
+    accent-color: var(--accent);
+    interpolate-size: allow-keywords;  /* lets height animate to/from auto */
+  }
+}
+
+/* ─── BASE ────────────────────────────────────────────────────────────────── */
+@layer base {
+  *, *::before, *::after { box-sizing: border-box; }
+
+  body {
+    background: var(--bg-2);
+    color: var(--text);
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  /* Keyboard access was missing entirely — no page defined a focus style, so
+     tabbing through the tools gave no visible position at all. */
+  :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+    outline: 2px solid var(--accent-lt);
+    outline-offset: 2px;
+    border-radius: var(--r-1);
+  }
+  :where(button, a):focus:not(:focus-visible) { outline: none; }
+
+  ::selection { background: var(--accent-edge); color: var(--text); }
+
+  /* Scrollbars, so panels stop showing the default light chrome */
+  * { scrollbar-width: thin; scrollbar-color: var(--border-h) transparent; }
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb {
+    background: var(--border-h);
+    border: 2px solid transparent;
+    background-clip: content-box;
+    border-radius: var(--r-full);
+  }
+  ::-webkit-scrollbar-thumb:hover { background: var(--border-strong); background-clip: content-box; }
+
+  :where(input, select, textarea) { font: inherit; }
+  :where(button) { font: inherit; }
+  :where(img, svg, canvas) { max-width: 100%; }
+}
+
+/* ─── MOTION ──────────────────────────────────────────────────────────────── */
+@layer motion {
+  @keyframes evo-fade-up   { from { opacity: 0; translate: 0 10px; } }
+  @keyframes evo-fade-in   { from { opacity: 0; } }
+  @keyframes evo-pop       { from { opacity: 0; scale: .96; } }
+  @keyframes evo-slide-r   { from { opacity: 0; translate: -12px 0; } }
+  @keyframes evo-shimmer   { to   { background-position: 200% 0; } }
+  @keyframes evo-spin      { to   { rotate: 360deg; } }
+  @keyframes evo-pulse     { 50%  { opacity: .45; } }
+
+  /* Cross-document view transitions: navigating between the tools animates
+     instead of white-flashing. Browsers without support just navigate. */
+  @view-transition { navigation: auto; }
+
+  ::view-transition-old(root) { animation: evo-fade-in var(--t-base) var(--ease) reverse; }
+  ::view-transition-new(root) { animation: evo-fade-up var(--t-slow) var(--ease-out); }
+
+  /* Utilities pages can opt into */
+  .evo-in       { animation: evo-fade-up var(--t-slow) var(--ease-out) both; }
+  .evo-in-fade  { animation: evo-fade-in var(--t-slow) var(--ease) both; }
+  .evo-pop      { animation: evo-pop var(--t-base) var(--spring) both; }
+
+  /* Stagger without per-item inline delays: each child is indexed by CSS.
+     sibling-index() is 1-based, so the -1 keeps the first item at zero delay. */
+  .evo-stagger > * {
+    animation: evo-fade-up var(--t-slow) var(--ease-out) both;
+    animation-delay: calc((sibling-index() - 1) * 40ms);
+  }
+  @supports not (animation-delay: calc(sibling-index() * 1ms)) {
+    .evo-stagger > *:nth-child(1) { animation-delay: 0ms; }
+    .evo-stagger > *:nth-child(2) { animation-delay: 40ms; }
+    .evo-stagger > *:nth-child(3) { animation-delay: 80ms; }
+    .evo-stagger > *:nth-child(4) { animation-delay: 120ms; }
+    .evo-stagger > *:nth-child(5) { animation-delay: 160ms; }
+    .evo-stagger > *:nth-child(6) { animation-delay: 200ms; }
+    .evo-stagger > *:nth-child(7) { animation-delay: 240ms; }
+    .evo-stagger > *:nth-child(8) { animation-delay: 280ms; }
+  }
+
+  .evo-skeleton {
+    background: linear-gradient(90deg, var(--surface) 25%, var(--surface2) 37%, var(--surface) 63%);
+    background-size: 200% 100%;
+    animation: evo-shimmer 1.3s linear infinite;
+    border-radius: var(--r-2);
+    color: transparent !important;
+  }
+
+  /* Anything that appears in the DOM can fade in from a defined start state
+     with no JS and no "is-open" class bookkeeping. */
+  @layer components {
+    dialog[open], .evo-enter {
+      @starting-style { opacity: 0; scale: .97; }
+      transition: opacity var(--t-base) var(--ease), scale var(--t-base) var(--ease-out);
+    }
+  }
+
+  /* One switch turns the whole system off for anyone who asked the OS for it.
+     Transitions collapse to 1ms rather than 0 so transitionend still fires and
+     JS that waits on it does not hang. */
+  @media (prefers-reduced-motion: reduce) {
+    :root { --t-fast: 1ms; --t-base: 1ms; --t-slow: 1ms; }
+    *, *::before, *::after {
+      animation-duration: 1ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 1ms !important;
+      scroll-behavior: auto !important;
+    }
+    @view-transition { navigation: none; }
+  }
+}
+
+/* ─── COMPONENTS ──────────────────────────────────────────────────────────── */
+@layer components {
+  /* Press feedback on every button in the suite. Scale rather than translate,
+     so it reads the same whatever the button's layout context is. */
+  :where(button, .btn, [role="button"]):not(:disabled):active { scale: .97; }
+  :where(button, .btn, [role="button"]) {
+    transition: background var(--t-fast) var(--ease),
+                border-color var(--t-fast) var(--ease),
+                color var(--t-fast) var(--ease),
+                scale var(--t-fast) var(--spring),
+                box-shadow var(--t-fast) var(--ease);
+  }
+  :where(button):disabled { cursor: not-allowed; }
+
+  :where(input, select, textarea) {
+    transition: border-color var(--t-fast) var(--ease), box-shadow var(--t-fast) var(--ease);
+  }
+  :where(input, select, textarea):focus-visible { box-shadow: var(--ring); }
+
+  /* A card whose own content decides whether it looks interactive — :has()
+     replaces the JS that would otherwise toggle a class. */
+  .evo-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--r-4);
+    box-shadow: var(--sh-1);
+    transition: border-color var(--t-base) var(--ease),
+                box-shadow var(--t-base) var(--ease),
+                translate var(--t-base) var(--ease-out);
+  }
+  .evo-card:has(a, button):hover {
+    border-color: var(--border-h);
+    box-shadow: var(--sh-3);
+    translate: 0 -2px;
+  }
+
+  .evo-spinner {
+    width: 1em; height: 1em;
+    border: 2px solid var(--accent-edge);
+    border-top-color: var(--accent-lt);
+    border-radius: 50%;
+    animation: evo-spin 700ms linear infinite;
+  }
+
+  /* Injected into each tool's own top bar by ux.js */
+  .evo-drawer-btn {
+    align-items: center; justify-content: center;
+    width: 32px; height: 32px; flex-shrink: 0;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--r-2);
+    color: var(--text);
+    font-size: 15px; line-height: 1;
+    cursor: pointer;
+  }
+  .evo-drawer-btn:hover { background: var(--border); border-color: var(--border-h); }
+  .evo-drawer-btn[aria-expanded="true"] {
+    background: var(--accent-wash);
+    border-color: var(--accent);
+    color: var(--accent-lt);
+  }
+
+  /* Off-canvas panel used by the responsive layer below */
+  .evo-drawer-backdrop {
+    position: fixed; inset: 0; z-index: 90;
+    background: rgba(4, 8, 16, .6);
+    backdrop-filter: blur(2px);
+    animation: evo-fade-in var(--t-base) var(--ease) both;
+  }
+}
+
+/* ─── RESPONSIVE ──────────────────────────────────────────────────────────── */
+@layer responsive {
+  /* The tools were fixed-width desktop only: one @media query existed across
+     the whole site. Panels now collapse instead of squeezing the canvas out. */
+
+  /* Panels become container query contexts so their contents can reflow based
+     on the panel's own width rather than the viewport's. */
+  #right-panel, #left-panel, #sidebar, #toolbar { container-type: inline-size; }
+
+  @container (max-width: 190px) {
+    .rp-row  { flex-wrap: wrap; row-gap: var(--s-1); }
+    .rp-label { flex-basis: 100%; }
+  }
+
+  @media (max-width: 1180px) {
+    :root { --panel-w: 190px; --tree-w: 260px; }
+  }
+
+  @media (max-width: 900px) {
+    /* Side panels slide over the work area instead of stealing width from it.
+       !important is deliberate and scoped to layout properties only: each page
+       sets its own panel width unlayered (#sidebar { width: 270px }), and
+       unlayered CSS beats layered CSS whatever the specificity, so the drawer
+       geometry would otherwise lose. */
+    body:has(.evo-drawer-open) { overflow: hidden; }
+
+    .evo-drawer {
+      position: fixed !important;
+      top: var(--drawer-top, 52px) !important;
+      bottom: 0 !important;
+      left: 0 !important;
+      right: auto !important;
+      z-index: 100 !important;
+      width: min(86vw, 360px) !important;
+      max-width: none !important;
+      box-shadow: var(--sh-4);
+      translate: -102% 0;
+      transition: translate var(--t-slow) var(--ease-out);
+    }
+    .evo-drawer.evo-drawer-open { translate: 0 0; }
+
+    .evo-drawer-right {
+      left: auto !important;
+      right: 0 !important;
+      translate: 102% 0;
+    }
+    .evo-drawer-right.evo-drawer-open { translate: 0 0; }
+
+    .evo-drawer-btn { display: inline-flex !important; }
+  }
+
+  /* Hidden until a breakpoint needs it, so desktop is untouched */
+  .evo-drawer-btn { display: none; }
+
+  @media (max-width: 640px) {
+    :root { --header-h: 44px; }
+  }
+
+  /* Fluid grids everywhere a fixed column count was hard-coded */
+  .evo-grid-fluid {
+    display: grid;
+    gap: var(--s-4);
+    grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
+  }
+
+  @media print {
+    #toolbar, #right-panel, #sidebar, #header, #bottom-bar { display: none !important; }
+  }
+}

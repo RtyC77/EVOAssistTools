@@ -5,25 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Backend Editor — EVO ASSIST</title>
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="stylesheet" href="theme.css">
   <script>
   (function(){try{var s=JSON.parse(localStorage.getItem('evo_session'));if(!s||!s.token||(Date.now()-(s.lastActivity||s.loginTime))>1200000){localStorage.removeItem('evo_session');location.replace('index.html?expired=1');}}catch(e){location.replace('index.html');}})();
   </script>
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
-    :root {
-      --bg:          #0a0f1e;
-      --surface:     #111827;
-      --surface2:    #1a2236;
-      --border:      #1e2d45;
-      --border-h:    #2e4268;
-      --text:        #e8edf5;
-      --muted:       #8899b4;
-      --subtle:      #4a6080;
-      --accent:      #2563eb;
-      --accent-h:    #3b82f6;
-      --accent-glow: rgba(37, 99, 235, 0.25);
-    }
+    /* Palette comes from theme.css — see the note at the top of that file */
 
     html, body { height: 100%; font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; background: var(--bg); color: var(--text); overflow: hidden; }
 
@@ -305,6 +294,17 @@
     .kiosk-name { font-size: 11px; font-weight: 600; color: var(--text); flex-shrink: 0; }
     .kiosk-desc { font-size: 10px; color: var(--subtle); flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
     .kiosk-empty { font-size: 10px; color: var(--subtle); padding: 5px 8px; font-style: italic; }
+    /* Kiosk type tag — "Analyzer" units only check card balance, no sales flow */
+    .kiosk-type {
+      font-size: 9px; font-weight: 700; letter-spacing: 0.4px; text-transform: uppercase;
+      padding: 2px 5px; border-radius: 4px; flex-shrink: 0; line-height: 1.2;
+      background: rgba(37, 99, 235, 0.12); color: var(--accent-h); border: 1px solid rgba(37, 99, 235, 0.28);
+    }
+    .kiosk-type.analyzer {
+      background: rgba(34, 197, 94, 0.12); color: var(--success); border-color: var(--success-border);
+    }
+    .kiosk-type.clickable { cursor: pointer; }
+    .kiosk-type.clickable:hover { filter: brightness(1.4); }
     /* ── FRONT-END VIEWER ── */
     #frontend-overlay {
       position: fixed; inset: 0; z-index: 400; background: var(--bg);
@@ -915,6 +915,28 @@ function saveCompanies(arr) {
 
 function genId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
 
+// ── KIOSK TYPE ──────────────────────────────────────────────────────────────
+// A store mixes two kinds of unit: full sales kiosks (buy card / recharge /
+// products) and Analyzer units, which only read a card and show its balance and
+// history. They are the same record on the Config Engine, so the distinction is
+// ours to keep — it tells the operator at a glance which screens a kiosk even
+// uses before they open its config.
+const KIOSK_TYPES = {
+  sales:    { label: 'Sales',    icon: '🖥️', title: 'Full sales kiosk — buy card, recharge, products' },
+  analyzer: { label: 'Analyzer', icon: '📊', title: 'Analyzer unit — card balance and history only' }
+};
+
+// Best-effort first guess from the kiosk's own naming. Only ever used to seed a
+// kiosk we have not seen before; an explicit choice is never overwritten.
+function detectKioskType(computerName, description) {
+  return /analy|analiz|analis|saldo|balance|consulta/i.test(`${computerName || ''} ${description || ''}`)
+    ? 'analyzer' : 'sales';
+}
+
+function getKioskType(k) {
+  return (k && KIOSK_TYPES[k.type]) ? k.type : 'sales';
+}
+
 // Migrate old formats → current Company > Store > Kiosks structure.
 //  • Very old flat format: iniContent on the company.
 //  • Previous format: a "store" was really one kiosk (store.storeId + store.iniContent).
@@ -935,11 +957,17 @@ function normalizeStore(store) {
         description:  '',
         iniContent:   s.iniContent,
         iniFilename:  s.iniFilename || null,
+        type:         detectKioskType(s.storeId || s.name, ''),
         createdAt:    s.createdAt || Date.now(),
         updatedAt:    s.updatedAt || Date.now()
       });
     }
   }
+  // Every kiosk carries a type. Seed it from the name the first time we see the
+  // kiosk; an already-set type is left alone so a manual choice is never lost.
+  s.kiosks = s.kiosks.map(k => KIOSK_TYPES[k.type]
+    ? k
+    : Object.assign({}, k, { type: detectKioskType(k.computerName, k.description) }));
   delete s.iniContent;
   delete s.iniFilename;
   return s;
@@ -967,7 +995,8 @@ function migrateCompanies(arr) {
     }
     // Normalize every store to the Store > Kiosks shape
     const stores = (migrated.stores || []).map(st => {
-      const needs = !st.name || !Array.isArray(st.kiosks) || !st.tpi;
+      const needs = !st.name || !Array.isArray(st.kiosks) || !st.tpi ||
+                    (st.kiosks || []).some(k => !KIOSK_TYPES[k.type]);
       if (needs) changed = true;
       return normalizeStore(st);
     });
@@ -1691,9 +1720,13 @@ function renderKioskList(container, companyId, store) {
     const row = document.createElement('div');
     row.className = 'kiosk-item';
 
+    const kType = getKioskType(k);
+    const tMeta = KIOSK_TYPES[kType];
+
     const ico = document.createElement('span');
     ico.className = 'kiosk-ico';
-    ico.textContent = '🖥️';
+    ico.textContent = tMeta.icon;
+    ico.title = tMeta.title;
 
     const dot = document.createElement('span');
     dot.className = 'store-dot' + (k.iniContent ? ' has-ini' : '');
@@ -1703,6 +1736,22 @@ function renderKioskList(container, companyId, store) {
     name.className = 'kiosk-name';
     name.textContent = k.computerName;
     name.title = k.computerName;
+
+    // The tag doubles as the control: clicking it flips Sales ⇄ Analyzer. That
+    // keeps the row inside the narrow panel instead of adding a sixth button.
+    const tag = document.createElement('span');
+    tag.className = 'kiosk-type' + (kType === 'analyzer' ? ' analyzer' : '');
+    tag.textContent = tMeta.label;
+    if (isAdmin) {
+      tag.classList.add('clickable');
+      tag.title = `${tMeta.title}\nClick to switch to ${KIOSK_TYPES[kType === 'analyzer' ? 'sales' : 'analyzer'].label}`;
+      tag.addEventListener('click', e => {
+        e.stopPropagation();
+        setKioskType(companyId, store.id, k.id, kType === 'analyzer' ? 'sales' : 'analyzer');
+      });
+    } else {
+      tag.title = tMeta.title;
+    }
 
     const desc = document.createElement('span');
     desc.className = 'kiosk-desc';
@@ -1742,10 +1791,33 @@ function renderKioskList(container, companyId, store) {
     row.appendChild(ico);
     row.appendChild(dot);
     row.appendChild(name);
+    row.appendChild(tag);
     row.appendChild(desc);
     row.appendChild(btns);
     container.appendChild(row);
   });
+}
+
+// Change a kiosk between Sales and Analyzer. Local classification only — this
+// never touches the store's Config Engine.
+function setKioskType(companyId, storeId, kioskId, type) {
+  if (!KIOSK_TYPES[type]) return;
+  const companies = getCompanies();
+  const cidx      = companies.findIndex(c => c.id === companyId);
+  if (cidx === -1) return;
+  const store = (companies[cidx].stores || []).find(s => s.id === storeId);
+  const kiosk = store && (store.kiosks || []).find(k => k.id === kioskId);
+  if (!kiosk) return;
+
+  kiosk.type      = type;
+  kiosk.updatedAt = Date.now();
+  store.updatedAt = Date.now();
+  companies[cidx].updatedAt = Date.now();
+  saveCompanies(companies);
+  syncCompaniesToServer(true);   // immediate — same reason deletes sync at once
+  auditLog('kiosk_type',
+    `Kiosk "${kiosk.computerName}" set to ${KIOSK_TYPES[type].label}: ${companies[cidx].name} › ${store.name}`);
+  renderCompanies();
 }
 
 // ── LOAD KIOSKS FROM THE STORE'S CONFIG ENGINE (read-only) ──────────────────
@@ -1809,6 +1881,10 @@ async function loadKiosksForStore(companyId, storeId, btnEl, force) {
         description:  api.Description || (prev ? prev.description : ''),
         iniContent:   useIni,
         iniFilename:  useName,
+        // Keep whatever type this kiosk was already given; only guess for new ones
+        type:         (prev && KIOSK_TYPES[prev.type])
+                        ? prev.type
+                        : detectKioskType(api.ComputerName, api.Description),
         createdAt:    prev ? prev.createdAt : Date.now(),
         updatedAt:    Date.now()
       };
@@ -1823,7 +1899,8 @@ async function loadKiosksForStore(companyId, storeId, btnEl, force) {
     _expandedStores.add(storeId);
     saveCompanies(companies);
     syncCompaniesToServer();
-    auditLog('load_kiosks', `Loaded ${merged.length} kiosks (${withCfg} with config): ${companies[cidx].name} › ${store.name}`);
+    const nAnalyzer = merged.filter(k => getKioskType(k) === 'analyzer').length;
+    auditLog('load_kiosks', `Loaded ${merged.length} kiosks (${withCfg} with config, ${nAnalyzer} analyzer): ${companies[cidx].name} › ${store.name}`);
     renderCompanies();
   } catch (e) {
     alert('Connection error — is the EVO Assist server running?');
@@ -3051,5 +3128,7 @@ function esc(s) {
 }
 </script>
 <script src="session-guard.js"></script>
+<script src="version.js"></script>
+<script src="ux.js"></script>
 </body>
 </html>

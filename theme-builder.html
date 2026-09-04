@@ -5,25 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Theme Builder — EVO ASSIST</title>
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="stylesheet" href="theme.css">
   <script>(function(){try{var s=JSON.parse(localStorage.getItem('evo_session'));if(!s||!s.token||(Date.now()-(s.lastActivity||s.loginTime))>1200000){localStorage.removeItem('evo_session');location.replace('index.html?expired=1');}}catch(e){location.replace('index.html');}})();</script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-    :root {
-      --bg:        #0a0f1e;
-      --surface:   #111827;
-      --surface2:  #1a2236;
-      --border:    #1e2d45;
-      --border-h:  #2e4268;
-      --text:      #e8edf5;
-      --muted:     #8899b4;
-      --subtle:    #4a6080;
-      --red:       #c0312b;
-      --accent:    #3b82f6;
-      --accent-lt: #60a5fa;
-      --green:     #22c55e;
-      --orange:    #fb923c;
-    }
+    /* Palette comes from theme.css — see the note at the top of that file */
     html, body { height: 100%; overflow: hidden; font-family: system-ui,-apple-system,sans-serif; font-size: 13px; background: var(--bg); color: var(--text); }
     ::-webkit-scrollbar { width: 5px; height: 5px; }
     ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
@@ -94,9 +81,20 @@
 
     /* ── TOOLBAR ── */
     #toolbar {
-      width: 52px; background: var(--surface); border-right: 1px solid var(--border);
-      display: flex; flex-direction: column; align-items: center; padding: 8px 0; gap: 2px; flex-shrink: 0;
+      width: 92px; background: var(--surface); border-right: 1px solid var(--border);
+      display: flex; flex-direction: column; align-items: center; padding: 8px 0; flex-shrink: 0;
       overflow-y: auto;
+    }
+    /* Two columns so the tool strip stays short instead of a tall single file.
+       .tool-bottom is pushed to the foot of the rail by margin-top:auto. */
+    .tool-grid, .tool-bottom {
+      display: grid; grid-template-columns: repeat(2, 38px);
+      gap: 4px; justify-content: center; width: 100%;
+    }
+    .tool-bottom { margin-top: auto; padding-top: 8px; }
+    .tool-cap {
+      grid-column: 1 / -1; font-size: 8px; font-weight: 700; letter-spacing: .6px;
+      text-transform: uppercase; color: var(--subtle); text-align: center; margin-bottom: 1px;
     }
     .tool-btn {
       width: 38px; height: 38px; border-radius: 6px; border: 1.5px solid transparent;
@@ -107,17 +105,28 @@
     }
     .tool-btn:hover { background: var(--border); color: var(--text); }
     .tool-btn.active { background: rgba(59,130,246,.15); color: var(--accent-lt); border-color: var(--accent); }
-    .tool-sep { width: 28px; height: 1px; background: var(--border); margin: 4px 0; flex-shrink: 0; }
+    .tool-sep { grid-column: 1 / -1; width: 100%; height: 1px; background: var(--border); margin: 3px 0; }
+    /* Grid / snap are toggles, not tools — green when on, so they read as state */
+    .tool-btn.toggle-on {
+      background: rgba(34,197,94,.15); color: var(--green); border-color: var(--green);
+    }
 
     /* ── CANVAS AREA ── */
     #canvas-wrapper {
       flex: 1; overflow: auto; background: #080f1a;
       display: flex; align-items: flex-start; justify-content: center; padding: 16px;
     }
+    /* The raster canvas holds pencil/shape/text pixels. Buttons live as objects
+       on the overlay above it, so they stay movable instead of being baked in. */
+    #canvas-stack { position: relative; flex-shrink: 0; }
     #display-canvas {
       cursor: crosshair; display: block;
       box-shadow: 0 4px 32px rgba(0,0,0,.7);
       image-rendering: pixelated;
+    }
+    #overlay-canvas {
+      position: absolute; left: 0; top: 0; width: 100%; height: 100%;
+      display: block; pointer-events: none;
     }
 
     /* ── RIGHT PANEL ── */
@@ -196,6 +205,41 @@
     .rp-btn.danger:hover { background: rgba(239,68,68,.1); }
     .rp-btn-group { display: flex; gap: 5px; }
     .rp-btn-group .rp-btn { margin-bottom: 0; }
+    /* Two numeric fields share one row in the selection panel */
+    .sel-num { width: auto; flex: 1; min-width: 0; }
+
+    /* ── LAYERS PANEL ── */
+    #layer-list {
+      display: flex; flex-direction: column; gap: 2px;
+      border: 1px solid var(--border); border-radius: 5px; padding: 3px; background: var(--bg);
+      max-height: 150px; overflow-y: auto;
+    }
+    .layer-item {
+      display: flex; align-items: center; gap: 5px; padding: 4px 5px; border-radius: 4px;
+      cursor: pointer; border: 1px solid transparent;
+    }
+    .layer-item:hover  { background: var(--border); }
+    .layer-item.active { background: rgba(59,130,246,.15); border-color: var(--accent); }
+    .layer-eye {
+      background: none; border: none; cursor: pointer; padding: 0; font-size: 11px;
+      line-height: 1; flex-shrink: 0; opacity: .95;
+    }
+    .layer-eye.off { opacity: .4; }
+    .layer-name {
+      font-size: 11px; color: var(--text); flex: 1; min-width: 0;
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    .layer-badge {
+      font-size: 9px; color: var(--subtle); flex-shrink: 0; min-width: 8px; text-align: right;
+    }
+    .layer-add-btn {
+      width: 20px; height: 20px; border-radius: 4px; border: 1px solid var(--border);
+      background: var(--bg); color: var(--text); font-size: 14px; line-height: 1;
+      cursor: pointer; padding: 0; flex-shrink: 0;
+    }
+    .layer-add-btn:hover:not(:disabled) { background: var(--border); border-color: var(--border-h); }
+    .layer-add-btn:disabled { opacity: .35; cursor: default; }
+    .rp-btn:disabled { opacity: .35; cursor: default; }
 
     /* ── BOTTOM BAR ── */
     #bottom-bar {
@@ -269,26 +313,58 @@
 
   <!-- TOOLBAR -->
   <div id="toolbar">
-    <button class="tool-btn active" data-tool="pencil" title="Pencil (P)">✏️</button>
-    <button class="tool-btn" data-tool="eraser"  title="Eraser (E)">◻</button>
-    <div class="tool-sep"></div>
-    <button class="tool-btn" data-tool="fill"    title="Fill (F)">🪣</button>
-    <button class="tool-btn" data-tool="rect"    title="Rectangle (R)">▭</button>
-    <button class="tool-btn" data-tool="ellipse" title="Ellipse (O)">⬭</button>
-    <button class="tool-btn" data-tool="line"    title="Line (L)">╱</button>
-    <div class="tool-sep"></div>
-    <button class="tool-btn" data-tool="text"   title="Text (T)" style="font-weight:700;font-size:14px;">T</button>
-    <div class="tool-sep"></div>
-    <button class="tool-btn" data-tool="button" title="Button (B)" style="font-weight:800;font-size:9px;letter-spacing:-.3px;line-height:1.1;">BTN</button>
+    <div class="tool-grid">
+      <button class="tool-btn" data-tool="select" title="Select / Move (V)" style="font-size:18px;">↖</button>
+      <button class="tool-btn active" data-tool="pencil" title="Pencil (P)">✏️</button>
+      <button class="tool-btn" data-tool="eraser"  title="Eraser (E)">◻</button>
+      <button class="tool-btn" data-tool="fill"    title="Fill (F)">🪣</button>
+      <div class="tool-sep"></div>
+      <button class="tool-btn" data-tool="rect"    title="Rectangle (R)">▭</button>
+      <button class="tool-btn" data-tool="ellipse" title="Ellipse (O)">⬭</button>
+      <button class="tool-btn" data-tool="line"    title="Line (L)">╱</button>
+      <button class="tool-btn" data-tool="text"    title="Text (T)" style="font-weight:700;font-size:14px;">T</button>
+      <div class="tool-sep"></div>
+      <button class="tool-btn" data-tool="button" title="Button (B)" style="font-weight:800;font-size:9px;letter-spacing:-.3px;line-height:1.1;">BTN</button>
+    </div>
+
+    <div class="tool-bottom">
+      <div class="tool-sep"></div>
+      <div class="tool-cap">Guides</div>
+      <button class="tool-btn" id="btn-grid" title="Show grid (G) — guide only, never exported" style="font-size:17px;">#</button>
+      <button class="tool-btn" id="btn-snap" title="Snap to grid — dragging aligns to the cell" style="font-size:15px;">🧲</button>
+    </div>
   </div>
 
   <!-- CANVAS AREA -->
   <div id="canvas-wrapper">
-    <canvas id="display-canvas"></canvas>
+    <div id="canvas-stack">
+      <canvas id="display-canvas"></canvas>
+      <canvas id="overlay-canvas"></canvas>
+    </div>
   </div>
 
   <!-- RIGHT PANEL -->
   <div id="right-panel">
+
+    <!-- Layers: everything else in this panel acts on the ACTIVE layer -->
+    <div class="rp-section">
+      <div class="rp-title" style="display:flex;align-items:center;gap:6px;">
+        <span>Layers</span>
+        <span id="layer-count" style="font-weight:600;letter-spacing:0;color:var(--muted);"></span>
+        <button class="layer-add-btn" id="layer-add" title="Add layer" style="margin-left:auto;">+</button>
+      </div>
+      <div id="layer-list"></div>
+      <div class="rp-btn-group" style="margin-top:6px;">
+        <button class="rp-btn" id="layer-up"   title="Move layer up">▲</button>
+        <button class="rp-btn" id="layer-down" title="Move layer down">▼</button>
+        <button class="rp-btn danger" id="layer-del" title="Delete layer">🗑</button>
+      </div>
+      <div class="rp-row" style="margin-top:8px;">
+        <span class="rp-label">Opacity</span>
+        <span class="rp-val" id="layer-opacity-val">100%</span>
+      </div>
+      <input type="range" id="layer-opacity" min="0" max="100" value="100">
+    </div>
 
     <div class="rp-section">
       <div class="rp-title">Brush</div>
@@ -309,6 +385,56 @@
       <div class="rp-row" style="margin-top:4px;">
         <span class="rp-label">Filled shape</span>
         <input type="checkbox" id="filled-check" checked>
+      </div>
+    </div>
+
+    <!-- Shown only while the Select tool has a button picked up -->
+    <div class="rp-section" id="rp-selection" style="display:none;">
+      <div class="rp-title" id="rp-sel-title">Selected Button</div>
+      <div class="rp-row">
+        <span class="rp-label">X</span><input class="bm-input sel-num" type="number" id="sel-x">
+        <span class="rp-label" style="flex:0 0 auto;">Y</span><input class="bm-input sel-num" type="number" id="sel-y">
+      </div>
+      <div class="rp-row">
+        <span class="rp-label">W</span><input class="bm-input sel-num" type="number" id="sel-w" min="10">
+        <span class="rp-label" style="flex:0 0 auto;">H</span><input class="bm-input sel-num" type="number" id="sel-h" min="10">
+      </div>
+      <div class="rp-btn-group">
+        <button class="rp-btn" onclick="centerSelected('h')" title="Centre horizontally on the 1080px width">⊹ Centre H</button>
+        <button class="rp-btn" onclick="centerSelected('v')" title="Centre vertically on the 1920px height">⊹ Centre V</button>
+      </div>
+      <!-- Rectangles have no modal — their look is edited right here -->
+      <div id="rp-rect-props" style="display:none;">
+        <div class="rp-row">
+          <span class="rp-label">Fill</span>
+          <input type="color" id="rect-fill">
+          <span class="rp-label" style="flex:0 0 auto;">Filled</span>
+          <input type="checkbox" id="rect-filled">
+        </div>
+        <div class="rp-row">
+          <span class="rp-label">Radius</span><input class="bm-input sel-num" type="number" id="rect-radius" min="0">
+          <span class="rp-label" style="flex:0 0 auto;">Border</span><input class="bm-input sel-num" type="number" id="rect-lw" min="1">
+        </div>
+      </div>
+      <button class="rp-btn" id="rp-btn-edit" onclick="editSelectedButton()">✎ Edit appearance…</button>
+      <div class="rp-btn-group">
+        <button class="rp-btn" onclick="raiseSelected(1)"  title="Bring forward">▲ Forward</button>
+        <button class="rp-btn" onclick="raiseSelected(-1)" title="Send backward">▼ Back</button>
+      </div>
+      <button class="rp-btn" onclick="duplicateSelected()">⧉ Duplicate</button>
+      <button class="rp-btn danger" onclick="deleteSelected()">🗑 Delete</button>
+      <div style="font-size:10px;color:var(--subtle);line-height:1.5;margin-top:2px;">
+        Drag to move, corners to resize.<br>
+        Arrows nudge 1px (Shift 10) and ignore snap.<br>Del removes.
+      </div>
+    </div>
+
+    <!-- Replaces the panel above when Select is on but nothing is picked -->
+    <div class="rp-section" id="rp-selection-hint" style="display:none;">
+      <div class="rp-title">Select Tool</div>
+      <div style="font-size:11px;color:var(--muted);line-height:1.6;">
+        Click a button to move, resize or edit it.<br>
+        Double-click one to reopen the Button Creator.
       </div>
     </div>
 
@@ -337,6 +463,24 @@
       </label>
       <div style="font-size:10px;color:var(--subtle);line-height:1.5;">
         A imagem será esticada para 1080×1920
+      </div>
+    </div>
+
+    <div class="rp-section">
+      <div class="rp-title">Grid</div>
+      <div class="rp-row">
+        <span class="rp-label">Cell size</span>
+        <select class="bm-input sel-num" id="grid-size" style="max-width:80px;">
+          <option value="20">20 px</option>
+          <option value="40" selected>40 px</option>
+          <option value="60">60 px</option>
+          <option value="90">90 px</option>
+          <option value="120">120 px</option>
+        </select>
+      </div>
+      <div style="font-size:10px;color:var(--subtle);line-height:1.5;">
+        Ligue o grid (#) e o snap (🧲) na barra da esquerda.
+        O grid é só guia — nunca sai no PNG exportado.
       </div>
     </div>
 
@@ -387,7 +531,7 @@
 <div id="btn-modal">
   <div id="btn-modal-panel">
     <div id="btn-modal-header">
-      <span>⬛ Button Creator</span>
+      <span id="bm-title">⬛ Button Creator</span>
       <button onclick="closeBtnModal()">×</button>
     </div>
     <div id="btn-modal-body">
@@ -444,14 +588,14 @@
         <div style="font-size:10px;text-transform:uppercase;letter-spacing:1px;color:var(--subtle);align-self:flex-start;">Live Preview</div>
         <canvas id="bm-preview" width="210" height="210" style="border-radius:8px;border:1px solid var(--border);display:block;"></canvas>
         <div style="font-size:10px;color:var(--subtle);text-align:center;line-height:1.5;">
-          Centralizado no ponto clicado.<br>
+          <span id="bm-hint">Centralizado no ponto clicado.</span><br>
           <span id="bm-coords" style="color:var(--muted);"></span>
         </div>
       </div>
     </div>
     <div id="btn-modal-footer">
       <button onclick="closeBtnModal()" style="padding:6px 16px;border-radius:5px;border:1px solid var(--border);background:var(--surface2);color:var(--text);font-size:12px;cursor:pointer;">Cancel</button>
-      <button onclick="placeButton()" style="padding:6px 18px;border-radius:5px;border:none;background:var(--accent);color:#fff;font-size:12px;font-weight:700;cursor:pointer;">⬛ Place Button</button>
+      <button id="bm-commit" onclick="commitButton()" style="padding:6px 18px;border-radius:5px;border:none;background:var(--accent);color:#fff;font-size:12px;font-weight:700;cursor:pointer;">⬛ Place Button</button>
     </div>
   </div>
 </div>
@@ -490,19 +634,48 @@ let isDrawing   = false;
 let startX = 0, startY = 0, lastX = 0, lastY = 0;
 let tempImageData = null;
 
-const canvasData  = {};  // stepId → dataURL
-const undoStacks  = {};  // stepId → [dataURL, ...]
-const redoStacks  = {};  // stepId → [dataURL, ...]
+const undoStacks  = {};  // stepId → [snapshot, ...]
+const redoStacks  = {};  // stepId → [snapshot, ...]
 
 STEPS.forEach(s => { undoStacks[s.id] = []; redoStacks[s.id] = []; });
+
+/* ── LAYERS ────────────────────────────────────────────────────────────────
+   Each step owns a stack of layers. A layer carries its own offscreen raster
+   (pencil / shapes / text / fill) AND its own vector objects (buttons, rects).
+   The visible #display-canvas is only a COMPOSITE of them — never the source of
+   truth — which is what lets objects stay editable and layers stay independent.
+─────────────────────────────────────────────────────────────────────────── */
+const MAX_LAYERS = 5;
+const layersByStep = {};   // stepId → { layers: [...], activeIdx }
+let _layerSeq = 0;
+
+let gridOn   = false;       // background guide grid
+let snapOn   = false;       // drag/resize aligns to the grid
+let gridSize = 40;
+
+let selectedObjId = null;   // id of the object the Select tool is holding
+let _btnEditingId = null;   // set while the modal edits an existing button
+let _objSeq       = 0;
+let _drag         = null;   // in-progress move/resize: {mode, handle, sx, sy, orig}
+let _pendingRect  = null;   // rectangle being dragged out, previewed on the overlay
 
 /* ═══════════════════════════════════════════
    CANVAS SETUP
 ═══════════════════════════════════════════ */
 const canvas = document.getElementById('display-canvas');
-const ctx    = canvas.getContext('2d', { willReadFrequently: true });
+const dctx   = canvas.getContext('2d');   // presentation surface only
 canvas.width  = CANVAS_W;
 canvas.height = CANVAS_H;
+
+// `ctx` always points at the ACTIVE layer, so every existing drawing tool paints
+// into the selected layer without any of them needing to know layers exist.
+let ctx = null;
+function syncCtx() { ctx = activeLayer().ctx; }
+
+const overlay = document.getElementById('overlay-canvas');
+const octx    = overlay.getContext('2d');
+overlay.width  = CANVAS_W;
+overlay.height = CANVAS_H;
 
 function resizeCanvas() {
   const wrap    = document.getElementById('canvas-wrapper');
@@ -511,33 +684,467 @@ function resizeCanvas() {
   const scale   = Math.min(availH / CANVAS_H, availW / CANVAS_W, 1);
   canvas.style.width  = Math.round(CANVAS_W * scale) + 'px';
   canvas.style.height = Math.round(CANVAS_H * scale) + 'px';
+  renderOverlay();   // handle size is derived from the on-screen scale
 }
 
 window.addEventListener('resize', resizeCanvas);
 
 /* ═══════════════════════════════════════════
-   STEP MANAGEMENT
+   LAYER MODEL
 ═══════════════════════════════════════════ */
-function saveCurrentStep() {
-  canvasData[STEPS[currentIdx].id] = canvas.toDataURL('image/png');
+function makeLayer(name, fillBg) {
+  const c = document.createElement('canvas');
+  c.width = CANVAS_W; c.height = CANVAS_H;
+  const lctx = c.getContext('2d', { willReadFrequently: true });
+  if (fillBg) { lctx.fillStyle = '#0a0f1e'; lctx.fillRect(0, 0, CANVAS_W, CANVAS_H); }
+  return {
+    id: 'L' + (++_layerSeq), name: name,
+    visible: true, opacity: 1,
+    canvas: c, ctx: lctx, objects: []
+  };
 }
 
-function loadStep(idx) {
-  saveCurrentStep();
-  currentIdx = idx;
-  const step = STEPS[idx];
-  const data = canvasData[step.id];
+// Only the bottom layer starts opaque; the rest are transparent so the eraser
+// and layer opacity reveal what sits underneath, as they do in Photoshop.
+function stepLayers(stepId) {
+  if (!layersByStep[stepId]) {
+    layersByStep[stepId] = { layers: [makeLayer('Background', true)], activeIdx: 0 };
+  }
+  return layersByStep[stepId];
+}
+function curLayerState() { return stepLayers(STEPS[currentIdx].id); }
+function curLayers()     { return curLayerState().layers; }
+function activeLayer()   { const s = curLayerState(); return s.layers[Math.min(s.activeIdx, s.layers.length - 1)]; }
 
-  if (data) {
-    const img = new Image();
-    img.onload = () => { ctx.clearRect(0,0,CANVAS_W,CANVAS_H); ctx.drawImage(img,0,0); };
-    img.src = data;
+/* ═══════════════════════════════════════════
+   OBJECTS (buttons + rectangles) — model, drawing, hit-testing
+═══════════════════════════════════════════ */
+function curObjects()  { return activeLayer().objects; }
+function findObj(id) {
+  for (const l of curLayers()) {
+    const o = l.objects.find(x => x.id === id);
+    if (o) return o;
+  }
+  return null;
+}
+function objLayerIdx(id) { return curLayers().findIndex(l => l.objects.some(o => o.id === id)); }
+function selectedObj()   { return selectedObjId ? findObj(selectedObjId) : null; }
+
+// Draws one object at `scale` (1 = full 1080×1920, 0.1 = preview thumbnail).
+// Shared by the display composite, the preview grid and the export, so what you
+// move on screen is exactly what gets written to the PNG.
+function drawObject(c, o, scale) {
+  return (o.kind === 'rect') ? drawRectObj(c, o, scale) : drawButtonObj(c, o, scale);
+}
+
+function drawRectObj(c, o, scale) {
+  scale = scale || 1;
+  c.save();
+  c.globalCompositeOperation = 'source-over';
+  c.globalAlpha = c.globalAlpha * (o.alpha === undefined ? 1 : o.alpha);
+  c.beginPath();
+  c.roundRect(o.x * scale, o.y * scale, o.w * scale, o.h * scale,
+              Math.min(o.radius || 0, Math.abs(o.w) / 2, Math.abs(o.h) / 2) * scale);
+  if (o.filled) {
+    c.fillStyle = o.fill;
+    c.fill();
   } else {
-    ctx.fillStyle = '#0a0f1e';
-    ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
-    pushUndo();
+    c.strokeStyle = o.fill;
+    c.lineWidth   = Math.max(1, (o.lineWidth || 2) * scale);
+    c.stroke();
+  }
+  c.restore();
+}
+
+function drawButtonObj(c, b, scale) {
+  scale = scale || 1;
+  c.save();
+  c.globalCompositeOperation = 'source-over';
+  if (b.shadow) {
+    c.shadowColor   = 'rgba(0,0,0,.55)';
+    c.shadowBlur    = 36 * scale;
+    c.shadowOffsetY = 14 * scale;
+  }
+  c.fillStyle = b.fill;
+  c.beginPath();
+  c.roundRect(b.x * scale, b.y * scale, b.w * scale, b.h * scale,
+              Math.min(b.radius, b.w / 2, b.h / 2) * scale);
+  c.fill();
+  c.shadowColor = 'transparent'; c.shadowBlur = 0; c.shadowOffsetY = 0;
+  if (b.text) {
+    c.fillStyle    = b.tcolor;
+    c.font         = `${b.fweight} ${b.fsize * scale}px Arial`;
+    c.textAlign    = 'center';
+    c.textBaseline = 'middle';
+    c.fillText(b.text, (b.x + b.w / 2) * scale, (b.y + b.h / 2) * scale,
+               Math.max(1, (b.w - 30) * scale));
+  }
+  c.restore();
+}
+
+// On-screen px → canvas px, so handles stay a constant size however far the
+// 1080×1920 canvas is scaled down to fit the window.
+function displayScale() {
+  const r = canvas.getBoundingClientRect();
+  return r.width ? r.width / CANVAS_W : 1;
+}
+
+function handleRects(b) {
+  const s = Math.max(8, Math.round(9 / displayScale()));
+  const h = s / 2;
+  const xs = [b.x, b.x + b.w / 2, b.x + b.w];
+  const ys = [b.y, b.y + b.h / 2, b.y + b.h];
+  const names = [['nw','n','ne'], ['w', null, 'e'], ['sw','s','se']];
+  const out = [];
+  for (let r = 0; r < 3; r++)
+    for (let c = 0; c < 3; c++) {
+      const n = names[r][c];
+      if (n) out.push({ name: n, x: xs[c] - h, y: ys[r] - h, w: s, h: s });
+    }
+  return out;
+}
+
+function hitHandle(b, x, y) {
+  return handleRects(b).find(r => x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h) || null;
+}
+
+// Searches every VISIBLE layer from the top down, so overlapping objects pick
+// the one you can actually see. Returns {obj, layerIdx} — selecting also makes
+// that object's layer active, matching Photoshop's auto-select move tool.
+function hitObject(x, y) {
+  const layers = curLayers();
+  for (let li = layers.length - 1; li >= 0; li--) {
+    if (!layers[li].visible) continue;
+    const arr = layers[li].objects;
+    for (let i = arr.length - 1; i >= 0; i--) {
+      const o = arr[i];
+      const x0 = Math.min(o.x, o.x + o.w), x1 = Math.max(o.x, o.x + o.w);
+      const y0 = Math.min(o.y, o.y + o.h), y1 = Math.max(o.y, o.y + o.h);
+      if (x >= x0 && x <= x1 && y >= y0 && y <= y1) return { obj: o, layerIdx: li };
+    }
+  }
+  return null;
+}
+
+/* ═══════════════════════════════════════════
+   COMPOSITE — layers → the visible canvas
+═══════════════════════════════════════════ */
+function renderStepInto(c, stepId, scale) {
+  const st = layersByStep[stepId];
+  if (!st) return;
+  st.layers.forEach(l => {
+    if (!l.visible || l.opacity <= 0) return;
+    c.save();
+    c.globalAlpha = l.opacity;
+    c.drawImage(l.canvas, 0, 0, CANVAS_W * scale, CANVAS_H * scale);
+    l.objects.forEach(o => drawObject(c, o, scale));
+    c.restore();
+  });
+}
+
+function composite() {
+  dctx.clearRect(0, 0, CANVAS_W, CANVAS_H);
+  renderStepInto(dctx, STEPS[currentIdx].id, 1);
+}
+
+/* NOTE: an obvious-looking optimisation here is to flatten the layers below and
+   above the active one into two cached canvases at the start of a stroke and
+   reuse them each frame. It was tried and measured 4x SLOWER (≈40ms vs ≈10ms on
+   a 5-layer stack) — the freshly created cache canvases are not GPU-backed, so
+   blitting them costs more than compositing the real layers. Do not reintroduce
+   it without measuring; the straightforward composite() below is the fast path. */
+
+function snapVal(v) { return snapOn ? Math.round(v / gridSize) * gridSize : v; }
+
+// Guide grid: drawn on the overlay UNDER the buttons, and never composited into
+// the export (compositeStep redraws raster + buttons, it does not copy this).
+// The centre lines are emphasised because centring is what the grid is for.
+function drawGrid() {
+  if (!gridOn) return;
+  const inv = 1 / displayScale();
+  octx.save();
+  octx.strokeStyle = 'rgba(96,165,250,.20)';
+  octx.lineWidth   = Math.max(1, inv);
+  octx.beginPath();
+  for (let x = gridSize; x < CANVAS_W; x += gridSize) { octx.moveTo(x, 0); octx.lineTo(x, CANVAS_H); }
+  for (let y = gridSize; y < CANVAS_H; y += gridSize) { octx.moveTo(0, y); octx.lineTo(CANVAS_W, y); }
+  octx.stroke();
+
+  octx.strokeStyle = 'rgba(96,165,250,.55)';
+  octx.lineWidth   = Math.max(1, 2 * inv);
+  octx.beginPath();
+  octx.moveTo(CANVAS_W / 2, 0); octx.lineTo(CANVAS_W / 2, CANVAS_H);
+  octx.moveTo(0, CANVAS_H / 2); octx.lineTo(CANVAS_W, CANVAS_H / 2);
+  octx.stroke();
+  octx.restore();
+}
+
+// The overlay now carries only UI chrome — grid, the rubber-band rectangle and
+// the selection handles. Real content lives on the layers and is composited onto
+// the display canvas, which is why the grid can never reach the export.
+function renderOverlay() {
+  octx.clearRect(0, 0, CANVAS_W, CANVAS_H);
+  drawGrid();
+
+  if (_pendingRect) {
+    const p = _pendingRect;
+    octx.save();
+    octx.globalAlpha = 0.85;
+    drawRectObj(octx, p, 1);
+    octx.restore();
   }
 
+  const sel = selectedObj();
+  if (!sel || tool !== 'select') return;
+
+  const inv = 1 / displayScale();
+  octx.save();
+  octx.strokeStyle = '#60a5fa';
+  octx.lineWidth   = Math.max(1, 1.5 * inv);
+  octx.setLineDash([6 * inv, 4 * inv]);
+  octx.strokeRect(sel.x, sel.y, sel.w, sel.h);
+  octx.setLineDash([]);
+  handleRects(sel).forEach(r => {
+    octx.fillStyle   = '#0a0f1e';
+    octx.fillRect(r.x, r.y, r.w, r.h);
+    octx.strokeStyle = '#60a5fa';
+    octx.lineWidth   = Math.max(1, 1.5 * inv);
+    octx.strokeRect(r.x, r.y, r.w, r.h);
+  });
+  octx.restore();
+}
+
+/* ═══════════════════════════════════════════
+   SELECTION PANEL
+═══════════════════════════════════════════ */
+function syncSelectionPanel() {
+  const sec  = document.getElementById('rp-selection');
+  const hint = document.getElementById('rp-selection-hint');
+  const b    = selectedObj();
+  const on   = tool === 'select';
+  sec.style.display  = (on && b)  ? '' : 'none';
+  hint.style.display = (on && !b) ? '' : 'none';
+  if (!b) return;
+
+  const isRect = b.kind === 'rect';
+  document.getElementById('rp-sel-title').textContent = isRect ? 'Selected Rectangle' : 'Selected Button';
+  document.getElementById('rp-rect-props').style.display = isRect ? '' : 'none';
+  document.getElementById('rp-btn-edit').style.display   = isRect ? 'none' : '';
+
+  // Skip the field being typed in, or the caret jumps on every keystroke
+  const active = document.activeElement;
+  const set = (id, v) => { const el = document.getElementById(id); if (el && el !== active) el.value = v; };
+  set('sel-x', Math.round(b.x)); set('sel-y', Math.round(b.y));
+  set('sel-w', Math.round(b.w)); set('sel-h', Math.round(b.h));
+  if (isRect) {
+    set('rect-fill', b.fill);
+    set('rect-radius', Math.round(b.radius || 0));
+    set('rect-lw', Math.round(b.lineWidth || 2));
+    const f = document.getElementById('rect-filled');
+    if (f !== active) f.checked = !!b.filled;
+  }
+}
+
+// Objects belong to a layer, so these all act on the layer that owns the
+// selection rather than on the active one, which may differ after auto-select.
+function ownerObjects(id) {
+  const li = objLayerIdx(id);
+  return li === -1 ? null : curLayers()[li].objects;
+}
+
+function deleteSelected() {
+  const b = selectedObj();
+  if (!b) return;
+  const arr = ownerObjects(b.id);
+  if (arr) arr.splice(arr.indexOf(b), 1);
+  selectedObjId = null;
+  syncSelectionPanel(); renderOverlay(); composite(); pushUndo();
+}
+
+function duplicateSelected() {
+  const b = selectedObj();
+  if (!b) return;
+  const arr = ownerObjects(b.id);
+  if (!arr) return;
+  const copy = Object.assign({}, b, { id: 'o' + (++_objSeq), x: b.x + 24, y: b.y + 24 });
+  arr.push(copy);
+  selectedObjId = copy.id;
+  syncSelectionPanel(); renderOverlay(); composite(); pushUndo();
+}
+
+function raiseSelected(dir) {
+  const b = selectedObj();
+  if (!b) return;
+  const arr = ownerObjects(b.id);
+  if (!arr) return;
+  const i = arr.indexOf(b);
+  const j = i + (dir > 0 ? 1 : -1);
+  if (j < 0 || j >= arr.length) return;
+  arr[i] = arr[j]; arr[j] = b;
+  renderOverlay(); composite(); pushUndo();
+}
+
+// Nudges and numeric-field edits fire rapidly; collapse them into one undo entry
+let _undoTimer = null;
+function scheduleUndo() {
+  clearTimeout(_undoTimer);
+  _undoTimer = setTimeout(() => { _undoTimer = null; pushUndo(); }, 400);
+}
+
+['x','y','w','h'].forEach(k => {
+  document.getElementById('sel-' + k).addEventListener('input', function () {
+    const b = selectedObj();
+    if (!b) return;
+    const v = parseInt(this.value, 10);
+    if (isNaN(v)) return;
+    b[k] = (k === 'w' || k === 'h') ? Math.max(10, v) : v;
+    renderOverlay(); composite();
+    scheduleUndo();
+  });
+});
+
+// Rectangle appearance is edited inline — a rect has no modal of its own
+[['rect-fill','fill','value'], ['rect-radius','radius','int'],
+ ['rect-lw','lineWidth','int'], ['rect-filled','filled','check']].forEach(([id, key, type]) => {
+  document.getElementById(id).addEventListener('input', function () {
+    const b = selectedObj();
+    if (!b || b.kind !== 'rect') return;
+    if (type === 'check')     b[key] = this.checked;
+    else if (type === 'int')  { const v = parseInt(this.value, 10); if (isNaN(v)) return; b[key] = Math.max(0, v); }
+    else                      b[key] = this.value;
+    renderOverlay(); composite();
+    scheduleUndo();
+  });
+});
+
+/* ═══════════════════════════════════════════
+   LAYERS PANEL
+═══════════════════════════════════════════ */
+function renderLayersPanel() {
+  const st   = curLayerState();
+  const list = document.getElementById('layer-list');
+  list.innerHTML = '';
+
+  // Top layer first, the way a layers palette always reads
+  for (let i = st.layers.length - 1; i >= 0; i--) {
+    const l   = st.layers[i];
+    const row = document.createElement('div');
+    row.className = 'layer-item' + (i === st.activeIdx ? ' active' : '');
+
+    const eye = document.createElement('button');
+    eye.className   = 'layer-eye' + (l.visible ? '' : ' off');
+    eye.textContent = l.visible ? '👁' : '🚫';
+    eye.title       = l.visible ? 'Hide layer' : 'Show layer';
+    eye.addEventListener('click', e => {
+      e.stopPropagation();
+      l.visible = !l.visible;
+      if (!l.visible && selectedObj() && objLayerIdx(selectedObjId) === i) selectedObjId = null;
+      renderLayersPanel(); syncSelectionPanel(); renderOverlay(); composite(); pushUndo();
+    });
+
+    const nm = document.createElement('span');
+    nm.className   = 'layer-name';
+    nm.textContent = l.name;
+    nm.title       = l.name + ' — double-click to rename';
+    nm.addEventListener('dblclick', e => {
+      e.stopPropagation();
+      const v = prompt('Layer name:', l.name);
+      if (v && v.trim()) { l.name = v.trim().slice(0, 24); renderLayersPanel(); pushUndo(); }
+    });
+
+    const badge = document.createElement('span');
+    badge.className = 'layer-badge';
+    badge.textContent = l.objects.length ? l.objects.length : '';
+    badge.title = l.objects.length ? `${l.objects.length} object(s)` : '';
+
+    row.appendChild(eye); row.appendChild(nm); row.appendChild(badge);
+    row.addEventListener('click', () => setActiveLayer(i));
+    list.appendChild(row);
+  }
+
+  document.getElementById('layer-add').disabled = st.layers.length >= MAX_LAYERS;
+  document.getElementById('layer-del').disabled = st.layers.length <= 1;
+  document.getElementById('layer-up').disabled   = st.activeIdx >= st.layers.length - 1;
+  document.getElementById('layer-down').disabled = st.activeIdx <= 0;
+  document.getElementById('layer-count').textContent = `${st.layers.length}/${MAX_LAYERS}`;
+
+  const op = Math.round(activeLayer().opacity * 100);
+  const slider = document.getElementById('layer-opacity');
+  if (slider !== document.activeElement) slider.value = op;
+  document.getElementById('layer-opacity-val').textContent = op + '%';
+}
+
+function setActiveLayer(i) {
+  const st = curLayerState();
+  if (i < 0 || i >= st.layers.length) return;
+  st.activeIdx = i;
+  syncCtx();
+  renderLayersPanel();
+}
+
+function addLayer() {
+  const st = curLayerState();
+  if (st.layers.length >= MAX_LAYERS) return;
+  st.layers.push(makeLayer('Layer ' + (st.layers.length + 1), false));
+  st.activeIdx = st.layers.length - 1;
+  syncCtx();
+  renderLayersPanel(); composite(); pushUndo();
+}
+
+function deleteLayer() {
+  const st = curLayerState();
+  if (st.layers.length <= 1) return;
+  const l = activeLayer();
+  if (!confirm(`Delete layer "${l.name}"? Everything on it is lost.`)) return;
+  st.layers.splice(st.activeIdx, 1);
+  st.activeIdx = Math.max(0, st.activeIdx - 1);
+  selectedObjId = null;
+  syncCtx();
+  renderLayersPanel(); syncSelectionPanel(); renderOverlay(); composite(); pushUndo();
+}
+
+function moveLayer(dir) {
+  const st = curLayerState();
+  const i  = st.activeIdx;
+  const j  = i + dir;
+  if (j < 0 || j >= st.layers.length) return;
+  const t = st.layers[i]; st.layers[i] = st.layers[j]; st.layers[j] = t;
+  st.activeIdx = j;
+  syncCtx();
+  renderLayersPanel(); composite(); pushUndo();
+}
+
+document.getElementById('layer-add').addEventListener('click', addLayer);
+document.getElementById('layer-del').addEventListener('click', deleteLayer);
+document.getElementById('layer-up').addEventListener('click',   () => moveLayer(1));
+document.getElementById('layer-down').addEventListener('click', () => moveLayer(-1));
+document.getElementById('layer-opacity').addEventListener('input', function () {
+  activeLayer().opacity = parseInt(this.value, 10) / 100;
+  document.getElementById('layer-opacity-val').textContent = this.value + '%';
+  composite();
+  scheduleUndo();
+});
+
+/* ═══════════════════════════════════════════
+   STEP MANAGEMENT
+═══════════════════════════════════════════ */
+// Layers ARE the state and live per step, so switching steps is just a repaint —
+// there is nothing to flush back first.
+function loadStep(idx) {
+  currentIdx    = idx;
+  selectedObjId = null;
+  _pendingRect  = null;
+  const step = STEPS[idx];
+
+  const fresh = !layersByStep[step.id];
+  stepLayers(step.id);        // creates the Background layer on first visit
+  syncCtx();
+  if (fresh) pushUndo();
+
+  renderLayersPanel();
+  composite();
+  renderOverlay();
+  syncSelectionPanel();
   updateStepNav();
   updateBottomBar();
   updateUndoButtons();
@@ -548,12 +1155,26 @@ function loadStep(idx) {
 /* ═══════════════════════════════════════════
    UNDO / REDO
 ═══════════════════════════════════════════ */
+// A snapshot covers the whole layer stack — each layer's raster, its objects and
+// its visibility/opacity. Anything less and Ctrl+Z would revert the wrong thing.
+// Untouched layers are fully transparent, so they compress to almost nothing.
+function snapshot() {
+  const st = curLayerState();
+  return {
+    activeIdx: st.activeIdx,
+    layers: st.layers.map(l => ({
+      id: l.id, name: l.name, visible: l.visible, opacity: l.opacity,
+      raster: l.canvas.toDataURL(),
+      objects: JSON.parse(JSON.stringify(l.objects))
+    }))
+  };
+}
+
 function pushUndo() {
   const id = STEPS[currentIdx].id;
-  undoStacks[id].push(canvas.toDataURL());
+  undoStacks[id].push(snapshot());
   if (undoStacks[id].length > 20) undoStacks[id].shift();
   redoStacks[id] = [];
-  canvasData[id] = undoStacks[id][undoStacks[id].length - 1];
   updateUndoButtons();
   updateStepNav();
 }
@@ -562,26 +1183,44 @@ function undo() {
   const id = STEPS[currentIdx].id;
   if (undoStacks[id].length <= 1) return;
   redoStacks[id].push(undoStacks[id].pop());
-  const src = undoStacks[id][undoStacks[id].length - 1];
-  restoreFromURL(src);
-  canvasData[id] = src;
+  restoreState(undoStacks[id][undoStacks[id].length - 1]);
   updateUndoButtons(); updateStepNav();
 }
 
 function redo() {
   const id = STEPS[currentIdx].id;
   if (!redoStacks[id].length) return;
-  const src = redoStacks[id].pop();
-  undoStacks[id].push(src);
-  restoreFromURL(src);
-  canvasData[id] = src;
+  const entry = redoStacks[id].pop();
+  undoStacks[id].push(entry);
+  restoreState(entry);
   updateUndoButtons(); updateStepNav();
 }
 
-function restoreFromURL(src) {
-  const img = new Image();
-  img.onload = () => { ctx.clearRect(0,0,CANVAS_W,CANVAS_H); ctx.drawImage(img,0,0); };
-  img.src = src;
+function restoreState(entry) {
+  const st = curLayerState();
+  // Each layer's raster is a PNG that has to decode. Compositing before they
+  // land would blank the canvas, so the previous frame is left on screen until
+  // the last one arrives — otherwise every undo flashes empty.
+  let pending = entry.layers.length;
+  const done  = () => { if (--pending <= 0) composite(); };
+
+  st.layers = entry.layers.map(le => {
+    const l = makeLayer(le.name, false);
+    l.id = le.id; l.visible = le.visible; l.opacity = le.opacity;
+    l.objects = JSON.parse(JSON.stringify(le.objects));
+    const img = new Image();
+    img.onload  = () => { l.ctx.drawImage(img, 0, 0); done(); };
+    img.onerror = done;
+    img.src = le.raster;
+    return l;
+  });
+  st.activeIdx = Math.min(entry.activeIdx, st.layers.length - 1);
+  syncCtx();
+  if (!findObj(selectedObjId)) selectedObjId = null;
+  renderLayersPanel();
+  syncSelectionPanel();
+  renderOverlay();
+  if (!entry.layers.length) composite();
 }
 
 function updateUndoButtons() {
@@ -630,6 +1269,42 @@ function applyStyle() {
 function onDown(e) {
   if (e.button !== 0) return;
   const {x,y} = getCoords(e);
+
+  // Select tool never paints — it picks up, moves or resizes an object
+  if (tool === 'select') {
+    isDrawing = false;
+    const sel = selectedObj();
+    if (sel) {
+      const h = hitHandle(sel, x, y);
+      if (h) {
+        _drag = { mode: 'resize', handle: h.name, sx: x, sy: y, orig: Object.assign({}, sel) };
+        return;
+      }
+    }
+    const hit = hitObject(x, y);
+    selectedObjId = hit ? hit.obj.id : null;
+    // Auto-select: picking an object also makes its layer the active one
+    if (hit) setActiveLayer(hit.layerIdx);
+    _drag = hit ? { mode: 'move', sx: x, sy: y, orig: Object.assign({}, hit.obj) } : null;
+    syncSelectionPanel();
+    renderOverlay();
+    return;
+  }
+
+  // Rectangles are dragged out as a live overlay preview, then committed as an
+  // object on mouse-up — nothing is ever painted into the raster.
+  if (tool === 'rect') {
+    isDrawing    = true;
+    startX = x; startY = y;
+    _pendingRect = {
+      id: '_pending', kind: 'rect', x: x, y: y, w: 0, h: 0,
+      fill: document.getElementById('fg-color').value,
+      filled: filled, lineWidth: brushSize, alpha: opacity, radius: 0
+    };
+    renderOverlay();
+    return;
+  }
+
   isDrawing = true;
   startX = lastX = x;
   startY = lastY = y;
@@ -644,6 +1319,7 @@ function onDown(e) {
   } else if (tool === 'fill') {
     floodFill(x, y);
     isDrawing = false;
+    composite();
     pushUndo();
   } else if (tool === 'text') {
     isDrawing = false;
@@ -657,7 +1333,67 @@ function onDown(e) {
   }
 }
 
+// Resizes from whichever handle is being dragged, keeping the opposite
+// edge pinned and never letting the button collapse below 10px.
+function resizeByHandle(b, handle, o, dx, dy) {
+  const MIN = 10;
+  let x = o.x, y = o.y, w = o.w, h = o.h;
+  // Snap the edge being dragged, so the moving side lands on a grid line
+  // while the opposite side stays exactly where it was.
+  if (handle.includes('e')) w = snapVal(o.x + o.w + dx) - o.x;
+  if (handle.includes('s')) h = snapVal(o.y + o.h + dy) - o.y;
+  if (handle.includes('w')) { x = snapVal(o.x + dx); w = o.x + o.w - x; }
+  if (handle.includes('n')) { y = snapVal(o.y + dy); h = o.y + o.h - y; }
+  if (w < MIN) { if (handle.includes('w')) x = o.x + o.w - MIN; w = MIN; }
+  if (h < MIN) { if (handle.includes('n')) y = o.y + o.h - MIN; h = MIN; }
+  b.x = Math.round(x); b.y = Math.round(y);
+  b.w = Math.round(w); b.h = Math.round(h);
+}
+
+const HANDLE_CURSOR = {
+  nw:'nwse-resize', se:'nwse-resize', ne:'nesw-resize', sw:'nesw-resize',
+  n:'ns-resize',    s:'ns-resize',    e:'ew-resize',    w:'ew-resize'
+};
+
 function onMove(e) {
+  // Select-tool dragging happens before the isDrawing gate — it is not painting
+  if (tool === 'select') {
+    const {x,y} = getCoords(e);
+    if (_drag) {
+      const b = selectedObj();
+      if (!b) return;
+      const dx = x - _drag.sx, dy = y - _drag.sy;
+      if (_drag.mode === 'move') {
+        b.x = Math.round(snapVal(_drag.orig.x + dx));
+        b.y = Math.round(snapVal(_drag.orig.y + dy));
+      } else {
+        resizeByHandle(b, _drag.handle, _drag.orig, dx, dy);
+      }
+      syncSelectionPanel();
+      renderOverlay();
+      composite();
+      return;
+    }
+    // Idle hover: show what the cursor would do here
+    const sel = selectedObj();
+    const h   = sel ? hitHandle(sel, x, y) : null;
+    canvas.style.cursor = h ? HANDLE_CURSOR[h.name] : (hitObject(x, y) ? 'move' : 'default');
+    return;
+  }
+
+  // Rubber-band rectangle — previewed on the overlay, raster untouched
+  if (tool === 'rect' && _pendingRect) {
+    const {x, y} = getCoords(e);
+    const nx = snapVal(x), ny = snapVal(y);
+    const sx = snapVal(startX), sy = snapVal(startY);
+    _pendingRect.x = Math.min(sx, nx);
+    _pendingRect.y = Math.min(sy, ny);
+    _pendingRect.w = Math.abs(nx - sx);
+    _pendingRect.h = Math.abs(ny - sy);
+    renderOverlay();
+    return;
+  }
+
   if (!isDrawing) return;
   const {x,y} = getCoords(e);
   applyStyle();
@@ -670,12 +1406,6 @@ function onMove(e) {
     ctx.globalCompositeOperation = 'destination-out';
     ctx.beginPath(); ctx.moveTo(lastX,lastY); ctx.lineTo(x,y); ctx.stroke();
     lastX = x; lastY = y;
-  } else if (tool === 'rect' && tempImageData) {
-    ctx.putImageData(tempImageData,0,0);
-    applyStyle();
-    const w = x-startX, h = y-startY;
-    if (filled) ctx.fillRect(startX,startY,w,h);
-    else ctx.strokeRect(startX,startY,w,h);
   } else if (tool === 'ellipse' && tempImageData) {
     ctx.putImageData(tempImageData,0,0);
     applyStyle();
@@ -687,14 +1417,48 @@ function onMove(e) {
     applyStyle();
     ctx.beginPath(); ctx.moveTo(startX,startY); ctx.lineTo(x,y); ctx.stroke();
   }
+
+  // The tools above paint into the ACTIVE LAYER's offscreen canvas, so the
+  // visible canvas has to be recomposited for the stroke to appear.
+  composite();
 }
 
 function onUp() {
+  if (_drag) {
+    const b = selectedObj();
+    const o = _drag.orig;
+    _drag = null;
+    // Only record an undo step if the drag actually changed something
+    if (b && (b.x !== o.x || b.y !== o.y || b.w !== o.w || b.h !== o.h)) pushUndo();
+    return;
+  }
+
+  // Commit the rubber-band rectangle as a real object on the active layer
+  if (tool === 'rect' && _pendingRect) {
+    const p = _pendingRect;
+    _pendingRect = null;
+    isDrawing    = false;
+    if (p.w >= 5 && p.h >= 5) {
+      const o = Object.assign({}, p, { id: 'o' + (++_objSeq) });
+      curObjects().push(o);
+      selectedObjId = o.id;
+      setTool('select');          // hand it straight over, so it reads as an object
+      renderLayersPanel();
+      syncSelectionPanel();
+      composite();
+      pushUndo();
+    } else {
+      renderOverlay();            // too small to be intentional — discard
+    }
+    return;
+  }
+
   if (!isDrawing) return;
   isDrawing = false;
   tempImageData = null;
   ctx.globalAlpha = 1;
   ctx.globalCompositeOperation = 'source-over';
+  composite();
   pushUndo();
 }
 
@@ -753,6 +1517,7 @@ function openTextInput(cx, cy) {
     ctx.textBaseline = 'top';
     ctx.fillText(text, cx, cy);
     ctx.restore();
+    composite();
     pushUndo();
   };
 
@@ -780,13 +1545,40 @@ let _btnX = 0, _btnY = 0;
 
 function openButtonModal(cx, cy) {
   _btnX = cx; _btnY = cy;
+  _btnEditingId = null;
+  document.getElementById('bm-title').textContent  = '⬛ Button Creator';
+  document.getElementById('bm-commit').textContent = '⬛ Place Button';
+  document.getElementById('bm-hint').textContent   = 'Centralizado no ponto clicado.';
   document.getElementById('bm-coords').textContent = `Canvas: ${cx}, ${cy}`;
+  document.getElementById('btn-modal').style.display = 'flex';
+  updateButtonPreview();
+}
+
+// Reopens the same modal against an existing button instead of a new one
+function editSelectedButton() {
+  const b = selectedObj();
+  if (!b || b.kind === 'rect') return;
+  _btnEditingId = b.id;
+  document.getElementById('bm-w').value       = b.w;
+  document.getElementById('bm-h').value       = b.h;
+  document.getElementById('bm-radius').value  = b.radius;
+  document.getElementById('bm-fill').value    = b.fill;
+  document.getElementById('bm-shadow').checked= !!b.shadow;
+  document.getElementById('bm-text').value    = b.text;
+  document.getElementById('bm-tcolor').value  = b.tcolor;
+  document.getElementById('bm-fsize').value   = b.fsize;
+  document.getElementById('bm-fweight').value = b.fweight;
+  document.getElementById('bm-title').textContent  = '✎ Edit Button';
+  document.getElementById('bm-commit').textContent = '✓ Apply Changes';
+  document.getElementById('bm-hint').textContent   = 'Mantém a posição atual.';
+  document.getElementById('bm-coords').textContent = `Canvas: ${Math.round(b.x)}, ${Math.round(b.y)}`;
   document.getElementById('btn-modal').style.display = 'flex';
   updateButtonPreview();
 }
 
 function closeBtnModal() {
   document.getElementById('btn-modal').style.display = 'none';
+  _btnEditingId = null;
 }
 
 function getBtnOpts() {
@@ -846,39 +1638,34 @@ function updateButtonPreview() {
   }
 }
 
-function placeButton() {
-  const o  = getBtnOpts();
-  const bx = _btnX - o.w / 2;
-  const by = _btnY - o.h / 2;
+// Creates a new button object, or applies the form to the one being edited.
+// Nothing is painted into the raster — the overlay renders it, so it stays live.
+function commitButton() {
+  const o = getBtnOpts();
 
-  ctx.save();
-  ctx.globalAlpha = opacity;
-  ctx.globalCompositeOperation = 'source-over';
-
-  if (o.shadow) {
-    ctx.shadowColor   = 'rgba(0,0,0,.55)';
-    ctx.shadowBlur    = 36;
-    ctx.shadowOffsetY = 14;
+  if (_btnEditingId) {
+    const b = findObj(_btnEditingId);
+    if (b) {
+      // Resize around the centre so editing size does not shove the button
+      const cx = b.x + b.w / 2, cy = b.y + b.h / 2;
+      Object.assign(b, o, { x: Math.round(cx - o.w / 2), y: Math.round(cy - o.h / 2) });
+      selectedObjId = b.id;
+    }
+  } else {
+    const b = Object.assign({ id: 'o' + (++_objSeq), kind: 'button' }, o, {
+      x: Math.round(_btnX - o.w / 2),
+      y: Math.round(_btnY - o.h / 2)
+    });
+    curObjects().push(b);       // lands on the ACTIVE layer
+    selectedObjId = b.id;
+    setTool('select');   // hand it straight over so it can be positioned
   }
-  ctx.fillStyle = o.fill;
-  ctx.beginPath();
-  ctx.roundRect(bx, by, o.w, o.h, o.radius);
-  ctx.fill();
-
-  ctx.shadowColor    = 'transparent';
-  ctx.shadowBlur     = 0;
-  ctx.shadowOffsetY  = 0;
-
-  if (o.text) {
-    ctx.fillStyle    = o.tcolor;
-    ctx.font         = `${o.fweight} ${o.fsize}px Arial`;
-    ctx.textAlign    = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(o.text, _btnX, _btnY, o.w - 30);
-  }
-  ctx.restore();
 
   closeBtnModal();
+  renderLayersPanel();
+  syncSelectionPanel();
+  renderOverlay();
+  composite();
   pushUndo();
 }
 
@@ -944,6 +1731,7 @@ function applyGradient() {
   ctx.globalCompositeOperation = 'source-over';
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+  composite();
   pushUndo();
 }
 
@@ -960,6 +1748,7 @@ document.getElementById('img-upload').addEventListener('change', function() {
     ctx.globalCompositeOperation = 'source-over';
     ctx.drawImage(img, 0, 0, CANVAS_W, CANVAS_H);
     URL.revokeObjectURL(url);
+    composite();
     pushUndo();
   };
   img.src = url;
@@ -969,12 +1758,22 @@ document.getElementById('img-upload').addEventListener('change', function() {
 /* ═══════════════════════════════════════════
    CLEAR
 ═══════════════════════════════════════════ */
+// Clears the ACTIVE layer — raster and objects — like pressing Delete on a
+// layer in Photoshop. The bottom layer keeps its opaque background.
 function clearCanvas() {
-  if (!confirm(`Limpar a tela "${STEPS[currentIdx].name}"?`)) return;
-  ctx.globalAlpha = 1;
-  ctx.globalCompositeOperation = 'source-over';
-  ctx.fillStyle = '#0a0f1e';
-  ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+  const l  = activeLayer();
+  const st = curLayerState();
+  if (!confirm(`Limpar a camada "${l.name}"?`)) return;
+  l.ctx.globalAlpha = 1;
+  l.ctx.globalCompositeOperation = 'source-over';
+  l.ctx.clearRect(0, 0, CANVAS_W, CANVAS_H);
+  if (st.activeIdx === 0) { l.ctx.fillStyle = '#0a0f1e'; l.ctx.fillRect(0, 0, CANVAS_W, CANVAS_H); }
+  l.objects = [];
+  selectedObjId = null;
+  renderLayersPanel();
+  syncSelectionPanel();
+  renderOverlay();
+  composite();
   pushUndo();
 }
 
@@ -1019,10 +1818,9 @@ function renderStepNav() {
 }
 
 function buildStepClass(i) {
-  const id = STEPS[i].id;
   return 'step-btn'
     + (i === currentIdx ? ' active' : '')
-    + (canvasData[id] ? ' done' : '');
+    + (stepHasContent(STEPS[i]) ? ' done' : '');
 }
 
 function updateStepNav() {
@@ -1036,13 +1834,66 @@ function updateStepNav() {
 /* ═══════════════════════════════════════════
    CONTROLS WIRING
 ═══════════════════════════════════════════ */
-// Tool buttons
+// Tool buttons — one entry point so the toolbar, the shortcuts and the
+// "place then select" hand-off all keep the UI in the same state.
+function setTool(name) {
+  tool = name;
+  // Scoped to [data-tool] so the grid/snap toggles keep their own state
+  document.querySelectorAll('.tool-btn[data-tool]').forEach(b => b.classList.remove('active'));
+  document.querySelector(`.tool-btn[data-tool="${name}"]`)?.classList.add('active');
+  canvas.style.cursor = (name === 'select') ? 'default' : 'crosshair';
+  if (name !== 'select') selectedObjId = null;
+  syncSelectionPanel();
+  renderOverlay();
+}
+
 document.querySelectorAll('.tool-btn[data-tool]').forEach(btn => {
-  btn.addEventListener('click', () => {
-    tool = btn.dataset.tool;
-    document.querySelectorAll('.tool-btn').forEach(b => b.classList.remove('active'));
-    btn.classList.add('active');
-  });
+  btn.addEventListener('click', () => setTool(btn.dataset.tool));
+});
+
+/* ── GRID / SNAP TOGGLES ─────────────────────────────────────────── */
+function syncGuideButtons() {
+  document.getElementById('btn-grid').classList.toggle('toggle-on', gridOn);
+  document.getElementById('btn-snap').classList.toggle('toggle-on', snapOn);
+}
+
+function toggleGrid() { gridOn = !gridOn; syncGuideButtons(); renderOverlay(); }
+
+function toggleSnap() {
+  snapOn = !snapOn;
+  // Snapping with no visible grid is guesswork, so turning it on shows the grid
+  if (snapOn) gridOn = true;
+  syncGuideButtons();
+  renderOverlay();
+}
+
+document.getElementById('btn-grid').addEventListener('click', toggleGrid);
+document.getElementById('btn-snap').addEventListener('click', toggleSnap);
+
+document.getElementById('grid-size').addEventListener('change', function () {
+  gridSize = parseInt(this.value, 10) || 40;
+  renderOverlay();
+});
+
+// Centres the selected object on the 1080×1920 screen — the reason the grid exists
+function centerSelected(axis) {
+  const b = selectedObj();
+  if (!b) return;
+  if (axis === 'h' || axis === 'both') b.x = Math.round((CANVAS_W - b.w) / 2);
+  if (axis === 'v' || axis === 'both') b.y = Math.round((CANVAS_H - b.h) / 2);
+  syncSelectionPanel(); renderOverlay(); composite(); pushUndo();
+}
+
+// Double-click a button with the Select tool → reopen the Button Creator on it
+document.getElementById('canvas-wrapper').addEventListener('dblclick', e => {
+  if (tool !== 'select') return;
+  const {x, y} = getCoords(e);
+  const hit = hitObject(x, y);
+  if (!hit) return;
+  selectedObjId = hit.obj.id;
+  setActiveLayer(hit.layerIdx);
+  syncSelectionPanel();
+  editSelectedButton();
 });
 
 // Brush size
@@ -1065,12 +1916,33 @@ document.getElementById('filled-check').addEventListener('change', function() {
 // Keyboard shortcuts
 document.addEventListener('keydown', e => {
   if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
-  const map = { p:'pencil', e:'eraser', f:'fill', r:'rect', o:'ellipse', l:'line', t:'text', b:'button' };
-  if (map[e.key.toLowerCase()]) {
-    tool = map[e.key.toLowerCase()];
-    document.querySelectorAll('.tool-btn').forEach(b => b.classList.remove('active'));
-    document.querySelector(`.tool-btn[data-tool="${tool}"]`)?.classList.add('active');
+
+  // Selection editing takes priority over the single-letter tool shortcuts
+  if (tool === 'select' && selectedObjId) {
+    if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); deleteSelected(); return; }
+    if (e.key.startsWith('Arrow')) {
+      e.preventDefault();
+      const b = selectedObj();
+      if (b) {
+        const d = e.shiftKey ? 10 : 1;
+        if (e.key === 'ArrowLeft')  b.x -= d;
+        if (e.key === 'ArrowRight') b.x += d;
+        if (e.key === 'ArrowUp')    b.y -= d;
+        if (e.key === 'ArrowDown')  b.y += d;
+        syncSelectionPanel(); renderOverlay(); composite(); scheduleUndo();
+      }
+      return;
+    }
+    if (e.key === 'Enter') { e.preventDefault(); editSelectedButton(); return; }
   }
+  if (e.key === 'Escape' && selectedObjId) {
+    selectedObjId = null; syncSelectionPanel(); renderOverlay(); return;
+  }
+
+  if (e.key.toLowerCase() === 'g' && !e.ctrlKey && !e.metaKey) { toggleGrid(); return; }
+
+  const map = { v:'select', p:'pencil', e:'eraser', f:'fill', r:'rect', o:'ellipse', l:'line', t:'text', b:'button' };
+  if (map[e.key.toLowerCase()]) setTool(map[e.key.toLowerCase()]);
   if ((e.ctrlKey || e.metaKey) && e.key === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); }
 });
 
@@ -1078,7 +1950,6 @@ document.addEventListener('keydown', e => {
    PREVIEW
 ═══════════════════════════════════════════ */
 function showPreview() {
-  saveCurrentStep();
   const grid = document.getElementById('preview-grid');
   grid.innerHTML = '';
 
@@ -1091,10 +1962,10 @@ function showPreview() {
     c.width = 108; c.height = 192;
     const cctx = c.getContext('2d');
 
-    if (canvasData[step.id]) {
-      const img = new Image();
-      img.onload = () => cctx.drawImage(img, 0, 0, 108, 192);
-      img.src = canvasData[step.id];
+    // Same layer walk as the export, just scaled down — the thumbnail cannot
+    // drift from the PNG because both go through renderStepInto.
+    if (stepHasContent(step)) {
+      renderStepInto(cctx, step.id, 108 / CANVAS_W);
     } else {
       cctx.fillStyle = '#0a0f1e';
       cctx.fillRect(0, 0, 108, 192);
@@ -1131,27 +2002,44 @@ document.getElementById('preview-overlay').addEventListener('click', e => {
 /* ═══════════════════════════════════════════
    EXPORT ZIP
 ═══════════════════════════════════════════ */
-async function exportZip() {
-  saveCurrentStep();
+// Flattens every visible layer of a step — rasters and objects, in order —
+// into one 1080×1920 PNG. Synchronous: the layers are live canvases already.
+function compositeStep(stepId) {
+  const off  = document.createElement('canvas');
+  off.width  = CANVAS_W;
+  off.height = CANVAS_H;
+  const c = off.getContext('2d');
+  c.fillStyle = '#0a0f1e';
+  c.fillRect(0, 0, CANVAS_W, CANVAS_H);
+  renderStepInto(c, stepId, 1);
+  return off.toDataURL('image/png');
+}
 
-  const filled = STEPS.filter(s => canvasData[s.id]);
-  if (!filled.length) { alert('Nenhuma tela foi criada ainda.'); return; }
+// A step counts as worked on once it has been edited past its initial state,
+// or once any layer carries an object.
+function stepHasContent(s) {
+  const st = layersByStep[s.id];
+  if (!st) return false;
+  if (st.layers.some(l => l.objects.length)) return true;
+  return (undoStacks[s.id] || []).length > 1;
+}
+
+async function exportZip() {
+  const done = STEPS.filter(stepHasContent);
+  if (!done.length) { alert('Nenhuma tela foi criada ainda.'); return; }
 
   const zip    = new JSZip();
   const folder = zip.folder('sacoa-theme');
 
-  STEPS.forEach(step => {
-    const data = canvasData[step.id];
-    if (data) {
-      folder.file(`${step.id}.png`, data.split(',')[1], { base64: true });
-    }
-  });
+  for (const step of done) {
+    folder.file(`${step.id}.png`, compositeStep(step.id).split(',')[1], { base64: true });
+  }
 
   // Also add a manifest JSON
   const manifest = STEPS.map(s => ({
     id:   s.id,
     name: s.name,
-    file: canvasData[s.id] ? `${s.id}.png` : null,
+    file: stepHasContent(s) ? `${s.id}.png` : null,
   }));
   folder.file('manifest.json', JSON.stringify(manifest, null, 2));
 
@@ -1169,17 +2057,23 @@ async function exportZip() {
 ═══════════════════════════════════════════ */
 function init() {
   renderStepNav();
+  stepLayers(STEPS[0].id);   // Background layer, filled
+  syncCtx();
   resizeCanvas();
-  // Load first step (draws default background)
-  ctx.fillStyle = '#0a0f1e';
-  ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
   pushUndo();
   updateBottomBar();
+  syncGuideButtons();
+  renderLayersPanel();
+  composite();
+  renderOverlay();
+  syncSelectionPanel();
   document.getElementById('step-desc').textContent = STEPS[0].desc;
 }
 
 init();
 </script>
 <script src="session-guard.js"></script>
+<script src="version.js"></script>
+<script src="ux.js"></script>
 </body>
 </html>

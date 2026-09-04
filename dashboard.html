@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>EVO ASSIST</title>
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="stylesheet" href="theme.css">
   <!-- Auth guard: redirect to login if no valid session -->
   <script>
   (function(){
@@ -20,19 +21,7 @@
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
-    :root {
-      --bg:          #0a0f1e;
-      --surface:     #111827;
-      --surface2:    #1a2236;
-      --border:      #1e2d45;
-      --border-h:    #2e4268;
-      --text:        #e8edf5;
-      --muted:       #8899b4;
-      --subtle:      #4a6080;
-      --accent:      #2563eb;
-      --accent-h:    #3b82f6;
-      --accent-glow: rgba(37, 99, 235, 0.25);
-    }
+    /* Palette comes from theme.css — see the note at the top of that file */
 
     html, body {
       height: 100%;
@@ -946,7 +935,8 @@
         <span class="users-title">👥 User Management</span>
         <span class="users-count" id="users-count">0 users</span>
         <span class="logs-refresh-info" id="users-refresh-info">Next update in <strong id="users-countdown">60</strong>s</span>
-        <button class="btn-log-action" id="btn-refresh-users" style="margin-left:auto;margin-right:8px;">↺ Refresh</button>
+        <button class="btn-log-action" id="btn-new-user" style="margin-left:auto;margin-right:8px;border-color:var(--accent);color:var(--accent-lt);">＋ New User</button>
+        <button class="btn-log-action" id="btn-refresh-users" style="margin-right:8px;">↺ Refresh</button>
         <button class="users-close" id="users-close" aria-label="Close">✕</button>
       </div>
       <div class="users-body">
@@ -971,7 +961,7 @@
   <div id="edit-user-overlay">
     <div id="edit-user-modal">
       <div class="edit-user-header">
-        <span class="edit-user-title">✏️ Edit User</span>
+        <span class="edit-user-title" id="edit-user-title">✏️ Edit User</span>
         <span class="edit-email-badge" id="edit-email-badge"></span>
         <button class="users-close" onclick="closeEditUser()">✕</button>
       </div>
@@ -980,6 +970,11 @@
         <!-- Profile -->
         <div class="edit-section">
           <div class="edit-section-label">Profile</div>
+          <!-- Email is the identity key, so it is only editable while creating -->
+          <div class="edit-field" id="edit-email-field" style="display:none">
+            <label for="edit-email">Email</label>
+            <input type="email" id="edit-email" placeholder="name@lanevo.com.br" autocomplete="off" spellcheck="false" />
+          </div>
           <div class="edit-field">
             <label for="edit-name">Full Name</label>
             <input type="text" id="edit-name" placeholder="Full name" autocomplete="off" />
@@ -998,7 +993,7 @@
         </div>
         <!-- Password Reset -->
         <div class="edit-section">
-          <div class="edit-section-label">Reset Password <span class="edit-section-note" style="color:var(--subtle)">— leave blank to keep current</span></div>
+          <div class="edit-section-label" id="edit-pw-label">Reset Password <span class="edit-section-note" style="color:var(--subtle)">— leave blank to keep current</span></div>
           <div class="edit-field">
             <label for="edit-new-pw">New Password</label>
             <input type="password" id="edit-new-pw" placeholder="Min. 10 characters, mix of cases, numbers &amp; symbols" autocomplete="new-password" />
@@ -1071,14 +1066,14 @@
       </a>
 
       <!-- ── THEME BUILDER ── -->
-      <a class="tool-card disabled" href="theme-builder.html" onclick="return false">
+      <a class="tool-card" href="theme-builder.html">
         <div class="tool-icon">🎨</div>
         <div class="tool-name">Theme Builder</div>
         <div class="tool-desc">
           Crie imagens de fundo para cada tela do kiosk passo a passo, com ferramentas de desenho, upload de imagens e exportação em .zip.
         </div>
         <div class="tool-footer">
-          <span class="tool-tag" style="background:rgba(251,146,60,.15);color:#fb923c;">Em Construção</span>
+          <span class="tool-tag tag-ready">Ready</span>
           <span class="tool-arrow">→</span>
         </div>
       </a>
@@ -1592,6 +1587,70 @@
     }
 
     // ── EDIT USER MODAL ───────────────────────────────────────────────────────
+    // Creating an account is a privileged action, so it goes into the same
+    // audit trail this dashboard already displays. Same shape the tools use.
+    function auditLog(action, details) {
+      try {
+        var s = JSON.parse(localStorage.getItem('evo_session') || 'null');
+        var entry = {
+          ts: Date.now(), user: s ? s.email : 'unknown',
+          tool: 'Dashboard', action: action, details: details
+        };
+        var logs = JSON.parse(localStorage.getItem('evo_audit') || '[]');
+        logs.unshift(entry);
+        if (logs.length > 1000) logs.length = 1000;
+        localStorage.setItem('evo_audit', JSON.stringify(logs));
+        fetch('/api/log', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-Evo-Token': 'EvoAssist2025InternalToken' },
+          body: JSON.stringify(entry)
+        }).catch(function () {});
+      } catch (e) {}
+    }
+
+    // The modal runs in two modes. Creating and editing share the same fields
+    // and the same validation, so they share the same dialog — only the email
+    // field, the password rules and the labels differ.
+    var _editMode = 'edit';
+
+    function setUserModalMode(mode) {
+      _editMode = mode;
+      var creating = (mode === 'create');
+      document.getElementById('edit-user-title').textContent = creating ? '➕ New User' : '✏️ Edit User';
+      document.getElementById('edit-email-field').style.display = creating ? '' : 'none';
+      document.getElementById('edit-email-badge').style.display = creating ? 'none' : '';
+      document.getElementById('edit-pw-label').innerHTML = creating
+        ? 'Password <span class="edit-section-note" style="color:var(--subtle)">— required</span>'
+        : 'Reset Password <span class="edit-section-note" style="color:var(--subtle)">— leave blank to keep current</span>';
+      document.getElementById('btn-delete-user').style.display = 'none';
+      var saveBtn = document.getElementById('btn-save-edit');
+      saveBtn.disabled    = false;
+      saveBtn.textContent = creating ? 'Create User' : 'Save Changes';
+    }
+
+    function openCreateUser() {
+      // Guard here as well as on the button: the modal must never open for a
+      // non-admin even if something else calls this.
+      if (!_session || _session.role !== 'admin') return;
+      _editTargetEmail = null;
+      setUserModalMode('create');
+
+      document.getElementById('edit-email').value    = '';
+      document.getElementById('edit-name').value     = '';
+      document.getElementById('edit-username').value = '';
+      var roleEl = document.getElementById('edit-role');
+      roleEl.value    = 'user';
+      roleEl.disabled = false;
+      document.getElementById('edit-new-pw').value     = '';
+      document.getElementById('edit-confirm-pw').value = '';
+      var errEl = document.getElementById('edit-error');
+      errEl.style.display = 'none';
+      errEl.textContent   = '';
+
+      document.getElementById('edit-user-overlay').classList.add('open');
+      setTimeout(function () { document.getElementById('edit-email').focus(); }, 50);
+    }
+
     function openEditUser(email) {
       var user = null;
       for (var i = 0; i < _cachedUsers.length; i++) {
@@ -1600,6 +1659,7 @@
       if (!user) return;
       _editTargetEmail = email;
       var isDefaultAdmin = (email === 'admin');
+      setUserModalMode('edit');
 
       document.getElementById('edit-email-badge').textContent = email;
       document.getElementById('edit-name').value     = user.name     || '';
@@ -1625,7 +1685,22 @@
     }
 
     function saveEditUser() {
-      var email = _editTargetEmail;
+      var creating = (_editMode === 'create');
+      var errEl    = document.getElementById('edit-error');
+
+      function showErr(msg) {
+        errEl.textContent   = msg;
+        errEl.style.display = 'block';
+      }
+      errEl.style.display = 'none';
+
+      if (creating && (!_session || _session.role !== 'admin')) {
+        return showErr('Only administrators can create users.');
+      }
+
+      var email = creating
+        ? document.getElementById('edit-email').value.trim().toLowerCase()
+        : _editTargetEmail;
       if (!email) return;
 
       var name       = document.getElementById('edit-name').value.trim();
@@ -1633,19 +1708,26 @@
       var role       = document.getElementById('edit-role').value;
       var newPw      = document.getElementById('edit-new-pw').value;
       var confirmPw  = document.getElementById('edit-confirm-pw').value;
-      var errEl      = document.getElementById('edit-error');
 
-      function showErr(msg) {
-        errEl.textContent   = msg;
-        errEl.style.display = 'block';
+      if (creating) {
+        // Same domain rule self-registration enforces, so both routes agree
+        if (!/^[a-zA-Z0-9._%+\-]+@lanevo\.com\.br$/.test(email)) {
+          return showErr('Email must be a valid @lanevo.com.br address.');
+        }
+        for (var d = 0; d < _cachedUsers.length; d++) {
+          if ((_cachedUsers[d].email || '').toLowerCase() === email) {
+            return showErr('A user with that email already exists.');
+          }
+        }
       }
-
-      errEl.style.display = 'none';
 
       if (!name || name.length < 2)    return showErr('Full name must be at least 2 characters.');
       if (!username)                   return showErr('Username is required.');
       if (!/^[a-zA-Z0-9_.\-]+$/.test(username)) return showErr('Username may only contain letters, numbers, underscores, dots and hyphens.');
       if (username.length < 3)         return showErr('Username must be at least 3 characters.');
+
+      // A new account with no password could never sign in, so it is required
+      if (creating && !newPw) return showErr('A password is required for a new user.');
 
       var payload = { email: email, name: name, username: username };
       if (email !== 'admin') payload.role = role;
@@ -1656,7 +1738,7 @@
       function doSave(pw) {
         if (pw) payload.passwordHash = pw;
         saveBtn.disabled    = true;
-        saveBtn.textContent = 'Saving…';
+        saveBtn.textContent = creating ? 'Creating…' : 'Saving…';
 
         fetch('/api/users/upsert', {
           method:  'POST',
@@ -1667,19 +1749,33 @@
           if (!r.ok) throw new Error('HTTP ' + r.status);
           return r.json();
         })
-        .then(function() {
+        .then(function(res) {
+          if (res && res.ok === false) throw new Error(res.err || 'rejected');
           // Mirror changes to local localStorage
           var localUsers = getUsers();
+          var hit = false;
           for (var i = 0; i < localUsers.length; i++) {
             if (localUsers[i].email === email) {
               localUsers[i].name     = name;
               localUsers[i].username = username;
               if (email !== 'admin') localUsers[i].role = role;
               if (payload.passwordHash) localUsers[i].passwordHash = payload.passwordHash;
+              hit = true;
               break;
             }
           }
+          if (!hit) {
+            // Newly created account — add it to the local mirror too
+            localUsers.push({
+              email: email, name: name, username: username, role: role,
+              passwordHash: payload.passwordHash || '',
+              createdAt: Date.now(), updatedAt: Date.now()
+            });
+          }
           saveUsersData(localUsers);
+          if (creating) {
+            auditLog('create_user', 'Created user ' + email + ' (' + role + ')');
+          }
           // Update running session if the admin edited their own profile
           if (_session && _session.email === email && email !== 'admin') {
             _session.role = role;
@@ -1689,9 +1785,10 @@
           renderUsersTable();
         })
         .catch(function() {
-          showErr('Failed to save. Check server connection.');
+          showErr(creating ? 'Failed to create the user. Check the server connection.'
+                           : 'Failed to save. Check server connection.');
           saveBtn.disabled    = false;
-          saveBtn.textContent = 'Save Changes';
+          saveBtn.textContent = creating ? 'Create User' : 'Save Changes';
         });
       }
 
@@ -1734,6 +1831,7 @@
 
     // Wire up modal buttons
     document.getElementById('btn-save-edit').addEventListener('click', saveEditUser);
+    document.getElementById('btn-new-user').addEventListener('click', openCreateUser);
     document.getElementById('btn-delete-user').addEventListener('click', function() {
       deleteUser(_editTargetEmail);
     });
@@ -1765,6 +1863,8 @@
     }
   </script>
   <script src="session-guard.js"></script>
+  <script src="version.js"></script>
+<script src="ux.js"></script>
 
 </body>
 </html>

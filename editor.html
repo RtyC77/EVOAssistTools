@@ -5,24 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Kiosk UI Editor</title>
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="stylesheet" href="theme.css">
   <script>
   (function(){try{var s=JSON.parse(localStorage.getItem('evo_session'));if(!s||!s.token||(Date.now()-(s.lastActivity||s.loginTime))>1200000){localStorage.removeItem('evo_session');location.replace('index.html?expired=1');}}catch(e){location.replace('index.html');}})();
   </script>
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
-    :root {
-      --bg:        #0f172a;
-      --surface:   #1e293b;
-      --surface2:  #253248;
-      --border:    #334155;
-      --border-h:  #4a6589;
-      --muted:     #475569;
-      --subtle:    #64748b;
-      --text:      #e2e8f0;
-      --accent:    #3b82f6;
-      --accent-lt: #60a5fa;
-    }
+    /* Palette comes from theme.css. This page used to run a lighter ramp
+       (#0f172a / #1e293b) than the rest of the suite — now unified. */
 
     body {
       font-family: system-ui, -apple-system, sans-serif;
@@ -379,6 +370,75 @@
     .elem-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
     .elem-hidden { color: var(--muted); font-size: 10px; margin-left: auto; flex-shrink: 0; }
     .elem-oob { color: #f87171; font-size: 10px; margin-left: auto; flex-shrink: 0; }
+
+    /* Where a Nav leads. Solid when the kiosk's own .ini documented it,
+       dimmed + dashed when it comes from the built-in reference table. */
+    .elem-role {
+      font-size: 10px; margin-left: auto; flex-shrink: 1; min-width: 0;
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+      padding: 1px 5px; border-radius: 3px; cursor: help;
+    }
+    .elem-role[data-src="ini"]     { color: #34d399; background: rgba(52,211,153,.12); }
+    .elem-role[data-src="builtin"] { color: #93b4e0; background: rgba(147,180,224,.10); border: 1px dashed rgba(147,180,224,.35); }
+
+    .prop-role {
+      margin: 8px 12px 4px; padding: 8px 10px; border-radius: 6px;
+      background: rgba(37,99,235,.10); border: 1px solid rgba(37,99,235,.28);
+    }
+    .prop-role-top { display: flex; align-items: center; gap: 6px; }
+    .prop-role-arrow { color: var(--accent-h); font-weight: 700; flex-shrink: 0; }
+    .prop-role-label { font-size: 12px; font-weight: 700; color: var(--text); flex: 1; min-width: 0; word-break: break-word; }
+    .prop-role-src {
+      font-size: 9px; text-transform: uppercase; letter-spacing: .4px;
+      padding: 1px 4px; border-radius: 3px; flex-shrink: 0;
+    }
+    .prop-role-src[data-src="ini"]     { color: #34d399; background: rgba(52,211,153,.15); }
+    .prop-role-src[data-src="builtin"] { color: var(--muted); background: rgba(255,255,255,.06); }
+    .prop-role-detail { font-size: 10px; color: var(--muted); line-height: 1.5; margin-top: 5px; }
+
+    /* ── DATA GRID COLUMNS ── */
+    .grid-cols {
+      position: absolute; inset: 0; display: flex; pointer-events: none;
+      border-radius: inherit; overflow: hidden;
+    }
+    .grid-col {
+      border-right: 1px dashed rgba(255,255,255,.45);
+      display: flex; align-items: flex-start; justify-content: center;
+      font-size: 9px; color: rgba(255,255,255,.55); padding-top: 2px;
+      overflow: hidden;
+    }
+    .col-bar {
+      display: flex; height: 18px; border-radius: 4px; overflow: hidden;
+      margin: 4px 12px 6px; border: 1px solid var(--border);
+    }
+    .col-seg {
+      display: flex; align-items: center; justify-content: center;
+      font-size: 9px; font-weight: 700; color: #fff; overflow: hidden;
+      min-width: 0; white-space: nowrap;
+    }
+    .col-total { font-size: 10px; color: var(--muted); margin: 0 12px 6px; }
+    .col-row { display: flex; align-items: center; gap: 6px; padding: 3px 12px; }
+    .col-idx { width: 8px; height: 8px; border-radius: 2px; flex-shrink: 0; }
+    .col-input {
+      width: 56px; background: var(--bg); border: 1px solid var(--border);
+      color: var(--text); border-radius: 4px; padding: 3px 6px; font-size: 11px;
+    }
+    .col-pct { font-size: 10px; color: var(--muted); width: 34px; text-align: right; flex-shrink: 0; }
+    .col-del {
+      background: none; border: none; color: var(--muted); cursor: pointer;
+      font-size: 14px; line-height: 1; padding: 0 3px; flex-shrink: 0;
+    }
+    .col-del:hover { color: #f87171; }
+    .col-add {
+      margin: 6px 12px 2px; background: var(--bg); border: 1px solid var(--border);
+      color: var(--text); border-radius: 4px; padding: 4px 8px; font-size: 11px; cursor: pointer;
+    }
+    .col-add:hover { border-color: var(--border-h); }
+    .prop-note { font-size: 10px; color: var(--muted); margin: 4px 12px 6px; font-style: italic; }
+    .elem-grid-tag {
+      font-size: 9px; color: #c4b5fd; background: rgba(196,181,253,.12);
+      padding: 1px 4px; border-radius: 3px; flex-shrink: 0;
+    }
 
     /* Elements that fall outside the screen bounds */
     .elem-overlay.out-of-bounds {
@@ -864,7 +924,40 @@ const ALL_PROPS = [
   'Font Underline','Font Strikethrough',
   'Alignment','Back Color','Text Color','Clickable'
 ];
+
+/* Data grids carry a second set of properties the generic element model knows
+   nothing about, so they were silently dropped from the panel (the reported
+   "History Grid Column Widths" among them). There are eight of them across six
+   screens — History/HyperPpt (Analysis), Activity (Cart Detail, Multi
+   Fulfillment, Online Purchase Detail), Detail (Payment Method) and
+   Cards/CartActivity (Unattended Partial Payment) — so this is handled by
+   shape, not by hard-coding the one element that was reported. */
+const GRID_PROPS = [
+  'Column Widths',
+  'Alternate Back Color','Alternate Text Color',
+  'Grid Lines','Grid Lines Color',
+  'Normal Product Forecolor','Normal Product Backcolor',
+  'Card Product Forecolor','Card Product Backcolor',
+  'Prepaid Forecolor','Prepaid Backcolor',
+  'Back Picture When Disabled'
+];
+const GRID_COLOR_PROPS = new Set([
+  'Alternate Back Color','Alternate Text Color','Grid Lines Color',
+  'Normal Product Forecolor','Normal Product Backcolor',
+  'Card Product Forecolor','Card Product Backcolor',
+  'Prepaid Forecolor','Prepaid Backcolor'
+]);
 const NUM_PROPS = new Set(['LocationX','LocationY','Width','Height']);
+
+function isGridElement(name) { return /\bGrid$/.test(name); }
+
+// "22, 20, 30, 18" → [22,20,30,18]
+function parseColumnWidths(v) {
+  if (v === undefined || v === null) return [];
+  return String(v).split(',')
+    .map(s => parseInt(s.trim(), 10))
+    .filter(n => !isNaN(n));
+}
 
 function extractElements(sd) {
   if (!sd) return {};
@@ -876,7 +969,9 @@ function extractElements(sd) {
   }
   for (const name of Object.keys(elems)) {
     elems[name]._name = name;
-    for (const prop of ALL_PROPS) {
+    elems[name]._grid = isGridElement(name);
+    const props = elems[name]._grid ? ALL_PROPS.concat(GRID_PROPS) : ALL_PROPS;
+    for (const prop of props) {
       const v = sd[`${name} ${prop}`];
       if (v !== undefined) {
         elems[name][prop] = NUM_PROPS.has(prop) ? (parseInt(v, 10) || 0) : v;
@@ -884,6 +979,187 @@ function extractElements(sd) {
     }
   }
   return elems;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   NAV DESTINATIONS — what each NavN on a screen actually does
+   ───────────────────────────────────────────────────────────────
+   Nav elements carry NO destination key in the config: every NavN key is
+   presentation only (LocationX/Y, Width, Height, Font, Back Picture, …). The
+   mapping lives in the kiosk program itself, and the shipped .ini template
+   documents it in "#Nav Buttons Reference:" comment blocks, e.g.
+
+       #Nav Buttons Reference:
+       #  1 = BUY
+       #  2 = RECHARGE
+
+   Two things follow, and both are handled below:
+   • Most store .ini files carry those comments for only a handful of screens
+     (the ZZ-Kiosk01 reference file documents 3 of its 20 screens), so the
+     table below — collected from the DCS install templates — is the primary
+     source, not a fallback.
+   • A config pulled through the Config Engine API arrives as JSON, which has
+     no comment channel, so NOTHING is documented on that path. The table is
+     the only source there.
+   A comment found in the loaded file always wins over the table, since it
+   describes that specific kiosk build.
+═══════════════════════════════════════════════════════════════ */
+const NAV_ROLES = {
+  'Start Screen': {   // special-cased in navRole() — depends on Bypass Selection Screen
+    1:'START', 2:'START', 3:'START', 4:'START', 5:'START', 6:'START', 7:'START'
+  },
+  'Selection Screen': {
+    1:'BUY', 2:'RECHARGE', 3:'ANALYZE', 4:'CANCEL', 5:'REGISTER IN CRM',
+    6:'CHANGE ONLINE BUY', 7:'SHOPPING CART TRANSACTION',
+    8:'SHOPPING CART BUY CARD', 9:'SHOPPING CART RECHARGE CARD'
+  },
+  'Analysis Screen':  { 1:'BACK', 2:'RECHARGE', 3:'TICKET TYPE', 4:'SHOPPING CART RECHARGE' },
+  'Cards Screen':     { 1:'CANCEL' },
+  'Products Screen':  { 1:'CANCEL', 2:'PREVPAGE', 3:'NEXTPAGE', 4:'PRODUCTBUTTONAREA' },
+  'CartProducts Screen': {
+    1:'CANCEL', 2:'VIEW ART', 3:'PRODUCTBUTTONAREA', 4:'PREVPAGE',
+    5:'NEXTPAGE', 6:'ADDCARD', 7:'SUBTRACTCARD'
+  },
+  'Cart Detail Screen': {
+    1:'CancelCart', 2:'AddCard', 3:'AddUser', 4:'EmptyCart', 5:'Continue', 6:'AddToAll'
+  },
+  'Upsell Screen':    { 1:'DECLINE', 2:'ACCEPT' },
+  'Other Amount Screen': {
+    1:'1 / CANCEL (varies by build)', 2:'2 / OK (varies by build)',
+    3:'3', 4:'4', 5:'5', 6:'6', 7:'7', 8:'8', 9:'9', 10:'0',
+    11:'. (decimal point, unused)', 12:'Clear'
+  },
+  'Online Purchase Detail Screen': { 1:'CANCEL CHANGE', 2:'CONFIRM CHANGE' },
+  'Payment Method Screen': { 1:'CANCEL', 2:'CASH', 3:'CREDCARD' },
+  'Pay Cash Screen': {   // four PAID variants — keep them distinguishable in the list
+    1:'CANCEL',
+    2:'PAID — backend change policy (invisible, software-triggered)',
+    3:'PAID — change to voucher (visible and clickable only when needed)',
+    4:'PAID — change to first card (visible and clickable only when needed)',
+    5:'PAID — change to all cards (visible and clickable only when needed)'
+  },
+  'Pay Credit Card Screen': { 1:'CANCEL', 2:'PAID (invisible, software-triggered)' },
+  'Swipe Screen': {
+    1:'CANCEL', 2:'CARDSWIPED (invisible, software-triggered)',
+    3:'INVALIDCARDSWIPED (invisible, no click action)', 4:'ROAMING IMAGE'
+  },
+  'Swipe Screen QR': {
+    1:'CANCEL', 2:'CARDSWIPED (invisible, software-triggered)',
+    3:'INVALIDCARDSWIPED (invisible, no click action)'
+  },
+  'CRM Screen':       { 1:'SKIP/CANCEL', 2:'SUBMIT' },
+  'ExtraData Screen': { 1:'SKIP/CANCEL', 2:'SUBMIT' },
+  'Fulfillment Screen':       { 1:'DONE (invisible, software-triggered)' },
+  'Multi Fulfillment Screen': { 1:'SALE DONE (invisible, software-triggered)',
+                                2:'SALE ERROR (invisible, software-triggered)' },
+  'Sale Done Screen':     { 1:'DONE (invisible, software-triggered)' },
+  'Recharge Done Screen': { 1:'DONE (invisible, software-triggered)' },
+  'Info Screen': {
+    1:'INFO1 — message TITLE from the dictionary (also DISMISS, invisible)',
+    2:'INFO2 — message BODY from the dictionary (v1.23+)',
+    3:'INFO3 — message DETAIL from the dictionary (v1.23+)'
+  }
+};
+
+// "#Nav Buttons Reference:" blocks harvested from the loaded file, per section.
+// parseINI keeps comments in rawLines but does not tag them with a section, so
+// the section is tracked while walking the list.
+let _navRefs = {};
+
+function parseNavRefs(data) {
+  const out = {};
+  if (!data || !data.rawLines) return out;
+  let cur = null;
+  let open = null;    // entry whose parenthetical is still unclosed, e.g.
+                      //   "# 3 = INVALIDCARDSWIPED (invisible and with no
+                      //    # click function, it just holds text …)"
+  const unbalanced = s => (s.match(/\(/g) || []).length > (s.match(/\)/g) || []).length;
+
+  for (const line of data.rawLines) {
+    if (line.type === 'section') { cur = line.section; open = null; continue; }
+    if (line.type !== 'comment' || !cur) { open = null; continue; }
+
+    // "#  2 = RECHARGE" — a single leading # only; "##" lines are prose, and
+    // "#Nav1 Width = …" are commented-out settings, not references.
+    const m = /^\s*#(?!#)\s*0*(\d{1,2})\s*=\s*(\S.*?)\s*$/.exec(line.raw);
+    if (m) {
+      if (!out[cur]) out[cur] = {};
+      const n = +m[1];
+      if (!out[cur][n]) {
+        out[cur][n] = m[2];
+        open = unbalanced(m[2]) ? { section: cur, n } : null;
+      } else {
+        open = null;
+      }
+      continue;
+    }
+
+    // A plain "# …" line right after an unclosed parenthetical continues it
+    if (open) {
+      const c = /^\s*#(?!#)\s*(\S.*?)\s*$/.exec(line.raw);
+      if (c) {
+        out[open.section][open.n] += ' ' + c[1];
+        if (!unbalanced(out[open.section][open.n])) open = null;
+        continue;
+      }
+    }
+    open = null;
+  }
+  return out;
+}
+
+function navNumOf(name) {
+  const m = /^Nav(\d+)$/.exec(name);
+  return m ? +m[1] : null;
+}
+
+// Resolves one Nav to { label, detail, source }. source is 'ini' when the
+// loaded file documented it, 'builtin' from the table, '' when unknown.
+function navRole(screen, name) {
+  const n = navNumOf(name);
+  if (n === null) return null;
+
+  const fromIni = _navRefs[screen] && _navRefs[screen][n];
+  if (fromIni) return splitRole(fromIni, 'ini');
+
+  // Start Screen is conditional: "Bypass Selection Screen" flips every Nav
+  // between a direct action and a language picker that opens Selection Screen.
+  if (screen === 'Start Screen') {
+    const sd     = (iniData && iniData.sections['Start Screen']) || {};
+    const bypass = String(sd['Bypass Selection Screen'] ?? '0').trim();
+    if (bypass === '1' || /^(yes|true|enabled)$/i.test(bypass)) {
+      const direct = { 1:'BUY', 2:'RECHARGE', 3:'ANALYSE', 4:'SHOPPING CART',
+                       5:'SHOPPING CART BUY', 6:'SHOPPING CART RECHARGE' };
+      if (direct[n]) return { label: direct[n], detail: 'Bypass Selection Screen is on — this Nav is a direct action', source: 'builtin' };
+      return { label: 'START', detail: 'Beyond the direct-action buttons this acts as a language button', source: 'builtin' };
+    }
+    const langs = (iniData && iniData.sections['Languages']) || {};
+    const code  = langs[String(n)];
+    return {
+      label:  code ? `START (language ${code})` : 'START',
+      detail: code
+        ? `Bypass Selection Screen is off — sets the interface language to ${code} ([Languages] ${n}) and opens the Selection Screen`
+        : 'Bypass Selection Screen is off — every Nav starts the flow and picks the language from the matching [Languages] entry',
+      source: 'builtin'
+    };
+  }
+
+  const t = NAV_ROLES[screen] && NAV_ROLES[screen][n];
+  return t ? splitRole(t, 'builtin') : null;
+}
+
+// "PAID (invisible, software-triggered)" → label "PAID", detail the rest
+function splitRole(s, source) {
+  const i = s.indexOf(' (');
+  if (i === -1) return { label: s, detail: '', source };
+  return { label: s.slice(0, i), detail: s.slice(i + 2).replace(/\)$/, ''), source };
+}
+
+function roleTitle(role) {
+  const origin = role.source === 'ini'
+    ? 'documented in this kiosk’s own .ini comments'
+    : 'from the Sacoa kiosk reference (not in this file)';
+  return role.detail ? `${role.label} — ${role.detail}\n(${origin})` : `${role.label}\n(${origin})`;
 }
 
 /* ═══════════════════════════════════════════════════════════════
@@ -1110,6 +1386,7 @@ async function loadFromKiosk() {
 
     // Layout is ready — feed it into the editor exactly like a loaded .ini
     iniData = parseINI(data.ini);
+    _navRefs = parseNavRefs(iniData);
     const gen = iniData.sections['General'] || {};
     SW = parseInt(gen['Screen Width']  || '1080', 10);
     SH = parseInt(gen['Screen Height'] || '1920', 10);
@@ -1240,6 +1517,7 @@ function handleIniFile(file) {
   const reader = new FileReader();
   reader.onload = ev => {
     iniData = parseINI(ev.target.result);
+    _navRefs = parseNavRefs(iniData);
     const gen = iniData.sections['General'] || {};
     SW = parseInt(gen['Screen Width']  || '1080', 10);
     SH = parseInt(gen['Screen Height'] || '1920', 10);
@@ -1516,9 +1794,12 @@ function buildElemList() {
     item.className = 'elem-item' + (selElem === name ? ' active' : '');
     item.dataset.elem = name;
     item.style.borderLeftColor = selElem === name ? `rgba(${elemRgb(name)},1)` : 'transparent';
+    const role = navRole(curScreen, name);
     item.innerHTML = `
       <span class="elem-dot" style="background:rgba(${elemRgb(name)},.85)"></span>
       <span class="elem-name">${name}</span>
+      ${role ? `<span class="elem-role" data-src="${role.source}" title="${escHtml(roleTitle(role))}">→ ${escHtml(role.label)}</span>` : ''}
+      ${el._grid ? `<span class="elem-grid-tag" title="Data grid${el['Column Widths'] !== undefined ? ' — ' + parseColumnWidths(el['Column Widths']).length + ' columns' : ''}">grid${el['Column Widths'] !== undefined ? ' ' + parseColumnWidths(el['Column Widths']).length + 'c' : ''}</span>` : ''}
       ${disabled ? '<span class="elem-hidden">disabled</span>' : ''}
       ${offScreen ? '<span class="elem-oob">off-screen</span>' : ''}
     `;
@@ -1698,12 +1979,40 @@ function createElemOverlay(name, el) {
     z-index:${isSel ? 10 : 1};
   `;
 
-  // Label
+  // Grids draw their column split inside the rectangle, so the layout can be
+  // judged on the canvas instead of by reading "22, 20, 30, 18" in a field.
+  if (el._grid) {
+    const cols  = parseColumnWidths(el['Column Widths']);
+    const total = cols.reduce((a, b) => a + b, 0);
+    if (cols.length > 1 && total > 0) {
+      const strip = document.createElement('div');
+      strip.className = 'grid-cols';
+      cols.forEach((c, i) => {
+        const seg = document.createElement('div');
+        seg.className = 'grid-col';
+        seg.style.flex = `${c || 0.001} 0 0`;
+        seg.style.borderRightColor = i === cols.length - 1 ? 'transparent' : 'rgba(255,255,255,.45)';
+        if (w > 60 * cols.length) seg.textContent = c;
+        strip.appendChild(seg);
+      });
+      strip.title = `${cols.length} columns: ${cols.join(', ')}`;
+      div.appendChild(strip);
+    }
+  }
+
+  // Label — Nav elements also show where they lead, which is the whole point
+  // of knowing that "Nav2" on the Selection Screen is the RECHARGE button.
   if (showLabels) {
     const lbl = document.createElement('div');
     lbl.className = 'elem-label';
     lbl.style.fontSize = Math.max(7, Math.round(10 * scale)) + 'px';
-    lbl.textContent = name;
+    const role = navRole(curScreen, name);
+    if (role) {
+      lbl.textContent = `${name} → ${role.label}`;
+      lbl.title = roleTitle(role);
+    } else {
+      lbl.textContent = name;
+    }
     div.appendChild(lbl);
   }
 
@@ -2032,21 +2341,52 @@ function renderPropPanel() {
       const val  = input.value;
       setProp(selElem, prop, val);
       // Update color swatch if needed
-      if (prop === 'Text Color' || prop === 'Back Color') {
+      if (prop === 'Text Color' || prop === 'Back Color' || GRID_COLOR_PROPS.has(prop)) {
         const swatch = $propContent.querySelector(`.color-swatch[data-prop="${prop}"]`);
         if (swatch) swatch.style.background = vbColorToCss(val);
       }
     });
   });
 
+  // Column editor — every control rewrites the whole "Column Widths" list
+  const colInputs = () => [...$propContent.querySelectorAll('.col-input')]
+    .map(i => parseInt(i.value, 10) || 0);
+
+  $propContent.querySelectorAll('.col-input').forEach(input => {
+    input.addEventListener('change', () => {
+      commitColumnWidths(selElem, colInputs());
+      refreshProps();
+    });
+  });
+  $propContent.querySelectorAll('.col-del').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const cols = colInputs();
+      cols.splice(+btn.dataset.i, 1);
+      commitColumnWidths(selElem, cols);
+      refreshProps();
+    });
+  });
+  const addBtn = $propContent.querySelector('#col-add');
+  if (addBtn) addBtn.addEventListener('click', () => {
+    commitColumnWidths(selElem, colInputs().concat(10));
+    refreshProps();
+  });
+
   // Close button
   $propContent.querySelector('#prop-close').addEventListener('click', () => selectElement(null));
+}
+
+// Re-renders the panel after a structural change (column added/removed), which
+// a plain input sync cannot express.
+function refreshProps() {
+  renderPropPanel();
+  renderCanvas();
 }
 
 function buildPropHTML(name, el) {
   const row = (label, prop, type = 'text') => {
     const val  = el[prop] !== undefined ? el[prop] : '';
-    const isColor = prop === 'Text Color' || prop === 'Back Color';
+    const isColor = prop === 'Text Color' || prop === 'Back Color' || GRID_COLOR_PROPS.has(prop);
     const swatchHTML = isColor
       ? `<span class="color-swatch" data-prop="${prop}" style="background:${vbColorToCss(String(val))}"></span>`
       : '';
@@ -2058,11 +2398,46 @@ function buildPropHTML(name, el) {
       </div>`;
   };
 
+  // Only render the grid rows a given grid actually has — the eight grids do
+  // not share the same set (a Multi Fulfillment grid has Grid Lines but no
+  // Prepaid colours, for instance).
+  const gridRow = (label, prop, type = 'text') =>
+    el[prop] !== undefined ? row(label, prop, type) : '';
+
+  const gridHTML = el._grid ? `
+    <div class="prop-section">Columns</div>
+    ${buildColumnsHTML(el)}
+    <div class="prop-section">Grid Style</div>
+    ${gridRow('Alternate Back Color', 'Alternate Back Color')}
+    ${gridRow('Alternate Text Color', 'Alternate Text Color')}
+    ${gridRow('Grid Lines',           'Grid Lines')}
+    ${gridRow('Grid Lines Color',     'Grid Lines Color')}
+    ${gridRow('Normal Product Fore',  'Normal Product Forecolor')}
+    ${gridRow('Normal Product Back',  'Normal Product Backcolor')}
+    ${gridRow('Card Product Fore',    'Card Product Forecolor')}
+    ${gridRow('Card Product Back',    'Card Product Backcolor')}
+    ${gridRow('Prepaid Fore',         'Prepaid Forecolor')}
+    ${gridRow('Prepaid Back',         'Prepaid Backcolor')}
+    ${gridRow('Back Picture (disabled)', 'Back Picture When Disabled')}
+  ` : '';
+
+  const role = navRole(curScreen, name);
+  const roleHTML = role ? `
+    <div class="prop-role">
+      <div class="prop-role-top">
+        <span class="prop-role-arrow">→</span>
+        <span class="prop-role-label">${escHtml(role.label)}</span>
+        <span class="prop-role-src" data-src="${role.source}">${role.source === 'ini' ? 'from this .ini' : 'reference'}</span>
+      </div>
+      ${role.detail ? `<div class="prop-role-detail">${escHtml(role.detail)}</div>` : ''}
+    </div>` : '';
+
   return `
     <div id="prop-header">
       <div id="prop-title">${escHtml(name)}</div>
       <button id="prop-close">×</button>
     </div>
+    ${roleHTML}
 
     <div class="prop-section">Position &amp; Size</div>
     ${row('X (LocationX)', 'LocationX', 'number')}
@@ -2083,7 +2458,50 @@ function buildPropHTML(name, el) {
     ${row('Back Color',           'Back Color')}
     ${row('Text Color',           'Text Color')}
     ${row('Clickable (Yes/No)',   'Clickable')}
+    ${gridHTML}
   `;
+}
+
+/* Column Widths is one INI key holding a list ("22, 20, 30, 18"), so it gets a
+   per-column editor plus a proportional bar instead of a raw text field. The
+   numbers do not reliably total 100 across the shipped configs (they run from
+   62 to 101), so the bar is drawn from each column's share of the total rather
+   than treating a value as a literal percentage. */
+function buildColumnsHTML(el) {
+  const cols = parseColumnWidths(el['Column Widths']);
+  if (el['Column Widths'] === undefined) {
+    return `<div class="prop-note">This grid has no Column Widths key.</div>`;
+  }
+  const total = cols.reduce((a, b) => a + b, 0);
+  const bar = total > 0 ? `
+    <div class="col-bar" title="Relative column widths">
+      ${cols.map((c, i) => `<span class="col-seg" data-i="${i}" style="flex:${c || 0.001} 0 0;background:${colSegColor(i)}">${c}</span>`).join('')}
+    </div>` : '';
+
+  return `
+    ${bar}
+    <div class="col-total">${cols.length} column${cols.length === 1 ? '' : 's'} · values total ${total}</div>
+    <div id="col-list">
+      ${cols.map((c, i) => `
+        <div class="col-row">
+          <span class="col-idx" style="background:${colSegColor(i)}"></span>
+          <span class="prop-label">Col ${i + 1}</span>
+          <input class="col-input" type="number" min="0" value="${c}" data-i="${i}">
+          <span class="col-pct">${total > 0 ? Math.round(c / total * 100) : 0}%</span>
+          <button class="col-del" data-i="${i}" title="Remove this column">×</button>
+        </div>`).join('')}
+    </div>
+    <button id="col-add" class="col-add">+ Add column</button>`;
+}
+
+function colSegColor(i) {
+  const hues = [210, 145, 35, 280, 0, 190, 55, 320];
+  return `hsl(${hues[i % hues.length]} 65% 45%)`;
+}
+
+// Writes the per-column inputs back into the single INI key
+function commitColumnWidths(name, cols) {
+  setProp(name, 'Column Widths', cols.join(', '));
 }
 
 function syncPropInputs(name) {
@@ -2130,5 +2548,7 @@ document.addEventListener('keydown', e => {
 });
 </script>
 <script src="session-guard.js"></script>
+<script src="version.js"></script>
+<script src="ux.js"></script>
 </body>
 </html>
