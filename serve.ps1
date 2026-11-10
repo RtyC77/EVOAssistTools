@@ -10,6 +10,18 @@ if (-not (Test-Path $logsDir)) { New-Item -ItemType Directory -Path $logsDir | O
 $usersFile = Join-Path $root 'users.json'
 if (-not (Test-Path $usersFile)) { Set-Content -Path $usersFile -Value '[]' -Encoding UTF8 }
 
+# ── Google sign-in config ──────────────────────────────────────────────────────
+# Set the OAuth Web Client ID in google-auth.json ({ "clientId": "..." }) or in
+# the EVO_GOOGLE_CLIENT_ID env var. Empty = Google button hidden on the login page.
+# Only Google accounts in $googleDomain are accepted (checked here, server-side).
+$googleDomain   = 'lanevo.com.br'
+$googleClientId = [string]$env:EVO_GOOGLE_CLIENT_ID
+$googleCfgFile  = Join-Path $root 'google-auth.json'
+if (-not $googleClientId -and (Test-Path $googleCfgFile)) {
+  try { $googleClientId = [string]((Get-Content -Path $googleCfgFile -Raw -Encoding UTF8 | ConvertFrom-Json).clientId) } catch {}
+}
+$googleClientId = $googleClientId.Trim()
+
 # ── Companies registry file ────────────────────────────────────────────────────
 $companiesFile = Join-Path $root 'companies.json'
 if (-not (Test-Path $companiesFile)) { Set-Content -Path $companiesFile -Value '[]' -Encoding UTF8 }
@@ -22,20 +34,78 @@ $lanIP = (Get-NetIPAddress -AddressFamily IPv4 |
           Select-Object -First 1).IPAddress
 if (-not $lanIP) { $lanIP = '127.0.0.1' }
 
-# ── Open firewall port (silently skips if already exists or no admin) ──────────
+# ── Firewall (no admin needed) ─────────────────────────────────────────────────
+# The server itself never needs admin: listening on a TCP port above 1024 is
+# allowed for a standard user. Only *creating* an inbound firewall rule is an
+# admin operation, so we no longer try to (no UAC prompt). If the rule is
+# missing, the site still works on this PC and we just say how to open it up.
+$ruleName = "EVO ASSIST Web Server (port $port)"
+$hasRule  = $false
+try { $hasRule = [bool](Get-NetFirewallRule -DisplayName $ruleName -ErrorAction Stop) } catch {}
+if (-not $hasRule) {
+  Write-Host "  Note: no firewall rule for port $port - other PCs may not reach this server."
+  Write-Host "        To allow them, an admin can run once:"
+  Write-Host "        New-NetFirewallRule -DisplayName '$ruleName' -Direction Inbound -Protocol TCP -LocalPort $port -Action Allow"
+  Write-Host ""
+}
+
+# ── HTTPS certificate (no admin needed) ────────────────────────────────────────
+# Google sign-in only works on https:// with a domain name (or on localhost),
+# never on a bare IP. So we serve HTTPS too, on the SAME port (each connection
+# is sniffed: TLS starts with byte 0x16), which means no new firewall rule.
+#
+# Name : <ip-with-dashes>.sslip.io — a free public DNS name that resolves to the
+#        IP written inside it (192-168-1-50.sslip.io -> 192.168.1.50).
+# Cert : a local "EVO ASSIST Local CA" (created once, 10 years) signs a server
+#        certificate for that name + localhost. Both live in the CURRENT USER's
+#        certificate store, so no admin is needed. Other PCs trust it by
+#        installing EVO-ASSIST-CA.cer once (Current User > Trusted Root).
+#        If the IP changes, only the server certificate is reissued; the CA
+#        (and what people already installed) stays the same.
+$secureHost = ($lanIP -replace '\.', '-') + '.sslip.io'
+$secureUrl  = "https://${secureHost}:$port"
+$caName     = 'EVO ASSIST Local CA'
+$leafName   = 'EVO ASSIST Server'
+$caFile     = Join-Path $root 'EVO-ASSIST-CA.cer'
+$serverCert = $null
 try {
-  $ruleName = "EVO ASSIST Web Server (port $port)"
-  $existing = Get-NetFirewallRule -DisplayName $ruleName -ErrorAction SilentlyContinue
-  if (-not $existing) {
-    New-NetFirewallRule -DisplayName $ruleName `
-                        -Direction Inbound -Protocol TCP `
-                        -LocalPort $port -Action Allow `
-                        -ErrorAction Stop | Out-Null
-    Write-Host "Firewall rule added for port $port."
+  $ca = Get-ChildItem Cert:\CurrentUser\My |
+        Where-Object { $_.Subject -eq "CN=$caName" -and $_.HasPrivateKey -and $_.NotAfter -gt (Get-Date).AddDays(30) } |
+        Sort-Object NotAfter -Descending | Select-Object -First 1
+  if (-not $ca) {
+    Write-Host "  Creating the local HTTPS certificate authority (one time)..."
+    $ca = New-SelfSignedCertificate -Subject "CN=$caName" -FriendlyName $caName `
+            -CertStoreLocation Cert:\CurrentUser\My -KeyExportPolicy Exportable `
+            -KeyUsage CertSign, CRLSign, DigitalSignature -KeyUsageProperty Sign `
+            -KeyAlgorithm RSA -KeyLength 2048 -HashAlgorithm SHA256 `
+            -TextExtension @('2.5.29.19={critical}{text}ca=1&pathlength=0') `
+            -NotAfter (Get-Date).AddYears(10)
+  }
+  [System.IO.File]::WriteAllBytes($caFile, $ca.Export([System.Security.Cryptography.X509Certificates.X509ContentType]::Cert))
+
+  $wantDns = @('localhost', $secureHost)
+  $serverCert = Get-ChildItem Cert:\CurrentUser\My |
+    Where-Object {
+      $_.Subject -eq "CN=$leafName" -and $_.HasPrivateKey -and $_.Issuer -eq $ca.Subject -and
+      $_.NotAfter -gt (Get-Date).AddDays(30)
+    } | Where-Object { $c = $_; @($wantDns | Where-Object { $c.DnsNameList.Unicode -notcontains $_ }).Count -eq 0 } |
+    Sort-Object NotAfter -Descending | Select-Object -First 1
+  if (-not $serverCert) {
+    # Drop older server certs from this tool so they don't pile up.
+    Get-ChildItem Cert:\CurrentUser\My | Where-Object { $_.Subject -eq "CN=$leafName" } | Remove-Item -ErrorAction SilentlyContinue
+    $san = "DNS=localhost&DNS=$secureHost&IPAddress=127.0.0.1&IPAddress=$lanIP"
+    $serverCert = New-SelfSignedCertificate -Subject "CN=$leafName" -FriendlyName $leafName `
+                    -Signer $ca -CertStoreLocation Cert:\CurrentUser\My `
+                    -KeyAlgorithm RSA -KeyLength 2048 -HashAlgorithm SHA256 `
+                    -KeyUsage DigitalSignature, KeyEncipherment `
+                    -TextExtension @("2.5.29.17={text}$san", '2.5.29.37={text}1.3.6.1.5.5.7.3.1') `
+                    -NotAfter (Get-Date).AddDays(825)
   }
 } catch {
-  Write-Host "Note: Could not add firewall rule automatically. Run as Administrator or add it manually."
+  Write-Host "  Note: HTTPS is off - could not create the certificate ($($_.Exception.Message))."
+  $serverCert = $null
 }
+if (-not $serverCert) { $secureUrl = '' }
 
 # ── MIME types ─────────────────────────────────────────────────────────────────
 $mimeTypes = @{
@@ -49,6 +119,7 @@ $mimeTypes = @{
   '.gif'  = 'image/gif'
   '.svg'  = 'image/svg+xml'
   '.ico'  = 'image/x-icon'
+  '.cer'  = 'application/x-x509-ca-cert'
 }
 
 # ── Helpers ────────────────────────────────────────────────────────────────────
@@ -176,13 +247,48 @@ function Normalize-Ini($text) {
 # ── Start TCP listener on all interfaces ───────────────────────────────────────
 $endpoint = [System.Net.IPEndPoint]::new([System.Net.IPAddress]::Any, $port)
 $listener = [System.Net.Sockets.TcpListener]::new($endpoint)
-$listener.Start()
+try {
+  $listener.Start()
+} catch {
+  Write-Host ""
+  Write-Host "  ERROR: could not listen on port $port - $($_.Exception.Message)"
+  Write-Host "  Is another EVO ASSIST window already running? Close it and try again."
+  exit 1
+}
+
+# ── Ctrl+C handling ────────────────────────────────────────────────────────────
+# AcceptTcpClient() blocks inside .NET, where PowerShell can't deliver Ctrl+C,
+# so the window never closed. Now we only accept when a connection is pending
+# and otherwise sleep briefly, and we read Ctrl+C as a key ourselves so the
+# server stops cleanly (and cmd.exe never asks "Terminate batch job (Y/N)?").
+$ctrlCAsInput = $false
+try { [Console]::TreatControlCAsInput = $true; $ctrlCAsInput = $true } catch {}
+
+function Test-StopRequested {
+  if (-not $ctrlCAsInput) { return $false }
+  try {
+    while ([Console]::KeyAvailable) {
+      $k = [Console]::ReadKey($true)
+      if ($k.Key -eq 'C' -and ($k.Modifiers -band [ConsoleModifiers]::Control)) { return $true }
+    }
+  } catch {}
+  return $false
+}
 
 Write-Host ""
 Write-Host "  EVO ASSIST is running!"
 Write-Host ""
 Write-Host "  Local   : http://127.0.0.1:$port"
 Write-Host "  Network : http://${lanIP}:$port"
+if ($secureUrl) {
+  Write-Host "  Secure  : $secureUrl   (use this one for Google sign-in)"
+  Write-Host ""
+  Write-Host "  Google Cloud > Clients > Authorized JavaScript origins must contain:"
+  Write-Host "    $secureUrl"
+  Write-Host "    http://localhost:$port"
+  Write-Host "  Other PCs: open http://${lanIP}:$port/EVO-ASSIST-CA.cer once and install it"
+  Write-Host "  (Current User > Trusted Root Certification Authorities)."
+}
 Write-Host ""
 Write-Host "  Logs folder : $logsDir"
 Write-Host ""
@@ -190,7 +296,11 @@ Write-Host "  Press Ctrl+C to stop the server."
 Write-Host ""
 
 # ── Request handler ────────────────────────────────────────────────────────────
+try {
 while ($true) {
+  if (Test-StopRequested) { break }
+  if (-not $listener.Pending()) { Start-Sleep -Milliseconds 50; continue }
+
   $client = $null
   try {
     $client = $listener.AcceptTcpClient()
@@ -198,9 +308,47 @@ while ($true) {
     $stream.ReadTimeout  = 3000
     $stream.WriteTimeout = 5000
 
-    # Read request (up to 32KB — enough for any log POST body)
-    $buf  = New-Object byte[] 32768
-    $read = $stream.Read($buf, 0, $buf.Length)
+    # HTTPS or HTTP on the same port: peek at the first byte (0x16 = TLS handshake).
+    $isTls = $false
+    if ($serverCert) {
+      $client.Client.ReceiveTimeout = 3000
+      $peek = New-Object byte[] 1
+      $pn = $client.Client.Receive($peek, 0, 1, [System.Net.Sockets.SocketFlags]::Peek)
+      if ($pn -le 0) { continue }
+      $isTls = ($peek[0] -eq 0x16)
+    }
+    if ($isTls) {
+      $ssl = New-Object System.Net.Security.SslStream($stream, $false)
+      $ssl.ReadTimeout  = 3000
+      $ssl.WriteTimeout = 5000
+      $ssl.AuthenticateAsServer($serverCert, $false, [System.Security.Authentication.SslProtocols]::Tls12, $false)
+      $stream = $ssl
+    }
+
+    # Read the whole request: headers, then the body up to Content-Length.
+    # (TLS often delivers headers and body in separate records, so a single
+    # Read() is not enough there.)
+    $ms    = New-Object System.IO.MemoryStream
+    $chunk = New-Object byte[] 32768
+    $hdrEnd = -1; $need = -1
+    while ($true) {
+      $n = $stream.Read($chunk, 0, $chunk.Length)
+      if ($n -le 0) { break }
+      $ms.Write($chunk, 0, $n)
+      if ($hdrEnd -lt 0) {
+        $sofar  = [System.Text.Encoding]::ASCII.GetString($ms.GetBuffer(), 0, [int]$ms.Length)
+        $hdrEnd = $sofar.IndexOf("`r`n`r`n")
+        if ($hdrEnd -ge 0) {
+          $cl = 0
+          if ($sofar.Substring(0, $hdrEnd) -match '(?im)^Content-Length:\s*(\d+)') { $cl = [int]$Matches[1] }
+          $need = $hdrEnd + 4 + $cl
+        }
+      }
+      if ($need -ge 0 -and $ms.Length -ge $need) { break }
+      if ($ms.Length -gt 64MB) { break }
+    }
+    $buf  = $ms.ToArray()
+    $read = $buf.Length
     if ($read -le 0) { $client.Close(); continue }
     $req  = [System.Text.Encoding]::UTF8.GetString($buf, 0, $read)
 
@@ -419,6 +567,88 @@ while ($true) {
         }
       } catch {
         Json-Response $stream '{"ok":false}'
+      }
+    }
+
+    # ── API: GET /api/auth/google/config — is Google sign-in available? ────────
+    elseif ($urlPath -eq '/api/auth/google/config' -and $method -eq 'GET') {
+      $en = if ($googleClientId) { 'true' } else { 'false' }
+      Json-Response $stream "{`"enabled`":$en,`"clientId`":`"$(Esc-Json $googleClientId)`",`"domain`":`"$googleDomain`",`"secureUrl`":`"$(Esc-Json $secureUrl)`"}"
+    }
+
+    # ── API: POST /api/auth/google — verify a Google ID token (domain-locked) ──
+    elseif ($urlPath -eq '/api/auth/google' -and $method -eq 'POST') {
+      try {
+        $tok = Get-Header $req 'X-Evo-Token'
+        if ($tok -ne $apiToken) { Json-Response $stream '{"ok":false,"err":"unauthorized"}'; continue }
+        if (-not $googleClientId) { Json-Response $stream '{"ok":false,"err":"disabled"}'; continue }
+
+        $body = (Read-RequestBody $stream $req $buf $read) | ConvertFrom-Json
+        $cred = ([string]$body.credential).Trim()
+        if ($cred -eq '' -or $cred -notmatch '^[A-Za-z0-9_\-]+\.[A-Za-z0-9_\-]+\.[A-Za-z0-9_\-]+$') {
+          Json-Response $stream '{"ok":false,"err":"invalid"}'; continue
+        }
+
+        # Google checks the signature and expiry; we check it was issued to us.
+        try { [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12 } catch {}
+        $info = $null
+        try {
+          $info = Invoke-RestMethod -Uri "https://oauth2.googleapis.com/tokeninfo?id_token=$cred" -Method GET -TimeoutSec 15
+        } catch { Json-Response $stream '{"ok":false,"err":"invalid"}'; continue }
+
+        $email    = ([string]$info.email).Trim().ToLower()
+        $nowSec   = [DateTimeOffset]::UtcNow.ToUnixTimeSeconds()
+        $validIss = @('accounts.google.com', 'https://accounts.google.com') -contains [string]$info.iss
+        $validAud = ([string]$info.aud) -eq $googleClientId
+        $verified = ([string]$info.email_verified).ToLower() -eq 'true'
+        $notExp   = ([long]$info.exp) -gt $nowSec
+        if (-not ($validIss -and $validAud -and $verified -and $notExp)) {
+          Json-Response $stream '{"ok":false,"err":"invalid"}'; continue
+        }
+
+        # Domain lock: both the Workspace domain claim and the address itself.
+        $domRx = '^[a-z0-9._%+\-]+@' + [regex]::Escape($googleDomain) + '$'
+        if (([string]$info.hd).ToLower() -ne $googleDomain -or $email -notmatch $domRx) {
+          Write-Host "Google sign-in rejected (domain): $email"
+          Json-Response $stream "{`"ok`":false,`"err`":`"domain`",`"email`":`"$(Esc-Json $email)`"}"; continue
+        }
+
+        # Find or create the user in the registry (existing role/hash are kept).
+        $raw   = if (Test-Path $usersFile) { Get-Content -Path $usersFile -Raw -Encoding UTF8 } else { '[]' }
+        $uObj  = if ($raw -and $raw.Trim()) { $raw | ConvertFrom-Json } else { $null }
+        $users = if ($null -eq $uObj) { @() } elseif ($uObj -is [array]) { $uObj } else { @($uObj) }
+        $now   = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
+
+        $user = $users | Where-Object { ([string]$_.email).ToLower() -eq $email } | Select-Object -First 1
+        if ($null -eq $user) {
+          $user = [PSCustomObject]@{
+            email        = $email
+            name         = [string]$info.name
+            username     = $email.Split('@')[0]
+            role         = 'user'
+            passwordHash = ''
+            createdAt    = $now
+            updatedAt    = $now
+          }
+          $users = $users + @($user)
+        } else {
+          if (-not ([string]$user.name) -and $info.name) { $user | Add-Member -NotePropertyName 'name' -NotePropertyValue ([string]$info.name) -Force }
+          $user | Add-Member -NotePropertyName 'updatedAt' -NotePropertyValue $now -Force
+        }
+
+        $parts = [System.Collections.ArrayList]@()
+        foreach ($u in $users) {
+          $ca = try { [long]$u.createdAt } catch { 0 }
+          $ua = try { [long]$u.updatedAt } catch { 0 }
+          [void]$parts.Add("{`"email`":`"$(Esc-Json $u.email)`",`"name`":`"$(Esc-Json $u.name)`",`"username`":`"$(Esc-Json $u.username)`",`"role`":`"$(Esc-Json $u.role)`",`"passwordHash`":`"$(Esc-Json $u.passwordHash)`",`"createdAt`":$ca,`"updatedAt`":$ua}")
+        }
+        Set-Content -Path $usersFile -Value ('[' + ($parts -join ',') + ']') -Encoding UTF8
+
+        $role = if ([string]$user.role) { [string]$user.role } else { 'user' }
+        $ca   = try { [long]$user.createdAt } catch { $now }
+        Json-Response $stream "{`"ok`":true,`"user`":{`"email`":`"$(Esc-Json $user.email)`",`"name`":`"$(Esc-Json $user.name)`",`"username`":`"$(Esc-Json $user.username)`",`"role`":`"$(Esc-Json $role)`",`"createdAt`":$ca}}"
+      } catch {
+        Json-Response $stream '{"ok":false,"err":"error"}'
       }
     }
 
@@ -1081,3 +1311,11 @@ while ($true) {
     if ($client) { $client.Close() }
   }
 }
+} finally {
+  # Runs on Ctrl+C and on any other exit: free the port right away.
+  try { $listener.Stop() } catch {}
+  if ($ctrlCAsInput) { try { [Console]::TreatControlCAsInput = $false } catch {} }
+  Write-Host ""
+  Write-Host "  EVO ASSIST stopped."
+}
+exit 0

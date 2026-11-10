@@ -221,7 +221,8 @@ async function doLogin(emailRaw, password) {
   const hash = await hashPassword(password);
 
   // ── Local auth ────────────────────────────────────────────────────────────
-  if (user && safeEqual(hash, user.passwordHash)) {
+  // Google-only accounts have no password hash and can't sign in with a password.
+  if (user && user.passwordHash && safeEqual(hash, user.passwordHash)) {
     clearLockout(email);
     const session = {
       email:        user.email,
@@ -291,6 +292,149 @@ async function doLogin(emailRaw, password) {
   if (lockNow.locked)
     return { ok: false, msg: `Too many failed attempts. Account locked for ${LOCKOUT_MINUTES} minutes.` };
   return { ok: false, msg: 'Invalid credentials. Please try again.' };
+}
+
+// ── GOOGLE SIGN-IN ────────────────────────────────────────────────────────────
+// The browser only receives Google's signed ID token; the server (serve.ps1)
+// validates it with Google and enforces the @lanevo.com.br domain, so the
+// restriction can't be bypassed by editing this file.
+async function doGoogleLogin(credential) {
+  let result;
+  try {
+    const resp = await fetch('/api/auth/google', {
+      method:  'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Evo-Token': 'EvoAssist2025InternalToken' },
+      body:    JSON.stringify({ credential })
+    });
+    result = await resp.json();
+  } catch (e) {
+    return { ok: false, msg: 'Could not reach the server to verify the Google sign-in.' };
+  }
+
+  if (!result || !result.ok || !result.user) {
+    const email = result && result.email ? ` (${result.email})` : '';
+    addAuditLog('Auth', 'login_failed', `Google sign-in rejected${email}: ${result && result.err || 'unknown'}`);
+    if (result && result.err === 'domain')
+      return { ok: false, msg: `Only @lanevo.com.br Google accounts can sign in${email}.` };
+    return { ok: false, msg: 'Google sign-in could not be verified. Please try again.' };
+  }
+
+  const su = result.user;
+  const allUsers = getUsers();
+  const idx = allUsers.findIndex(u => u.email === su.email);
+  const merged = {
+    email:     su.email,
+    name:      su.name     || '',
+    username:  su.username || '',
+    role:      su.role     || 'user',
+    createdAt: su.createdAt || Date.now()
+  };
+  if (idx >= 0) Object.assign(allUsers[idx], merged); // keeps any existing passwordHash
+  else          allUsers.push(merged);
+  saveUsers(allUsers);
+  clearLockout(su.email);
+
+  saveSession({
+    email:        su.email,
+    role:         su.role || 'user',
+    loginTime:    Date.now(),
+    lastActivity: Date.now(),
+    token:        secureToken(),
+    provider:     'google'
+  });
+  addAuditLog('Auth', 'login', `Logged in as ${su.role || 'user'} (Google)`);
+  return { ok: true, role: su.role || 'user' };
+}
+
+// Arrived here from inside the app (logout or inactivity expiry)? Then don't
+// sign back in automatically — the user meant to leave. A fresh visit (bookmark,
+// typed URL, new tab) has no same-origin referrer and signs in on its own.
+function cameFromInsideApp() {
+  try { return !!document.referrer && new URL(document.referrer).origin === location.origin; }
+  catch { return false; }
+}
+
+// The "Continuar com Google" button is always shown. When the server has a
+// Client ID and the page is on https/localhost, Google's real button is laid
+// invisibly over ours (Google doesn't allow starting its sign-in from a custom
+// button), so the click opens Google's account picker. Otherwise a click just
+// explains what is missing.
+async function initGoogleSignIn(onResult) {
+  const btn     = document.getElementById('btn-google');
+  const overlay = document.getElementById('google-btn');
+  if (!btn || !overlay) return;
+
+  let unavailable = 'Google sign-in is not available right now.';
+  let goSecure    = '';
+  btn.addEventListener('click', () => {
+    if (goSecure) { location.href = goSecure; return; }
+    onResult({ ok: false, msg: unavailable });
+  });
+
+  let cfg;
+  try {
+    const r = await fetch('/api/auth/google/config', { headers: { 'X-Evo-Token': 'EvoAssist2025InternalToken' } });
+    cfg = await r.json();
+  } catch { return; }
+
+  // Google only accepts https:// (with a domain name) or localhost origins.
+  // On the plain-http LAN address, the button jumps to the server's secure one.
+  if (!window.isSecureContext) {
+    if (cfg && cfg.secureUrl) {
+      goSecure = cfg.secureUrl + location.pathname;
+      const hint = document.getElementById('google-cert-hint');
+      if (hint) hint.style.display = '';
+    } else {
+      unavailable = 'Google sign-in only works over https:// or on http://localhost. Use email and password here.';
+    }
+    return;
+  }
+  if (!cfg || !cfg.enabled || !cfg.clientId) {
+    unavailable = 'Google sign-in is not configured yet. An admin must put the Google Client ID in google-auth.json on the server and restart serve.cmd.';
+    return;
+  }
+
+  await new Promise((resolve, reject) => {
+    if (window.google && google.accounts && google.accounts.id) return resolve();
+    const s = document.createElement('script');
+    s.src = 'https://accounts.google.com/gsi/client';
+    s.async = true;
+    s.onload = resolve;
+    s.onerror = reject;
+    document.head.appendChild(s);
+  }).catch(() => null);
+  if (!(window.google && google.accounts && google.accounts.id)) {
+    unavailable = 'Could not load Google sign-in. Check the internet connection and reload the page.';
+    return;
+  }
+
+  google.accounts.id.initialize({
+    client_id:   cfg.clientId,
+    hd:          cfg.domain || 'lanevo.com.br',   // hint only; the server enforces it
+    auto_select: true,                            // returning users sign in without a click
+    cancel_on_tap_outside: true,
+    callback:    async resp => onResult(await doGoogleLogin(resp.credential))
+  });
+
+  google.accounts.id.renderButton(overlay, {
+    type: 'standard', theme: 'filled_black', size: 'large',
+    text: 'continue_with', width: 400
+  });
+  overlay.classList.add('active');
+
+  // Stretch Google's (max 400px wide) button to cover ours exactly.
+  const fit = () => {
+    const inner = overlay.firstElementChild;
+    if (!inner) return;
+    inner.style.transform = 'none';
+    const w = inner.offsetWidth || 400, h = inner.offsetHeight || 44;
+    inner.style.transform = `scale(${btn.offsetWidth / w}, ${btn.offsetHeight / h})`;
+  };
+  new MutationObserver(fit).observe(overlay, { childList: true, subtree: true });
+  window.addEventListener('resize', fit);
+  fit();
+
+  if (!cameFromInsideApp()) google.accounts.id.prompt();
 }
 
 // ── REGISTER ──────────────────────────────────────────────────────────────────
@@ -458,6 +602,17 @@ document.addEventListener('DOMContentLoaded', async () => {
       return;
     }
 
+    window.location.href = 'dashboard.html';
+  });
+
+  // ── GOOGLE SIGN-IN ─────────────────────────────────────────────────────────
+  initGoogleSignIn(result => {
+    if (!result.ok) {
+      loginCard.style.display = 'block';
+      regCard.style.display   = 'none';
+      showError(errBox, errMsg, result.msg);
+      return;
+    }
     window.location.href = 'dashboard.html';
   });
 

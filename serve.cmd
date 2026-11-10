@@ -8,13 +8,15 @@ echo   EVO ASSIST - Web Server
 echo  ==========================================
 echo.
 echo  Double-click this file to start the server.
-echo  Close this window to stop the server.
+echo  No administrator rights needed. Press Ctrl+C to stop.
 echo.
 
 powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0serve.ps1"
 
-echo.
-echo  Server stopped or failed to start.
-echo  Check the error above for details.
-echo.
-pause
+rem A clean stop (Ctrl+C) closes the window; keep it open only on an error.
+if errorlevel 1 (
+  echo.
+  echo  Server failed to start. Check the error above for details.
+  echo.
+  pause
+)

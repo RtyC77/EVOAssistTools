@@ -4,6 +4,8 @@ Logs/
 # Server-side runtime data
 users.json
 companies.json
+google-auth.json
+EVO-ASSIST-CA.cer
 
 # Local test / scratch folders
 Kiosk Testes/

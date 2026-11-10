@@ -296,6 +296,72 @@ body::before {
 
 @keyframes spin { to { transform: rotate(360deg); } }
 
+/* ── GOOGLE SIGN-IN ──────────────────────────────────────────────────────── */
+.google-signin { margin-top: 18px; }
+
+.or-divider {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+  font-size: 11px;
+  color: var(--subtle);
+  text-transform: uppercase;
+  letter-spacing: .5px;
+}
+.or-divider::before,
+.or-divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--border, rgba(255,255,255,.12));
+}
+
+.google-btn-wrap {
+  position: relative;
+}
+
+.btn-google {
+  width: 100%;
+  min-height: 46px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 10px 16px;
+  background: #1e2535;
+  color: #e9ecef;
+  border: 1px solid rgba(255,255,255,.12);
+  border-radius: 10px;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background .15s, border-color .15s;
+}
+.btn-google:hover,
+.google-btn-wrap:hover .btn-google { background: #252e42; border-color: rgba(255,255,255,.22); }
+.btn-google .g-logo { width: 20px; height: 20px; flex-shrink: 0; }
+.btn-google:disabled { opacity: .6; cursor: wait; }
+
+/* Google's real button, stretched over ours and invisible: clicks land on it. */
+.google-btn-overlay {
+  position: absolute;
+  inset: 0;
+  opacity: 0.01;
+  overflow: hidden;
+  display: none;
+}
+.google-btn-overlay.active { display: block; }
+.google-btn-overlay > div { transform-origin: 0 0; }
+
+.google-hint {
+  margin-top: 8px;
+  text-align: center;
+  font-size: 11px;
+  color: var(--subtle);
+}
+.google-hint a { color: var(--accent-h); font-weight: 600; }
+
 /* ── CARD FOOTER ─────────────────────────────────────────────────────────── */
 .card-footer {
   display: flex;
