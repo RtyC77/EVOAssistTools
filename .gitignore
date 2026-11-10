@@ -16,3 +16,6 @@ Kiosk Testes/
 # Windows
 Thumbs.db
 desktop.ini
+
+# Locally cached kiosk screen images (regenerated on demand)
+ImageCache/

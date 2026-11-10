@@ -27,11 +27,31 @@ $companiesFile = Join-Path $root 'companies.json'
 if (-not (Test-Path $companiesFile)) { Set-Content -Path $companiesFile -Value '[]' -Encoding UTF8 }
 
 # ── Detect LAN IP ──────────────────────────────────────────────────────────────
-$lanIP = (Get-NetIPAddress -AddressFamily IPv4 |
-          Where-Object { $_.InterfaceAlias -notmatch 'Loopback|Bluetooth|vEthernet' -and
-                         $_.IPAddress      -notmatch '^169\.' } |
-          Sort-Object PrefixLength -Descending |
-          Select-Object -First 1).IPAddress
+# Prefer the adapter that actually owns the default route (the real uplink) —
+# picking by "highest prefix length" alone is ambiguous whenever a VPN or a
+# virtualization NAT adapter (VMware/Hyper-V/VirtualBox) shares the same /24
+# size as the real Wi-Fi/Ethernet adapter, and Windows does not guarantee
+# enumeration order across reboots. Landing on the wrong one here silently
+# hands out an IP nobody else on the network can reach — indistinguishable
+# from "the site is down" to whoever is testing it.
+$lanIP = $null
+try {
+  $defaultRoute = Get-NetRoute -DestinationPrefix '0.0.0.0/0' -ErrorAction Stop |
+                  Sort-Object -Property RouteMetric | Select-Object -First 1
+  if ($defaultRoute) {
+    $lanIP = (Get-NetIPAddress -AddressFamily IPv4 -InterfaceIndex $defaultRoute.InterfaceIndex -ErrorAction SilentlyContinue |
+              Select-Object -First 1).IPAddress
+  }
+} catch {}
+if (-not $lanIP) {
+  # Fallback for a machine with no default route (offline): best-effort guess,
+  # now also excluding virtualization/VPN adapters by name.
+  $lanIP = (Get-NetIPAddress -AddressFamily IPv4 |
+            Where-Object { $_.InterfaceAlias -notmatch 'Loopback|Bluetooth|vEthernet|VMware|Virtual|Hyper-V|VPN' -and
+                           $_.IPAddress      -notmatch '^169\.' } |
+            Sort-Object PrefixLength -Descending |
+            Select-Object -First 1).IPAddress
+}
 if (-not $lanIP) { $lanIP = '127.0.0.1' }
 
 # ── Firewall (no admin needed) ─────────────────────────────────────────────────
@@ -167,6 +187,10 @@ function Esc-Json($s) {
   $s = $s -replace "`r", '\r'
   $s = $s -replace "`n", '\n'
   $s = $s -replace "`t", '\t'
+  # JSON forbids every other control character (U+0000-U+001F) raw inside a
+  # string; kiosk values occasionally carry one, which made the whole response
+  # unparseable in the browser.
+  $s = [regex]::Replace($s, '[\x00-\x1f]', { param($m) '\u{0:x4}' -f [int][char]$m.Value })
   return $s
 }
 
@@ -212,6 +236,62 @@ function Get-KioskImageB64($base, $tok, $emp, $un, $endpoint, $name) {
     }
   } catch {}
   return $null
+}
+
+# ── Screen image disk cache ───────────────────────────────────────────────────
+# Loading a kiosk used to re-download every background every single time — about
+# 40 files and ~15 MB, each one preceded by its own login round-trip. Images now
+# live on this machine under ImageCache/ and are only re-fetched when they are
+# missing or older than the TTL.
+#
+# The key is host + screen set + language + filename, which is exactly what
+# kioskv15/getScreen keys on. It deliberately does NOT include the kiosk name:
+# two kiosks pointing at the same screen set serve identical bytes, so they
+# share the cached files instead of storing them twice.
+$imageCacheRoot   = Join-Path $root 'ImageCache'
+$imageCacheMaxAge = [TimeSpan]::FromDays(1)
+
+# Path segments come from the request body, so they are reduced to a safe
+# charset — otherwise a crafted name could walk out of the cache directory.
+function Sanitize-Part($s) {
+  $t = ([string]$s) -replace '^https?://', ''
+  $t = $t -replace '[^A-Za-z0-9._-]', '_'
+  if ($t -eq '' -or $t -eq '.' -or $t -eq '..') { $t = '_' }
+  if ($t.Length -gt 80) { $t = $t.Substring(0, 80) }
+  return $t
+}
+
+function Get-ImageCachePath($hostUrl, $sset, $lng, $nm) {
+  $s = if ([string]$sset -eq '') { '_default' } else { $sset }
+  $l = if ([string]$lng  -eq '') { '_default' } else { $lng }
+  $dir = Join-Path $imageCacheRoot (Sanitize-Part $hostUrl)
+  $dir = Join-Path $dir (Sanitize-Part $s)
+  $dir = Join-Path $dir (Sanitize-Part $l)
+  return (Join-Path $dir (Sanitize-Part $nm))
+}
+
+# Returns a data: URI when a fresh copy exists on disk, otherwise $null so the
+# caller falls through to the network.
+function Read-ImageCache($path) {
+  try {
+    if (-not (Test-Path $path -PathType Leaf)) { return $null }
+    $age = (Get-Date) - (Get-Item $path).LastWriteTime
+    if ($age -gt $imageCacheMaxAge) { return $null }
+    $bytes = [System.IO.File]::ReadAllBytes($path)
+    if ($bytes.Length -lt 4) { return $null }
+    $mime = if ($bytes[0] -eq 0xFF -and $bytes[1] -eq 0xD8) { 'image/jpeg' } else { 'image/png' }
+    return 'data:' + $mime + ';base64,' + [Convert]::ToBase64String($bytes)
+  } catch { return $null }
+}
+
+function Save-ImageCache($path, $dataUri) {
+  try {
+    $comma = ([string]$dataUri).IndexOf(',')
+    if ($comma -lt 0) { return }
+    $dir = Split-Path $path -Parent
+    if (-not (Test-Path $dir)) { New-Item -ItemType Directory -Force -Path $dir | Out-Null }
+    [System.IO.File]::WriteAllBytes($path, [Convert]::FromBase64String($dataUri.Substring($comma + 1)))
+  } catch {}
 }
 
 # Parse INI text → ordered { Section = { Key = Value } } for sending back to the kiosk.
@@ -717,6 +797,51 @@ while ($true) {
         Json-Response $stream '{"ok":true}'
       } catch {
         Json-Response $stream '{"ok":false}'
+      }
+    }
+
+    # ── API: POST /api/tpi/ping — is each store's Config Engine reachable? ───────
+    # Body: { "hosts": ["192.168.83.1:33000", ...] }
+    # Opens a plain TCP connection to every host:port in parallel (no login, no
+    # HTTP request, nothing sent to the store) and waits at most ~2.5 s overall.
+    # Returns { ok:true, results:{ "<host>": { up:true|false, ms:<n> } } }.
+    elseif ($urlPath -eq '/api/tpi/ping' -and $method -eq 'POST') {
+      try {
+        $tok = Get-Header $req 'X-Evo-Token'
+        if ($tok -ne $apiToken) { Json-Response $stream '{"ok":false,"err":"unauthorized"}'; continue }
+        $bodyStr = (Read-RequestBody $stream $req $buf $read).Trim()
+        $cfg = if ($bodyStr) { $bodyStr | ConvertFrom-Json } else { $null }
+        $hosts = @($cfg.hosts) | Where-Object { $_ } | Select-Object -Unique -First 50
+
+        $probes = @()
+        foreach ($h in $hosts) {
+          $raw = ([string]$h).Trim() -replace '^https?://', ''
+          $raw = ($raw -split '/')[0]
+          $port = if ($h -match '^https://') { 443 } else { 80 }
+          $name = $raw
+          if ($raw -match '^(.+):(\d+)$') { $name = $Matches[1]; $port = [int]$Matches[2] }
+          $client = New-Object System.Net.Sockets.TcpClient
+          $sw = [System.Diagnostics.Stopwatch]::StartNew()
+          $task = $null
+          try { $task = $client.ConnectAsync($name, $port) } catch {}
+          $probes += [pscustomobject]@{ host = [string]$h; client = $client; task = $task; sw = $sw }
+        }
+
+        $deadline = [DateTime]::UtcNow.AddMilliseconds(2500)
+        $parts = [System.Collections.ArrayList]@()
+        foreach ($p in $probes) {
+          $up = $false
+          if ($p.task) {
+            $left = [int][Math]::Max(0, ($deadline - [DateTime]::UtcNow).TotalMilliseconds)
+            try { $up = $p.task.Wait($left) -and -not $p.task.IsFaulted -and $p.client.Connected } catch { $up = $false }
+          }
+          $ms = [int]$p.sw.ElapsedMilliseconds
+          try { $p.client.Close() } catch {}
+          [void]$parts.Add('"' + (Esc-Json $p.host) + '":{"up":' + $(if ($up) { 'true' } else { 'false' }) + ',"ms":' + $ms + '}')
+        }
+        Json-Response $stream ('{"ok":true,"results":{' + ($parts -join ',') + '}}')
+      } catch {
+        Json-Response $stream '{"ok":false,"err":"ping failed"}'
       }
     }
 
@@ -1255,8 +1380,21 @@ while ($true) {
         $sset   = [string]$cfg.screenSet
         $lng    = [string]$cfg.language
         $nm     = [string]$cfg.name
+        # force:true skips the cache — used by "Re-download images" in the editor
+        $force  = ($cfg.PSObject.Properties['force'] -and [bool]$cfg.force)
         if ($host2 -eq '' -or $nm -eq '') { Json-Response $stream '{"ok":false,"err":"missing host or name"}'; continue }
         if ($host2 -notmatch '^https?://') { $host2 = "http://$host2" }
+
+        # Cache first. A hit also skips the login round-trip, which is most of
+        # the wait when a kiosk pulls ~40 images one at a time.
+        $cachePath = Get-ImageCachePath $host2 $sset $lng $nm
+        if (-not $force) {
+          $hit = Read-ImageCache $cachePath
+          if ($null -ne $hit) {
+            Json-Response $stream ('{"ok":true,"cached":true,"name":"' + (Esc-Json $nm) + '","dataUri":"' + $hit + '"}')
+            continue
+          }
+        }
 
         try { [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12 } catch {}
         [Net.ServicePointManager]::ServerCertificateValidationCallback = { $true }
@@ -1268,7 +1406,8 @@ while ($true) {
         $path = ($sset + '\' + $lng + '\' + $nm)
         $b64  = Get-KioskImageB64 $host2 $login.body.token $login.body.empId $login.body.userName 'kioskv15/getScreen' $path
         if ($null -eq $b64) { Json-Response $stream ('{"ok":false,"err":"image not found","name":"' + (Esc-Json $nm) + '"}'); continue }
-        Json-Response $stream ('{"ok":true,"name":"' + (Esc-Json $nm) + '","dataUri":"' + $b64 + '"}')
+        Save-ImageCache $cachePath $b64
+        Json-Response $stream ('{"ok":true,"cached":false,"name":"' + (Esc-Json $nm) + '","dataUri":"' + $b64 + '"}')
       } catch {
         $emsg = ("$($_.Exception.Message)" -replace '\\', '\\' -replace '"', '\"' -replace '[\r\n]+', ' ')
         Json-Response $stream ('{"ok":false,"err":"' + $emsg + '"}')

@@ -11,8 +11,8 @@
 //   PATCH — fixes and small adjustments
 // ─────────────────────────────────────────────────────────────────────────────
 
-var EVO_VERSION = '2.1.0';
-var EVO_BUILD   = '2026-09-04';
+var EVO_VERSION = '2.4.0';
+var EVO_BUILD   = '2026-11-10';
 
 (function () {
   // Exposed for scripts and for reading in devtools: document.documentElement.dataset.evoVersion
@@ -30,9 +30,9 @@ var EVO_BUILD   = '2026-09-04';
       'position:fixed', 'right:8px', 'bottom:6px', 'z-index:2147483000',
       'font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace',
       'font-size:10px', 'line-height:1', 'letter-spacing:0.5px',
-      'color:#4a6080', 'opacity:0.75',
+      'color:#868e96', 'opacity:0.75',
       'padding:3px 6px', 'border-radius:5px',
-      'background:rgba(10,15,30,0.72)', 'border:1px solid rgba(30,45,69,0.9)',
+      'background:rgba(0,0,0,0.72)', 'border:1px solid rgba(52,58,64,0.9)',
       'pointer-events:none', 'user-select:none'
     ].join(';'));
     document.body.appendChild(el);

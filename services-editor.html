@@ -28,8 +28,8 @@
       position: fixed;
       inset: 0;
       background-image:
-        linear-gradient(rgba(37,99,235,.04) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(37,99,235,.04) 1px, transparent 1px);
+        linear-gradient(rgba(220,53,69,.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(220,53,69,.04) 1px, transparent 1px);
       background-size: 48px 48px;
       pointer-events: none;
       z-index: 0;
@@ -55,7 +55,7 @@
       max-width: 500px;
       width: 100%;
       text-align: center;
-      box-shadow: 0 32px 80px rgba(0,0,0,.6), 0 0 0 1px rgba(37,99,235,.1);
+      box-shadow: 0 32px 80px rgba(0,0,0,.6), 0 0 0 1px rgba(220,53,69,.1);
     }
 
     .setup-icon {
@@ -351,7 +351,7 @@
     }
     .tree-file:hover { background: var(--surface2); }
     .tree-file.active {
-      background: rgba(37,99,235,.1);
+      background: rgba(220,53,69,.1);
       border-right: 2px solid var(--accent);
     }
     .tree-file.active .tree-file-label { color: var(--accent); }
@@ -504,8 +504,8 @@
       inset: 0;
       width: 100%;
       height: 100%;
-      background: #0d1117;
-      color: #c9d1d9;
+      background: #000000;
+      color: #dee2e6;
       border: none;
       outline: none;
       padding: 20px 24px;
@@ -517,7 +517,7 @@
       caret-color: var(--accent);
     }
 
-    #json-editor::selection { background: rgba(37,99,235,.25); }
+    #json-editor::selection { background: rgba(220,53,69,.25); }
 
     /* Status bar */
     #status-bar {
@@ -579,7 +579,7 @@
     }
     #toast.show { opacity: 1; transform: translateY(0); }
     #toast.success { background: rgba(34,197,94,.12); color: #4ade80; border: 1px solid rgba(34,197,94,.25); }
-    #toast.error   { background: rgba(37,99,235,.15);  color: #ff6b6b; border: 1px solid rgba(37,99,235,.35); }
+    #toast.error   { background: rgba(220,53,69,.15);  color: #ff6b6b; border: 1px solid rgba(220,53,69,.35); }
     #toast.info    { background: var(--surface2); color: var(--muted); border: 1px solid var(--border); }
 
     /* ── SCROLLBAR ── */
@@ -597,7 +597,7 @@
 <div id="setup-overlay">
   <div class="setup-card">
     <div style="text-align:left;margin-bottom:8px">
-      <a href="dashboard.html" style="display:inline-flex;align-items:center;gap:5px;color:#4a6080;font-size:11px;font-weight:500;text-decoration:none;padding:4px 10px;border-radius:5px;border:1px solid #1e2d45;transition:color .15s,border-color .15s,background .15s;" onmouseover="this.style.color='#e8edf5';this.style.borderColor='#2e4268';this.style.background='rgba(255,255,255,.04)'" onmouseout="this.style.color='#4a6080';this.style.borderColor='#1e2d45';this.style.background='transparent'">← Back to Menu</a>
+      <a href="dashboard.html" style="display:inline-flex;align-items:center;gap:5px;color:#868e96;font-size:11px;font-weight:500;text-decoration:none;padding:4px 10px;border-radius:5px;border:1px solid #343a40;transition:color .15s,border-color .15s,background .15s;" onmouseover="this.style.color='#ffffff';this.style.borderColor='#495057';this.style.background='rgba(255,255,255,.04)'" onmouseout="this.style.color='#868e96';this.style.borderColor='#343a40';this.style.background='transparent'">← Back to Menu</a>
     </div>
     <span class="setup-icon">🔧</span>
     <div class="setup-title">Services Editor</div>
@@ -642,7 +642,7 @@
     <span class="topbar-title">Services Editor</span>
     <span class="topbar-badge">JSON / JS</span>
     <span id="topbar-folder"></span>
-    <button onclick="doLogout()" style="margin-left:auto;padding:5px 12px;background:transparent;color:#4a6080;border:1px solid #1e2d45;border-radius:6px;font-size:11px;font-weight:500;cursor:pointer;flex-shrink:0;" onmouseover="this.style.color='#e8edf5';this.style.borderColor='#2e4268'" onmouseout="this.style.color='#4a6080';this.style.borderColor='#1e2d45'">↩ Logout</button>
+    <button onclick="doLogout()" style="margin-left:auto;padding:5px 12px;background:transparent;color:#868e96;border:1px solid #343a40;border-radius:6px;font-size:11px;font-weight:500;cursor:pointer;flex-shrink:0;" onmouseover="this.style.color='#ffffff';this.style.borderColor='#495057'" onmouseout="this.style.color='#868e96';this.style.borderColor='#343a40'">↩ Logout</button>
   </div>
 
   <!-- BODY -->
@@ -733,6 +733,7 @@
 <!-- TOAST -->
 <div id="toast"></div>
 
+<script src="evo-handoff.js"></script>
 <script>
 'use strict';
 
@@ -785,7 +786,12 @@ async function pickFolder() {
     if (e.name !== 'AbortError') setMsg('⚠ ' + e.message, true);
     return;
   }
+  await openRootFolder(handle);
+}
 
+// Scan a chosen root folder and open the app. Shared by "Select Folder" here and
+// by the dashboard modal, which picks the folder and hands the handle over.
+async function openRootFolder(handle) {
   const btn = document.getElementById('btn-pick');
   btn.disabled = true;
   setMsg('Scanning for DCS service folders (searching subfolders)…');
@@ -1203,6 +1209,36 @@ function esc(s) {
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;');
 }
+
+// ── HANDOFF FROM THE DASHBOARD MODAL ─────────────────────────────────────────
+// The dashboard already picked the root folder. The browser usually keeps the
+// read/write grant across the navigation; if it does not, the setup button turns
+// into "Continue with <folder>" so one click (a user gesture) re-grants it.
+(async function takeDashboardHandoff() {
+  if (!window.EvoHandoff) return;
+  const h = await EvoHandoff.take('services');
+  if (!h || !h.handle) return;
+  const handle = h.handle;
+
+  let state = 'prompt';
+  try { state = await handle.queryPermission({ mode: 'readwrite' }); } catch (e) {}
+  if (state === 'granted') { await openRootFolder(handle); return; }
+
+  const btn = document.getElementById('btn-pick');
+  btn.textContent = '📂 Continue with "' + handle.name + '"';
+  btn.onclick = async () => {
+    try {
+      if (await handle.requestPermission({ mode: 'readwrite' }) === 'granted') {
+        await openRootFolder(handle);
+        return;
+      }
+    } catch (e) {}
+    setMsg('⚠ Access to "' + handle.name + '" was not granted. Select the folder again.', true);
+    btn.textContent = '📂 Select Folder';
+    btn.onclick = pickFolder;
+  };
+  setMsg('Click the button to confirm access to the folder you chose on the dashboard.');
+})();
 </script>
 <script src="session-guard.js"></script>
 <script src="version.js"></script>

@@ -23,12 +23,19 @@
 
     /* Palette comes from theme.css — see the note at the top of that file */
 
-    html, body {
-      height: 100%;
+    html { height: 100%; }
+    body {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
       font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
       background: var(--bg);
       color: var(--text);
       overflow-x: hidden;
+    }
+    html {
+      font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+      background: var(--bg);
     }
 
     /* ── BACKGROUND GRID ── */
@@ -37,8 +44,8 @@
       position: fixed;
       inset: 0;
       background-image:
-        linear-gradient(rgba(37,99,235,.04) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(37,99,235,.04) 1px, transparent 1px);
+        linear-gradient(rgba(220,53,69,.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(220,53,69,.04) 1px, transparent 1px);
       background-size: 48px 48px;
       pointer-events: none;
       z-index: 0;
@@ -53,7 +60,7 @@
       align-items: center;
       padding: 56px 24px 44px;
       border-bottom: 1px solid var(--border);
-      background: linear-gradient(180deg, rgba(37,99,235,.08) 0%, transparent 100%);
+      background: linear-gradient(180deg, rgba(220,53,69,.08) 0%, transparent 100%);
     }
 
     /* ── LOGO ── */
@@ -70,7 +77,7 @@
       content: '';
       position: absolute;
       inset: -40px -60px;
-      background: radial-gradient(ellipse, rgba(37,99,235,.18) 0%, transparent 68%);
+      background: radial-gradient(ellipse, rgba(220,53,69,.18) 0%, transparent 68%);
       pointer-events: none;
     }
 
@@ -79,11 +86,11 @@
       font-weight: 900;
       letter-spacing: -4px;
       line-height: 1;
-      background: linear-gradient(135deg, #60a5fa 0%, #2563eb 50%, #1d4ed8 100%);
+      background: linear-gradient(135deg, #f1707d 0%, #dc3545 50%, #b02a37 100%);
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
       background-clip: text;
-      filter: drop-shadow(0 0 32px rgba(37,99,235,.5));
+      filter: drop-shadow(0 0 32px rgba(220,53,69,.5));
       user-select: none;
     }
 
@@ -130,9 +137,9 @@
     nav {
       position: relative;
       z-index: 1;
-      display: flex;
+      display: grid;
+      grid-template-columns: minmax(max-content, 1fr) minmax(0, 1036px) minmax(max-content, 1fr);
       align-items: center;
-      justify-content: center;
       gap: 4px;
       padding: 10px 24px;
       background: var(--surface);
@@ -152,6 +159,9 @@
     .nav-link.active { background: var(--accent); color: #fff; }
 
     .nav-spacer { flex: 1; }
+    .nav-create { grid-column: 2; display: flex; justify-content: flex-start; gap: 8px; }
+    .nav-user { grid-column: 3; justify-self: end; }
+    .nav-create .btn-logs { display: inline-flex; text-decoration: none; }
 
     .nav-user {
       font-size: 11px;
@@ -186,6 +196,8 @@
 
     /* ── MAIN CONTENT ── */
     main {
+      flex: 1 0 auto;
+      width: 100%;
       position: relative;
       z-index: 1;
       max-width: 1100px;
@@ -311,6 +323,7 @@
     .tag-ready    { background: rgba(34,197,94,.15);  color: #4ade80; }
     .tag-soon     { background: rgba(251,191,36,.12); color: #fbbf24; }
     .tag-planned  { background: rgba(99,102,241,.12); color: #818cf8; }
+    .tag-progress { background: rgba(249,115,22,.15); color: #fb923c; }
 
     .tool-arrow {
       color: var(--subtle);
@@ -321,6 +334,7 @@
 
     /* ── FOOTER ── */
     footer {
+      flex-shrink: 0;
       position: relative;
       z-index: 1;
       text-align: center;
@@ -347,14 +361,14 @@
       padding: 5px 12px;
       background: transparent;
       color: var(--accent-h);
-      border: 1px solid rgba(37,99,235,.4);
+      border: 1px solid rgba(220,53,69,.4);
       border-radius: 6px;
       font-size: 11px;
       font-weight: 600;
       cursor: pointer;
       transition: background .15s, color .15s, border-color .15s;
     }
-    .btn-logs:hover { background: rgba(37,99,235,.12); border-color: var(--accent); color: #93c5fd; }
+    .btn-logs:hover { background: rgba(220,53,69,.12); border-color: var(--accent); color: #f5a3ab; }
 
     /* ── LOGS MODAL ── */
     #logs-overlay {
@@ -362,7 +376,7 @@
       position: fixed;
       inset: 0;
       z-index: 200;
-      background: rgba(5,9,20,.85);
+      background: rgba(0,0,0,.85);
       backdrop-filter: blur(4px);
       align-items: flex-start;
       justify-content: center;
@@ -400,7 +414,7 @@
 
     .logs-count {
       font-size: 11px;
-      background: rgba(37,99,235,.15);
+      background: rgba(220,53,69,.15);
       color: var(--accent-h);
       padding: 2px 8px;
       border-radius: 10px;
@@ -503,7 +517,7 @@
     }
 
     #logs-table tbody tr {
-      border-bottom: 1px solid rgba(30,45,69,.5);
+      border-bottom: 1px solid rgba(52,58,64,.5);
       transition: background .1s;
     }
     #logs-table tbody tr:hover { background: var(--surface2); }
@@ -529,8 +543,8 @@
       white-space: nowrap;
     }
     .badge-login    { background: rgba(34,197,94,.15);   color: #4ade80; }
-    .badge-logout   { background: rgba(100,116,139,.15); color: #94a3b8; }
-    .badge-register { background: rgba(37,99,235,.15);   color: #93c5fd; }
+    .badge-logout   { background: rgba(100,116,139,.15); color: #adb5bd; }
+    .badge-register { background: rgba(220,53,69,.15);   color: #f5a3ab; }
     .badge-save     { background: rgba(251,191,36,.15);  color: #fbbf24; }
     .badge-export   { background: rgba(168,85,247,.15);  color: #c084fc; }
     .badge-open     { background: rgba(20,184,166,.15);  color: #2dd4bf; }
@@ -550,7 +564,7 @@
       position: fixed;
       inset: 0;
       z-index: 200;
-      background: rgba(5,9,20,.85);
+      background: rgba(0,0,0,.85);
       backdrop-filter: blur(4px);
       align-items: flex-start;
       justify-content: center;
@@ -588,7 +602,7 @@
 
     .users-count {
       font-size: 11px;
-      background: rgba(37,99,235,.15);
+      background: rgba(220,53,69,.15);
       color: var(--accent-h);
       padding: 2px 8px;
       border-radius: 10px;
@@ -633,7 +647,7 @@
     }
 
     #users-table tbody tr {
-      border-bottom: 1px solid rgba(30,45,69,.5);
+      border-bottom: 1px solid rgba(52,58,64,.5);
       transition: background .1s;
     }
     #users-table tbody tr:hover { background: var(--surface2); }
@@ -680,8 +694,8 @@
       transition: background .15s, color .15s;
       white-space: nowrap;
     }
-    .btn-tbl-edit  { border-color: rgba(37,99,235,.4);   color: var(--accent-h); }
-    .btn-tbl-edit:hover  { background: rgba(37,99,235,.12); border-color: var(--accent); }
+    .btn-tbl-edit  { border-color: rgba(220,53,69,.4);   color: var(--accent-h); }
+    .btn-tbl-edit:hover  { background: rgba(220,53,69,.12); border-color: var(--accent); }
     .btn-tbl-delete { border-color: rgba(239,68,68,.3);  color: #fca5a5; }
     .btn-tbl-delete:hover { background: rgba(239,68,68,.1); border-color: #f87171; }
 
@@ -691,7 +705,7 @@
       position: fixed;
       inset: 0;
       z-index: 300;
-      background: rgba(5,9,20,.92);
+      background: rgba(0,0,0,.92);
       backdrop-filter: blur(6px);
       align-items: center;
       justify-content: center;
@@ -851,6 +865,139 @@
     }
     .btn-save-edit:hover { background: var(--accent-h); }
     .btn-save-edit:disabled { opacity: .5; cursor: not-allowed; }
+
+    /* ── CREATE COMPANY / STORE / KIOSK MODAL ── */
+    #create-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 300;
+      background: rgba(0,0,0,.85);
+      backdrop-filter: blur(6px);
+      align-items: center;
+      justify-content: center;
+      padding: 32px 16px;
+    }
+    #create-overlay.open { display: flex; }
+    #create-modal {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      width: 100%;
+      max-width: 480px;
+      box-shadow: 0 32px 80px rgba(0,0,0,.75);
+      display: flex;
+      flex-direction: column;
+    }
+    #create-modal [hidden] { display: none !important; }
+    #create-modal .edit-user-body { max-height: calc(100vh - 180px); }
+    .exist-head { display: flex; align-items: center; gap: 6px; }
+    .exist-head > span { flex: 1; }
+    .btn-mini {
+      padding: 3px 9px; background: transparent; border: 1px solid var(--border); border-radius: 6px;
+      font-size: 10px; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--muted);
+      cursor: pointer; transition: background .15s, color .15s, border-color .15s;
+    }
+    .btn-mini:hover { background: var(--border); color: var(--text); }
+    .btn-mini:disabled { opacity: .5; cursor: wait; }
+    .exist-list {
+      display: flex; flex-direction: column; max-height: 190px; overflow-y: auto;
+      border: 1px solid var(--border); border-radius: 8px; background: var(--surface2);
+    }
+    .exist-row { display: flex; align-items: center; gap: 8px; padding: 7px 10px; font-size: 12px; border-top: 1px solid var(--border); }
+    .exist-row:first-child { border-top: 0; }
+    .exist-name { color: var(--text); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .exist-meta { color: var(--subtle); font-size: 11px; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .conn {
+      display: inline-flex; align-items: center; gap: 5px; flex-shrink: 0;
+      padding: 2px 8px; border-radius: 10px; font-size: 10px; font-weight: 700; white-space: nowrap;
+      background: rgba(148,163,184,.12); color: var(--muted);
+    }
+    .conn::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+    .conn.on   { background: rgba(34,197,94,.14);  color: #4ade80; }
+    .conn.off  { background: rgba(239,68,68,.14);  color: #f87171; }
+    .conn.warn { background: rgba(249,115,22,.14); color: #fb923c; }
+    .conn.wait::before { animation: connPulse 1s ease-in-out infinite; }
+    @keyframes connPulse { 50% { opacity: .25; } }
+    .exist-empty { padding: 10px; font-size: 12px; color: var(--subtle); text-align: center; }
+    .exist-status { display: none; font-size: 11px; font-weight: 600; }
+    .exist-status.ok   { display: block; color: #4ade80; }
+    .exist-status.err  { display: block; color: #f87171; }
+    .exist-status.busy { display: block; color: var(--muted); }
+    .create-row { display: flex; gap: 10px; }
+    .create-hint { font-size: 11px; color: var(--subtle); }
+    #create-error {
+      display: none;
+      font-size: 12px;
+      color: #fca5a5;
+      background: rgba(239,68,68,.1);
+      border: 1px solid rgba(239,68,68,.25);
+      border-radius: 6px;
+      padding: 8px 12px;
+    }
+    #create-toast {
+      position: fixed;
+      left: 50%;
+      bottom: 28px;
+      transform: translate(-50%, 20px);
+      z-index: 400;
+      padding: 10px 18px;
+      background: var(--surface);
+      border: 1px solid rgba(74,222,128,.4);
+      border-radius: 8px;
+      color: #4ade80;
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: 0 12px 40px rgba(0,0,0,.6);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity .2s, transform .2s;
+    }
+    #create-toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+    /* ── TOOL LAUNCH MODALS (UI Editor / Services Editor) ── */
+    .tool-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 300;
+      background: rgba(0,0,0,.85);
+      backdrop-filter: blur(6px);
+      align-items: center;
+      justify-content: center;
+      padding: 32px 16px;
+    }
+    .tool-overlay.open { display: flex; }
+    .tool-modal {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      width: 100%;
+      max-width: 520px;
+      box-shadow: 0 32px 80px rgba(0,0,0,.75);
+      display: flex;
+      flex-direction: column;
+    }
+    .tool-modal [hidden] { display: none !important; }
+    .src-switch { display: flex; gap: 6px; padding: 4px; background: var(--surface2); border: 1px solid var(--border); border-radius: 9px; }
+    .src-opt {
+      flex: 1; padding: 7px 10px; border: 0; border-radius: 6px; background: transparent;
+      color: var(--muted); font-size: 12px; font-weight: 600; cursor: pointer; transition: background .15s, color .15s;
+    }
+    .src-opt:hover { color: var(--text); }
+    .src-opt.active { background: var(--accent); color: #fff; }
+    .file-pick { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; }
+    .modal-error {
+      display: none;
+      font-size: 12px;
+      color: #fca5a5;
+      background: rgba(239,68,68,.1);
+      border: 1px solid rgba(239,68,68,.25);
+      border-radius: 6px;
+      padding: 8px 12px;
+    }
+    .modal-error.info { color: var(--muted); background: var(--surface2); border-color: var(--border); }
+    .tool-modal code { font-size: 11px; }
   </style>
 </head>
 <body>
@@ -866,7 +1013,11 @@
 
   <!-- NAV -->
   <nav>
-    <div class="nav-spacer"></div>
+    <div class="nav-create" id="nav-create" style="display:none">
+      <button class="btn-logs" data-create="company">🏢 Company</button>
+      <button class="btn-logs" data-create="store">🏬 Store</button>
+      <button class="btn-logs" data-create="kiosk">🖥 Kiosk</button>
+    </div>
     <div class="nav-user">
       <span class="nav-user-email" id="nav-user-email"></span>
       <button class="btn-logs" id="btn-users">👥 Users</button>
@@ -1014,6 +1165,224 @@
     </div>
   </div>
 
+  <!-- CREATE COMPANY / STORE / KIOSK MODAL -->
+  <div id="create-overlay">
+    <div id="create-modal" role="dialog" aria-modal="true" aria-labelledby="create-title">
+      <div class="edit-user-header">
+        <span class="edit-user-title" id="create-title">Create</span>
+        <button class="logs-close" id="create-close" aria-label="Close">✕</button>
+      </div>
+      <div class="edit-user-body">
+
+        <!-- Store / Kiosk: parent company (and store, for kiosks) -->
+        <div class="edit-section" data-mode="store kiosk">
+          <div class="create-row">
+            <div class="edit-field" style="flex:1">
+              <label for="cr-parent-co">Company</label>
+              <select id="cr-parent-co"></select>
+            </div>
+            <div class="edit-field" style="flex:1" data-mode="kiosk">
+              <label for="cr-k-store">Store</label>
+              <select id="cr-k-store"></select>
+            </div>
+          </div>
+        </div>
+
+        <!-- What already exists (+ refresh / reconnect) -->
+        <div class="edit-section">
+          <div class="edit-section-label exist-head">
+            <span id="cr-exist-title">Existing</span>
+            <button class="btn-mini" id="cr-reconnect" hidden title="Log in to the store's Config Engine and pull its kiosk list">🔌 Reconnect store</button>
+            <button class="btn-mini" id="cr-refresh" title="Reload from the server">↻ Refresh</button>
+          </div>
+          <div class="exist-list" id="cr-exist-list"></div>
+          <div class="exist-status" id="cr-exist-status"></div>
+        </div>
+
+        <div class="edit-section-label" id="cr-new-label">New</div>
+
+        <!-- Company -->
+        <div class="edit-section" data-mode="company">
+          <div class="edit-field">
+            <label for="cr-co-name">Group / Company name</label>
+            <input type="text" id="cr-co-name" placeholder="e.g. Lanevo" autocomplete="off" />
+          </div>
+          <div class="create-row">
+            <div class="edit-field" style="flex:1">
+              <label for="cr-co-country">Country</label>
+              <select id="cr-co-country"></select>
+            </div>
+            <div class="edit-field" style="width:96px">
+              <label for="cr-co-type">Type</label>
+              <select id="cr-co-type">
+                <option value="K3">K3</option>
+                <option value="K4">K4</option>
+                <option value="K5">K5</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- Store -->
+        <div class="edit-section" data-mode="store">
+          <div class="edit-field">
+            <label for="cr-st-name">Store name</label>
+            <input type="text" id="cr-st-name" placeholder="e.g. Matriz" autocomplete="off" />
+          </div>
+          <div class="edit-section-label">Config Engine connection <span class="edit-section-note">— optional</span></div>
+          <div class="edit-field">
+            <label for="cr-st-host">Host / IP</label>
+            <input type="text" id="cr-st-host" placeholder="e.g. 192.168.83.1:33000" autocomplete="off" />
+          </div>
+          <div class="create-row">
+            <div class="edit-field" style="flex:1">
+              <label for="cr-st-user">User</label>
+              <input type="text" id="cr-st-user" value="admin" autocomplete="off" />
+            </div>
+            <div class="edit-field" style="width:96px">
+              <label for="cr-st-compid">PC ID</label>
+              <input type="text" id="cr-st-compid" value="1" autocomplete="off" />
+            </div>
+          </div>
+          <div class="create-hint">The password is never saved. It is asked when you reconnect the store.</div>
+        </div>
+
+        <!-- Kiosk -->
+        <div class="edit-section" data-mode="kiosk">
+          <div class="create-row">
+            <div class="edit-field" style="flex:1">
+              <label for="cr-k-name">Kiosk / computer name</label>
+              <input type="text" id="cr-k-name" placeholder="e.g. KIOSK01" autocomplete="off" />
+            </div>
+            <div class="edit-field" style="width:120px">
+              <label for="cr-k-type">Type</label>
+              <select id="cr-k-type">
+                <option value="sales">Sales</option>
+                <option value="analyzer">Analyzer</option>
+              </select>
+            </div>
+          </div>
+          <div class="edit-field">
+            <label for="cr-k-desc">Description <span class="edit-section-note">— optional</span></label>
+            <input type="text" id="cr-k-desc" autocomplete="off" />
+          </div>
+          <div class="edit-field">
+            <label for="cr-k-ini">Backend .ini <span class="edit-section-note">— optional</span></label>
+            <input type="file" id="cr-k-ini" accept=".ini,.cfg,.INI" />
+          </div>
+        </div>
+
+        <div id="create-error"></div>
+      </div>
+      <div class="edit-user-footer">
+        <div class="edit-footer-actions">
+          <button class="btn-cancel-edit" id="create-cancel">Close</button>
+          <button class="btn-save-edit" id="create-save">Create</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="create-toast"></div>
+
+  <!-- KIOSK UI EDITOR MODAL -->
+  <div id="uie-overlay" class="tool-overlay">
+    <div class="tool-modal" role="dialog" aria-modal="true" aria-labelledby="uie-title">
+      <div class="edit-user-header">
+        <span class="edit-user-title" id="uie-title">🖥 Kiosk UI Editor</span>
+        <button class="logs-close" data-close aria-label="Close">✕</button>
+      </div>
+      <div class="edit-user-body">
+        <div class="src-switch">
+          <button class="src-opt active" data-src="kiosk">🔌 From the kiosk</button>
+          <button class="src-opt" data-src="files">📂 From my computer</button>
+        </div>
+
+        <!-- From the kiosk -->
+        <div class="edit-section" data-pane="kiosk">
+          <div class="create-hint" id="uie-no-stores" hidden>
+            No store has a Config Engine connection yet. Add one under <b>Store</b> in the top bar
+            (fill in the host), or use <b>From my computer</b>.
+          </div>
+          <div class="create-row">
+            <div class="edit-field" style="flex:1">
+              <label for="uie-store">Store</label>
+              <select id="uie-store"></select>
+            </div>
+            <div class="edit-field" style="flex:1">
+              <label for="uie-kiosk">Kiosk</label>
+              <select id="uie-kiosk"></select>
+            </div>
+          </div>
+          <div class="edit-field">
+            <label for="uie-pass">Password <span class="edit-section-note" id="uie-user-note"></span></label>
+            <input type="password" id="uie-pass" autocomplete="off" placeholder="Config Engine password (not saved)" />
+          </div>
+          <button class="btn-cancel-edit" id="uie-connect">⬇ Load layout</button>
+          <div class="create-row" id="uie-after" hidden>
+            <div class="edit-field" style="flex:1">
+              <label for="uie-ss">Screen set</label>
+              <select id="uie-ss"></select>
+            </div>
+            <div class="edit-field" style="flex:1">
+              <label for="uie-lang">Language</label>
+              <select id="uie-lang"></select>
+            </div>
+          </div>
+        </div>
+
+        <!-- From my computer -->
+        <div class="edit-section" data-pane="files" hidden>
+          <div class="edit-field">
+            <label for="uie-ini">.ini configuration file</label>
+            <input type="file" id="uie-ini" accept=".ini,.INI" />
+          </div>
+          <div class="edit-field">
+            <label>Screen images <span class="edit-section-note">— a whole folder or individual files</span></label>
+            <div class="create-row">
+              <label class="btn-cancel-edit file-pick">📁 Choose folder<input type="file" id="uie-img-folder" webkitdirectory multiple hidden /></label>
+              <label class="btn-cancel-edit file-pick">🖼 Choose files<input type="file" id="uie-img-files" accept="image/*,.jpg,.jpeg,.png,.bmp,.gif" multiple hidden /></label>
+            </div>
+            <span class="create-hint" id="uie-img-status">No images selected</span>
+          </div>
+          <div class="create-hint">Image filenames must match the <code>Background=</code> values in the .ini (case is ignored).</div>
+        </div>
+
+        <div class="modal-error" id="uie-error"></div>
+      </div>
+      <div class="edit-user-footer">
+        <div class="edit-footer-actions">
+          <button class="btn-cancel-edit" data-close>Cancel</button>
+          <button class="btn-save-edit" id="uie-open" disabled>Open Editor →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SERVICES EDITOR MODAL -->
+  <div id="svc-overlay" class="tool-overlay">
+    <div class="tool-modal" role="dialog" aria-modal="true" aria-labelledby="svc-title">
+      <div class="edit-user-header">
+        <span class="edit-user-title" id="svc-title">🔧 Services Editor</span>
+        <button class="logs-close" data-close aria-label="Close">✕</button>
+      </div>
+      <div class="edit-user-body">
+        <div class="create-hint" style="font-size:12px;color:var(--muted)">
+          Select the root folder (e.g. <b>Program Files</b>). The editor finds every <b>DCS</b> service
+          folder inside it and lists their <code>.json</code> and <code>.js</code> files. A timestamped
+          backup is made before every save.
+        </div>
+        <div class="modal-error" id="svc-error"></div>
+      </div>
+      <div class="edit-user-footer">
+        <div class="edit-footer-actions">
+          <button class="btn-cancel-edit" data-close>Cancel</button>
+          <button class="btn-save-edit" id="svc-pick">📂 Select folder &amp; open</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- MAIN -->
   <main>
 
@@ -1073,7 +1442,7 @@
           Crie imagens de fundo para cada tela do kiosk passo a passo, com ferramentas de desenho, upload de imagens e exportação em .zip.
         </div>
         <div class="tool-footer">
-          <span class="tool-tag tag-ready">Ready</span>
+          <span class="tool-tag tag-progress">In progress</span>
           <span class="tool-arrow">→</span>
         </div>
       </a>
@@ -1087,6 +1456,7 @@
     <span>© EVO Assist Internal Tools</span>
   </footer>
 
+  <script src="evo-handoff.js"></script>
   <script>
     // ── SESSION INIT ──────────────────────────────────────────────────────────
     var _session = null;
@@ -1099,6 +1469,7 @@
     if (_session && _session.role === 'admin') {
       document.getElementById('btn-logs').style.display = 'inline-flex';
       document.getElementById('btn-users').style.display = 'inline-flex';
+      document.getElementById('nav-create').style.display = 'flex';
     }
 
     function logout() {
@@ -1861,6 +2232,639 @@
       a.click();
       URL.revokeObjectURL(url);
     }
+
+    // ── CREATE COMPANY / STORE / KIOSK (dashboard modal) ──────────────────────
+    // Works on the server's companies.json directly: it fetches the current list,
+    // adds the new item and writes the whole list back. If the list cannot be read
+    // nothing is written, so a network error can never wipe the registry.
+    (function () {
+      var EVO_TOKEN = 'EvoAssist2025InternalToken';
+      var COUNTRIES = [
+        'Afghanistan','Albania','Algeria','Andorra','Angola','Antigua & Barbuda','Argentina',
+        'Armenia','Australia','Austria','Azerbaijan','Bahamas','Bahrain','Bangladesh','Barbados',
+        'Belarus','Belgium','Belize','Benin','Bhutan','Bolivia','Bosnia & Herzegovina','Botswana',
+        'Brazil','Brunei','Bulgaria','Burkina Faso','Burundi','Cabo Verde','Cambodia','Cameroon',
+        'Canada','Central African Republic','Chad','Chile','China','Colombia','Comoros',
+        'Congo (Brazzaville)','Congo (Kinshasa)','Costa Rica','Croatia','Cuba','Cyprus',
+        'Czech Republic','Denmark','Djibouti','Dominica','Dominican Republic','Ecuador','Egypt',
+        'El Salvador','Equatorial Guinea','Eritrea','Estonia','Eswatini','Ethiopia','Fiji',
+        'Finland','France','Gabon','Gambia','Georgia','Germany','Ghana','Greece','Grenada',
+        'Guatemala','Guinea','Guinea-Bissau','Guyana','Haiti','Honduras','Hungary','Iceland',
+        'India','Indonesia','Iran','Iraq','Ireland','Israel','Italy','Ivory Coast','Jamaica',
+        'Japan','Jordan','Kazakhstan','Kenya','Kiribati','Kuwait','Kyrgyzstan','Laos','Latvia',
+        'Lebanon','Lesotho','Liberia','Libya','Liechtenstein','Lithuania','Luxembourg',
+        'Madagascar','Malawi','Malaysia','Maldives','Mali','Malta','Marshall Islands',
+        'Mauritania','Mauritius','Mexico','Micronesia','Moldova','Monaco','Mongolia','Montenegro',
+        'Morocco','Mozambique','Myanmar','Namibia','Nauru','Nepal','Netherlands','New Zealand',
+        'Nicaragua','Niger','Nigeria','North Korea','North Macedonia','Norway','Oman','Pakistan',
+        'Palau','Panama','Papua New Guinea','Paraguay','Peru','Philippines','Poland','Portugal',
+        'Qatar','Romania','Russia','Rwanda','Saint Kitts & Nevis','Saint Lucia',
+        'Saint Vincent & the Grenadines','Samoa','San Marino','São Tomé & Príncipe',
+        'Saudi Arabia','Senegal','Serbia','Seychelles','Sierra Leone','Singapore','Slovakia',
+        'Slovenia','Solomon Islands','Somalia','South Africa','South Korea','South Sudan',
+        'Spain','Sri Lanka','Sudan','Suriname','Sweden','Switzerland','Syria','Taiwan',
+        'Tajikistan','Tanzania','Thailand','Timor-Leste','Togo','Tonga','Trinidad & Tobago',
+        'Tunisia','Turkey','Turkmenistan','Tuvalu','Uganda','Ukraine','United Arab Emirates',
+        'United Kingdom','United States','Uruguay','Uzbekistan','Vanuatu','Vatican City',
+        'Venezuela','Vietnam','Yemen','Zambia','Zimbabwe'
+      ];
+      var overlay   = document.getElementById('create-overlay');
+      var errEl     = document.getElementById('create-error');
+      var saveBtn   = document.getElementById('create-save');
+      var mode      = null;
+      var companies = [];
+      var TITLES = {
+        company: { title: '🏢 Companies', btn: 'Create Company', exist: 'Existing companies', neu: 'New company' },
+        store:   { title: '🏬 Stores',    btn: 'Create Store',   exist: 'Stores in this company', neu: 'New store' },
+        kiosk:   { title: '🖥 Kiosks',    btn: 'Create Kiosk',   exist: 'Kiosks in this store', neu: 'New kiosk' }
+      };
+      var passCache = {};   // store id -> Config Engine password, this page only
+
+      function $(id) { return document.getElementById(id); }
+      function esc(t) {
+        return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) {
+          return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
+        });
+      }
+      function genId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+      function showErr(msg) { errEl.textContent = msg; errEl.style.display = msg ? 'block' : 'none'; }
+      function toast(msg) {
+        var t = $('create-toast');
+        t.textContent = msg;
+        t.classList.add('show');
+        clearTimeout(toast._t);
+        toast._t = setTimeout(function () { t.classList.remove('show'); }, 2600);
+      }
+      function audit(action, details) {
+        try {
+          var s = JSON.parse(localStorage.getItem('evo_session') || 'null');
+          var entry = { ts: Date.now(), user: s ? s.email : 'unknown', tool: 'Dashboard', action: action, details: details };
+          var logs = JSON.parse(localStorage.getItem('evo_audit') || '[]');
+          logs.unshift(entry);
+          if (logs.length > 1000) logs.length = 1000;
+          localStorage.setItem('evo_audit', JSON.stringify(logs));
+          fetch('/api/log', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-Evo-Token': EVO_TOKEN },
+            body: JSON.stringify(entry)
+          }).catch(function () {});
+        } catch (e) {}
+      }
+
+      function fetchCompanies() {
+        return fetch('/api/companies', { headers: { 'X-Evo-Token': EVO_TOKEN }, cache: 'no-store' })
+          .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+          .then(function (d) { if (!Array.isArray(d)) throw new Error('bad data'); return d; });
+      }
+      function pushCompanies(list) {
+        return fetch('/api/companies/sync', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-Evo-Token': EVO_TOKEN },
+          body: JSON.stringify(list)
+        }).then(function (r) { return r.json(); })
+          .then(function (j) { if (!j || !j.ok) throw new Error('save failed'); });
+      }
+      function companyOptions() {
+        var sorted = companies.slice().sort(function (a, b) { return String(a.name).localeCompare(String(b.name)); });
+        return '<option value="">Select company…</option>' + sorted.map(function (c) {
+          return '<option value="' + esc(c.id) + '">' + esc(c.name) + '</option>';
+        }).join('');
+      }
+      function fillStores() {
+        var co = companies.find(function (c) { return c.id === $('cr-parent-co').value; });
+        var stores = (co && Array.isArray(co.stores)) ? co.stores : [];
+        $('cr-k-store').innerHTML = (stores.length ? '<option value="">Select store…</option>' : '<option value="">No stores in this company</option>') +
+          stores.map(function (s) { return '<option value="' + esc(s.id) + '">' + esc(s.name || s.storeId || 'Store') + '</option>'; }).join('');
+      }
+
+      function resetFields() {
+        ['cr-co-name', 'cr-st-name', 'cr-st-host', 'cr-k-name', 'cr-k-desc', 'cr-k-ini'].forEach(function (id) { $(id).value = ''; });
+        $('cr-co-country').value = '';
+        $('cr-co-type').value = 'K3';
+        $('cr-st-user').value = 'admin';
+        $('cr-st-compid').value = '1';
+        $('cr-k-type').value = 'sales';
+      }
+
+      // ── Existing items list ──────────────────────────────────────────────
+      function plural(n, w) { return n + ' ' + w + (n === 1 ? '' : 's'); }
+      function selCompany() { var id = $('cr-parent-co').value; return companies.find(function (c) { return c.id === id; }) || null; }
+      function selStore() {
+        var co = selCompany(), id = $('cr-k-store').value;
+        return (co && (co.stores || []).find(function (s) { return s.id === id; })) || null;
+      }
+      function existStatus(text, kind) {
+        var el = $('cr-exist-status');
+        el.textContent = text || '';
+        el.className = 'exist-status' + (text ? ' ' + (kind || 'busy') : '');
+      }
+      function row(name, meta, btnHtml, connHtml) {
+        return '<div class="exist-row"><span class="exist-name">' + esc(name) + '</span>' +
+               '<span class="exist-meta" title="' + esc(meta) + '">' + esc(meta) + '</span>' + (connHtml || '') + (btnHtml || '') + '</div>';
+      }
+
+      // ── Connection status ────────────────────────────────────────────────
+      // Store: a TCP probe of its Config Engine host (/api/tpi/ping — no login).
+      // Kiosk: the Config Engine has no "kiosk online" call, so a kiosk counts as
+      // connected when its store answers AND the kiosk was in the store's list at
+      // the last Reconnect (apiSeenAt === store.lastSyncAt).
+      var reach = {};   // host -> { up, ms } | 'wait'
+      function badge(cls, label, title) {
+        return '<span class="conn ' + cls + '" title="' + esc(title) + '">' + esc(label) + '</span>';
+      }
+      function storeBadge(s) {
+        var h = s.tpi && s.tpi.host;
+        if (!h) return badge('', 'No connection', 'No Config Engine host set for this store');
+        var r = reach[h];
+        if (!r || r === 'wait') return badge('wait', 'Checking…', 'Checking ' + h);
+        return r.up ? badge('on', 'Connected', 'Config Engine at ' + h + ' answered in ' + r.ms + ' ms')
+                    : badge('off', 'Disconnected', 'Config Engine at ' + h + ' did not answer');
+      }
+      function kioskBadge(st, k) {
+        var h = st.tpi && st.tpi.host;
+        if (!h) return badge('', 'No connection', 'The store has no Config Engine host');
+        var r = reach[h];
+        if (!r || r === 'wait') return badge('wait', 'Checking…', 'Checking the store at ' + h);
+        if (!r.up) return badge('off', 'Disconnected', 'The store\'s Config Engine at ' + h + ' did not answer');
+        if (!st.lastSyncAt) return badge('warn', 'Not verified', 'Store is reachable, but it was never reconnected — click Reconnect store');
+        if (k.apiSeenAt === st.lastSyncAt)
+          return badge('on', 'Connected', 'Store reachable; kiosk listed by the Config Engine at the last reconnect (' + new Date(st.lastSyncAt).toLocaleString() + ')');
+        return badge('warn', 'Not on server', 'Store reachable, but this kiosk was not in its list at the last reconnect (' + new Date(st.lastSyncAt).toLocaleString() + ')');
+      }
+      function pingHosts(hosts) {
+        hosts = hosts.filter(function (h, i) { return h && hosts.indexOf(h) === i; });
+        if (!hosts.length) return;
+        hosts.forEach(function (h) { reach[h] = 'wait'; });
+        renderExisting();
+        fetch('/api/tpi/ping', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-Evo-Token': EVO_TOKEN },
+          body: JSON.stringify({ hosts: hosts })
+        }).then(function (r) { return r.json(); }).then(function (d) {
+          hosts.forEach(function (h) {
+            var x = d && d.ok && d.results && d.results[h];
+            reach[h] = x ? { up: !!x.up, ms: x.ms } : { up: false, ms: 0 };
+          });
+        }).catch(function () {
+          hosts.forEach(function (h) { delete reach[h]; });
+          existStatus('Could not check connections — restart the EVO Assist server to enable the status check.', 'err');
+        }).then(renderExisting);
+      }
+      // Probe whatever the current list shows
+      function pingVisible() {
+        if (mode === 'store') {
+          var co = selCompany();
+          pingHosts(((co && co.stores) || []).map(function (s) { return s.tpi && s.tpi.host; }));
+        } else if (mode === 'kiosk') {
+          var st = selStore();
+          if (st && st.tpi) pingHosts([st.tpi.host]);
+        }
+      }
+      function renderExisting() {
+        var list = $('cr-exist-list'), html = '';
+        $('cr-reconnect').hidden = true;
+
+        if (mode === 'company') {
+          html = companies.slice().sort(function (a, b) { return String(a.name).localeCompare(String(b.name)); }).map(function (c) {
+            var st = c.stores || [];
+            var nk = st.reduce(function (n, s) { return n + ((s.kiosks || []).length); }, 0);
+            return row(c.name, [c.location, c.type, plural(st.length, 'store'), plural(nk, 'kiosk')].filter(Boolean).join(' · '));
+          }).join('') || '<div class="exist-empty">No companies yet.</div>';
+        } else if (mode === 'store') {
+          var co = selCompany();
+          if (!co) html = '<div class="exist-empty">Select a company to see its stores.</div>';
+          else html = (co.stores || []).map(function (s) {
+            var meta = [(s.tpi && s.tpi.host) ? s.tpi.host : 'no host', plural((s.kiosks || []).length, 'kiosk')].join(' · ');
+            var btn = (s.tpi && s.tpi.host)
+              ? '<button class="btn-mini" data-reconnect="' + esc(s.id) + '" title="Log in to this store\'s Config Engine and pull its kiosk list">🔌 Reconnect</button>' : '';
+            return row(s.name || 'Store', meta, btn, storeBadge(s));
+          }).join('') || '<div class="exist-empty">No stores in this company yet.</div>';
+        } else if (mode === 'kiosk') {
+          var st = selStore();
+          if (!st) html = '<div class="exist-empty">Select a company and a store to see its kiosks.</div>';
+          else {
+            $('cr-reconnect').hidden = !(st.tpi && st.tpi.host);
+            html = (st.kiosks || []).map(function (k) {
+              var meta = [k.type === 'analyzer' ? 'Analyzer' : 'Sales',
+                          (k.description && k.description !== k.computerName) ? k.description : '',
+                          k.iniContent ? 'config ✓' : 'no config'].filter(Boolean).join(' · ');
+              return row(k.computerName, meta, '', kioskBadge(st, k));
+            }).join('') || '<div class="exist-empty">No kiosks in this store yet' + ((st.tpi && st.tpi.host) ? ' — try 🔌 Reconnect store.' : '.') + '</div>';
+          }
+        }
+        list.innerHTML = html;
+      }
+
+      // Reload from the server, keeping the current company / store selection
+      function reload() {
+        var coId = $('cr-parent-co').value, stId = $('cr-k-store').value;
+        $('cr-refresh').disabled = true;
+        if (mode !== 'company') $('cr-parent-co').innerHTML = '<option value="">Loading…</option>';
+        $('cr-exist-list').innerHTML = '<div class="exist-empty">Loading…</div>';
+        return fetchCompanies().then(function (list) {
+          companies = list;
+          $('cr-parent-co').innerHTML = companyOptions();
+          if (coId && companies.some(function (c) { return c.id === coId; })) $('cr-parent-co').value = coId;
+          fillStores();
+          if (stId) $('cr-k-store').value = stId;
+          if (mode !== 'company' && !companies.length) showErr('No companies yet — create a company first.');
+          renderExisting();
+          pingVisible();
+        }).catch(function () {
+          $('cr-exist-list').innerHTML = '<div class="exist-empty">Could not load the list from the server.</div>';
+          showErr('Could not load the company list from the server.');
+        }).then(function () { $('cr-refresh').disabled = false; });
+      }
+
+      // ── Reconnect a store to its Config Engine (read-only) ───────────────
+      // Logs in and pulls the kiosk list (with each backend config), then merges
+      // it into the store the same way the Backend Editor's "Load kiosks" does:
+      // kiosks keep their id/type, a stored INI is never overwritten, and kiosks
+      // added by hand that the API does not return are kept.
+      function reconnect(storeId, btn) {
+        var co = companies.find(function (c) { return (c.stores || []).some(function (s) { return s.id === storeId; }); });
+        var st = co && co.stores.find(function (s) { return s.id === storeId; });
+        if (!st || !st.tpi || !st.tpi.host) return;
+        var pass = passCache[storeId];
+        if (!pass) {
+          pass = prompt('Password for "' + (st.tpi.user || 'user') + '" at ' + st.tpi.host + ':');
+          if (pass === null) return;
+          passCache[storeId] = pass;
+        }
+        if (btn) btn.disabled = true;
+        existStatus('Connecting to ' + st.tpi.host + '…');
+        fetch('/api/tpi/kiosks', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-Evo-Token': EVO_TOKEN },
+          body: JSON.stringify({ host: st.tpi.host, user: st.tpi.user, pass: pass, computerId: st.tpi.computerId || '1', withConfig: true })
+        }).then(function (r) { return r.json(); }).then(function (data) {
+          if (!data.ok) {
+            delete passCache[storeId];
+            throw new Error('Could not connect: ' + (data.err || 'unknown error'));
+          }
+          // Merge into the freshest list so a parallel edit is not lost
+          return fetchCompanies().then(function (list) {
+            var c2 = list.find(function (c) { return c.id === co.id; });
+            var s2 = c2 && (c2.stores || []).find(function (s) { return s.id === storeId; });
+            if (!s2) throw new Error('This store no longer exists on the server.');
+            var existing = s2.kiosks || [], byName = {}, now = Date.now(), added = 0;
+            existing.forEach(function (k) { byName[k.computerName] = k; });
+            var apiNames = {};
+            var merged = (data.kiosks || []).map(function (api) {
+              apiNames[api.ComputerName] = true;
+              var prev = byName[api.ComputerName];
+              if (!prev) added++;
+              var ini = (prev && prev.iniContent) || api.ini || null;
+              return {
+                id:           prev ? prev.id : genId(),
+                computerName: api.ComputerName,
+                description:  api.Description || (prev ? prev.description : ''),
+                iniContent:   ini,
+                iniFilename:  (prev && prev.iniContent) ? prev.iniFilename : (api.ini ? api.ComputerName + '_backEnd.ini' : (prev ? prev.iniFilename : null)),
+                type:         (prev && (prev.type === 'sales' || prev.type === 'analyzer')) ? prev.type
+                              : (/analy|analiz|analis|saldo|balance|consulta/i.test(api.ComputerName + ' ' + (api.Description || '')) ? 'analyzer' : 'sales'),
+                createdAt:    prev ? prev.createdAt : now,
+                updatedAt:    now,
+                apiSeenAt:    now   // listed by the Config Engine in this sync
+              };
+            });
+            existing.forEach(function (k) { if (!apiNames[k.computerName]) merged.push(k); });
+            s2.kiosks = merged;
+            s2.lastSyncAt = now;
+            s2.updatedAt = c2.updatedAt = now;
+            reach[s2.tpi.host] = { up: true, ms: 0 };
+            return pushCompanies(list).then(function () {
+              companies = list;
+              audit('load_kiosks', 'Reconnected store, ' + plural(merged.length, 'kiosk') + ' (' + added + ' new): ' + c2.name + ' › ' + s2.name);
+              existStatus('✓ Connected to ' + s2.name + ' — ' + plural((data.kiosks || []).length, 'kiosk') + ' on the server, ' + added + ' new.', 'ok');
+              renderExisting();
+            });
+          });
+        }).catch(function (e) {
+          existStatus(e && e.message && e.message.indexOf(' ') > 0 ? e.message : 'Connection error — is the EVO Assist server running?', 'err');
+        }).then(function () { if (btn) btn.disabled = false; });
+      }
+
+      function open(m) {
+        mode = m;
+        resetFields();
+        showErr('');
+        existStatus('');
+        $('create-title').textContent = TITLES[m].title;
+        $('cr-exist-title').textContent = TITLES[m].exist;
+        $('cr-new-label').textContent = TITLES[m].neu;
+        saveBtn.textContent = TITLES[m].btn;
+        overlay.querySelectorAll('[data-mode]').forEach(function (el) {
+          el.hidden = el.getAttribute('data-mode').split(' ').indexOf(m) === -1;
+        });
+        $('cr-parent-co').value = '';
+        $('cr-k-store').innerHTML = '';
+        overlay.classList.add('open');
+        saveBtn.disabled = true;
+        reload().then(function () {
+          saveBtn.disabled = false;
+          (m === 'company' ? $('cr-co-name') : $('cr-parent-co')).focus();
+        });
+      }
+      function close() { overlay.classList.remove('open'); mode = null; }
+
+      function readFile(file) {
+        return new Promise(function (resolve, reject) {
+          if (!file) return resolve(null);
+          var r = new FileReader();
+          r.onload = function (ev) { resolve(ev.target.result); };
+          r.onerror = function () { reject(new Error('read failed')); };
+          r.readAsText(file);
+        });
+      }
+
+      function save() {
+        showErr('');
+        var m = mode, label, logAction;
+        var parentId = $('cr-parent-co').value;
+
+        // Validate first, before touching the server
+        if (m === 'company') {
+          if (!$('cr-co-name').value.trim()) { $('cr-co-name').focus(); return showErr('Enter the company name.'); }
+        } else if (m === 'store') {
+          if (!parentId) { $('cr-parent-co').focus(); return showErr('Select a company.'); }
+          if (!$('cr-st-name').value.trim()) { $('cr-st-name').focus(); return showErr('Enter the store name.'); }
+        } else if (m === 'kiosk') {
+          if (!parentId) { $('cr-parent-co').focus(); return showErr('Select a company.'); }
+          if (!$('cr-k-store').value) { $('cr-k-store').focus(); return showErr('Select a store.'); }
+          if (!$('cr-k-name').value.trim()) { $('cr-k-name').focus(); return showErr('Enter the kiosk name.'); }
+        }
+
+        saveBtn.disabled = true;
+        var file = m === 'kiosk' ? $('cr-k-ini').files[0] : null;
+
+        Promise.all([fetchCompanies(), readFile(file)]).then(function (res) {
+          var list = res[0], ini = res[1], now = Date.now();
+
+          if (m === 'company') {
+            var name = $('cr-co-name').value.trim();
+            var type = $('cr-co-type').value;
+            list.push({ id: genId(), name: name, location: $('cr-co-country').value, type: type, stores: [], createdAt: now, updatedAt: now });
+            label = 'Company "' + name + '" created';
+            logAction = ['add_company', 'Created group: ' + name + ' (' + type + ')'];
+          } else {
+            var co = list.find(function (c) { return c.id === parentId; });
+            if (!co) throw new Error('The selected company no longer exists.');
+            if (!Array.isArray(co.stores)) co.stores = [];
+
+            if (m === 'store') {
+              var sName = $('cr-st-name').value.trim();
+              co.stores.push({
+                id: genId(), name: sName,
+                tpi: { host: $('cr-st-host').value.trim(), user: $('cr-st-user').value.trim(), computerId: $('cr-st-compid').value.trim() || '1' },
+                kiosks: [], createdAt: now, updatedAt: now
+              });
+              label = 'Store "' + sName + '" created in ' + co.name;
+              logAction = ['add_store', 'Added store: ' + co.name + ' › ' + sName];
+            } else {
+              var st = co.stores.find(function (s) { return s.id === $('cr-k-store').value; });
+              if (!st) throw new Error('The selected store no longer exists.');
+              if (!Array.isArray(st.kiosks)) st.kiosks = [];
+              var kName = $('cr-k-name').value.trim();
+              st.kiosks.push({
+                id: genId(), computerName: kName, description: $('cr-k-desc').value.trim(),
+                iniContent: ini || '', iniFilename: ini ? file.name : null,
+                type: $('cr-k-type').value, createdAt: now, updatedAt: now
+              });
+              st.updatedAt = now;
+              label = 'Kiosk "' + kName + '" created in ' + co.name + ' › ' + (st.name || 'store');
+              logAction = ['add_kiosk', 'Added kiosk: ' + co.name + ' › ' + (st.name || '') + ' › ' + kName];
+            }
+            co.updatedAt = now;
+          }
+
+          return pushCompanies(list).then(function () {
+            audit(logAction[0], logAction[1]);
+            toast('✓ ' + label);
+            // Stay open so the new item shows up in the list right away
+            var coId = $('cr-parent-co').value, stId = $('cr-k-store').value;
+            companies = list;
+            $('cr-parent-co').innerHTML = companyOptions();
+            $('cr-parent-co').value = coId;
+            fillStores();
+            $('cr-k-store').value = stId;
+            ['cr-co-name', 'cr-st-name', 'cr-st-host', 'cr-k-name', 'cr-k-desc', 'cr-k-ini'].forEach(function (id) { $(id).value = ''; });
+            existStatus('✓ ' + label, 'ok');
+            renderExisting();
+          });
+        }).catch(function (e) {
+          showErr(e && e.message && e.message.indexOf(' ') > 0 ? e.message : 'Could not save to the server. Nothing was changed.');
+        }).then(function () { saveBtn.disabled = false; });
+      }
+
+      $('cr-co-country').innerHTML = '<option value="">Select country…</option>' +
+        COUNTRIES.map(function (c) { return '<option value="' + esc(c) + '">' + esc(c) + '</option>'; }).join('');
+
+      document.querySelectorAll('[data-create]').forEach(function (b) {
+        b.addEventListener('click', function () { open(b.getAttribute('data-create')); });
+      });
+      $('cr-parent-co').addEventListener('change', function () { showErr(''); existStatus(''); fillStores(); renderExisting(); pingVisible(); });
+      $('cr-k-store').addEventListener('change', function () { showErr(''); existStatus(''); renderExisting(); pingVisible(); });
+      $('cr-refresh').addEventListener('click', function () { showErr(''); existStatus(''); reload(); });
+      $('cr-reconnect').addEventListener('click', function () { var st = selStore(); if (st) reconnect(st.id, this); });
+      $('cr-exist-list').addEventListener('click', function (e) {
+        var b = e.target.closest('[data-reconnect]');
+        if (b) reconnect(b.getAttribute('data-reconnect'), b);
+      });
+      $('create-close').addEventListener('click', close);
+      $('create-cancel').addEventListener('click', close);
+      saveBtn.addEventListener('click', save);
+      overlay.addEventListener('click', function (e) { if (e.target === overlay) close(); });
+      overlay.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') close();
+        if (e.key === 'Enter' && e.target.tagName === 'INPUT' && e.target.type !== 'file') save();
+      });
+    })();
+
+    // ── TOOL LAUNCH MODALS (Kiosk UI Editor / Services Editor) ────────────────
+    // The cards open a modal here instead of the tool's own setup screen. Once the
+    // source is chosen, the inputs are parked with EvoHandoff (IndexedDB) and the
+    // tool page opens straight into editing. The links keep their href, so a
+    // middle-click / new tab still opens the page with its normal setup screen.
+    (function () {
+      var HDR = { 'Content-Type': 'application/json', 'X-Evo-Token': 'EvoAssist2025InternalToken' };
+      function $(id) { return document.getElementById(id); }
+      function esc(t) {
+        return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) {
+          return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
+        });
+      }
+      function msg(el, text, info) {
+        el.textContent = text || '';
+        el.classList.toggle('info', !!info);
+        el.style.display = text ? 'block' : 'none';
+      }
+      function openOverlay(o) { o.classList.add('open'); }
+      function closeOverlay(o) { o.classList.remove('open'); }
+      document.querySelectorAll('.tool-overlay').forEach(function (o) {
+        o.addEventListener('click', function (e) { if (e.target === o) closeOverlay(o); });
+        o.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeOverlay(o); });
+        o.querySelectorAll('[data-close]').forEach(function (b) {
+          b.addEventListener('click', function () { closeOverlay(o); });
+        });
+      });
+
+      // ── Kiosk UI Editor ─────────────────────────────────────────────────────
+      var uie = $('uie-overlay'), uieErr = $('uie-error'), openBtn = $('uie-open');
+      var src = 'kiosk', stores = [], manifest = null, manifestKey = '', images = [];
+
+      function setSrc(which) {
+        src = which;
+        uie.querySelectorAll('.src-opt').forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-src') === which); });
+        uie.querySelectorAll('[data-pane]').forEach(function (p) { p.hidden = p.getAttribute('data-pane') !== which; });
+        msg(uieErr, '');
+        refreshOpen();
+      }
+      function curStore() { return stores[parseInt($('uie-store').value, 10)] || null; }
+      function selKey() { var e = curStore(); return e ? e.store.id + '|' + $('uie-kiosk').value : ''; }
+      function refreshOpen() {
+        openBtn.disabled = src === 'kiosk'
+          ? !(manifest && manifestKey === selKey())
+          : !($('uie-ini').files[0] && images.length);
+      }
+      function fillKiosks() {
+        var e = curStore();
+        var ks = (e && e.store.kiosks) || [];
+        $('uie-kiosk').innerHTML = ks.length
+          ? ks.map(function (k) { return '<option value="' + esc(k.computerName) + '">' + esc(k.computerName) + '</option>'; }).join('')
+          : '<option value="">— no kiosks in this store —</option>';
+        $('uie-user-note').textContent = e ? '— user "' + (e.store.tpi.user || 'admin') + '" at ' + e.store.tpi.host : '';
+        $('uie-connect').disabled = !ks.length;
+        $('uie-pass').value = '';
+        resetManifest();
+      }
+      function resetManifest() {
+        manifest = null; manifestKey = '';
+        $('uie-after').hidden = true;
+        refreshOpen();
+      }
+
+      function openUie() {
+        setSrc('kiosk');
+        $('uie-ini').value = ''; $('uie-img-folder').value = ''; $('uie-img-files').value = '';
+        images = []; $('uie-img-status').textContent = 'No images selected';
+        $('uie-store').innerHTML = '<option>Loading…</option>';
+        $('uie-kiosk').innerHTML = '';
+        resetManifest();
+        openOverlay(uie);
+        fetch('/api/companies', { headers: HDR, cache: 'no-store' })
+          .then(function (r) { return r.json(); })
+          .catch(function () { try { return JSON.parse(localStorage.getItem('evo_companies') || '[]'); } catch (e) { return []; } })
+          .then(function (cos) {
+            stores = [];
+            (Array.isArray(cos) ? cos : []).forEach(function (co) {
+              (co.stores || []).forEach(function (s) { if (s.tpi && s.tpi.host) stores.push({ co: co, store: s }); });
+            });
+            $('uie-no-stores').hidden = !!stores.length;
+            $('uie-store').innerHTML = stores.map(function (e, i) {
+              return '<option value="' + i + '">' + esc(e.co.name) + ' › ' + esc(e.store.name) + '</option>';
+            }).join('');
+            $('uie-store').disabled = !stores.length;
+            $('uie-pass').disabled = !stores.length;
+            fillKiosks();
+            if (!stores.length) setSrc('files');
+          });
+      }
+
+      function connect() {
+        var e = curStore(), cn = $('uie-kiosk').value, pass = $('uie-pass').value;
+        if (!e || !cn) return;
+        if (!pass) { $('uie-pass').focus(); return msg(uieErr, 'Enter the Config Engine password.'); }
+        var btn = $('uie-connect');
+        btn.disabled = true;
+        msg(uieErr, 'Connecting to ' + cn + '…', true);
+        var base = { host: e.store.tpi.host, user: e.store.tpi.user, computerId: e.store.tpi.computerId || '1' };
+        fetch('/api/tpi/screens', {
+          method: 'POST', headers: HDR,
+          body: JSON.stringify(Object.assign({}, base, { pass: pass, computerName: cn }))
+        }).then(function (r) { return r.json(); }).then(function (data) {
+          if (!data.ok) return msg(uieErr, 'Failed: ' + (data.err || 'unknown error'));
+          manifest = { data: data, base: base, cn: cn, storeId: e.store.id, tpi: e.store.tpi };
+          manifestKey = selKey();
+          $('uie-ss').innerHTML = (data.screenSets || []).map(function (s) { return '<option value="' + esc(s) + '">' + esc(s) + '</option>'; }).join('');
+          $('uie-lang').innerHTML = (data.languages || []).map(function (l) { return '<option value="' + esc(l.Code) + '">' + esc(l.Name) + ' (' + esc(l.Code) + ')</option>'; }).join('');
+          $('uie-after').hidden = false;
+          msg(uieErr, '✓ Layout loaded — choose the screen set and language, then open the editor.', true);
+          refreshOpen();
+        }).catch(function () {
+          msg(uieErr, 'Connection error — is the EVO Assist server running?');
+        }).then(function () { btn.disabled = false; });
+      }
+
+      function openEditorPage() {
+        openBtn.disabled = true;
+        var payload;
+        if (src === 'kiosk') {
+          if (!manifest) return;
+          payload = Object.assign({ src: 'kiosk', screenSet: $('uie-ss').value, language: $('uie-lang').value }, manifest);
+          // The password goes through sessionStorage (this tab only) and is removed
+          // by the editor on read; it is never written to IndexedDB.
+          try { sessionStorage.setItem('evo_handoff_pass', $('uie-pass').value); } catch (e) {}
+        } else {
+          payload = { src: 'files', ini: $('uie-ini').files[0], images: images };
+        }
+        EvoHandoff.put('editor', payload).then(function () {
+          location.href = 'editor.html';
+        }).catch(function (e) {
+          msg(uieErr, 'Could not hand the data to the editor (' + (e && e.message || e) + ').');
+          refreshOpen();
+        });
+      }
+
+      function setImages(fileList) {
+        images = Array.prototype.filter.call(fileList, function (f) { return /\.(jpe?g|png|bmp|gif)$/i.test(f.name); });
+        $('uie-img-status').textContent = images.length ? '✓ ' + images.length + ' image' + (images.length !== 1 ? 's' : '') + ' selected' : 'No images selected';
+        refreshOpen();
+      }
+
+      uie.querySelectorAll('.src-opt').forEach(function (b) {
+        b.addEventListener('click', function () { setSrc(b.getAttribute('data-src')); });
+      });
+      $('uie-store').addEventListener('change', function () { msg(uieErr, ''); fillKiosks(); });
+      $('uie-kiosk').addEventListener('change', function () { msg(uieErr, ''); resetManifest(); });
+      $('uie-connect').addEventListener('click', connect);
+      $('uie-pass').addEventListener('keydown', function (e) { if (e.key === 'Enter') connect(); });
+      $('uie-ini').addEventListener('change', refreshOpen);
+      $('uie-img-folder').addEventListener('change', function () { setImages(this.files); });
+      $('uie-img-files').addEventListener('change', function () { setImages(this.files); });
+      openBtn.addEventListener('click', openEditorPage);
+
+      // ── Services Editor ─────────────────────────────────────────────────────
+      var svc = $('svc-overlay'), svcErr = $('svc-error');
+      function openSvc() { msg(svcErr, ''); openOverlay(svc); }
+      $('svc-pick').addEventListener('click', function () {
+        if (!('showDirectoryPicker' in window)) {
+          return msg(svcErr, 'Your browser does not support folder access. Use Chrome or Edge.');
+        }
+        showDirectoryPicker({ mode: 'readwrite', id: 'services-root' }).then(function (handle) {
+          msg(svcErr, 'Opening "' + handle.name + '"…', true);
+          return EvoHandoff.put('services', { handle: handle }).then(function () {
+            location.href = 'services-editor.html';
+          });
+        }).catch(function (e) {
+          if (e && e.name === 'AbortError') return;
+          msg(svcErr, (e && e.message) || 'Could not open the folder.');
+        });
+      });
+
+      // ── Cards → modals (plain left-click only) ──────────────────────────────
+      function hook(href, fn) {
+        var a = document.querySelector('a.tool-card[href="' + href + '"]');
+        if (!a) return;
+        a.addEventListener('click', function (e) {
+          if (e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+          e.preventDefault();
+          fn();
+        });
+      }
+      hook('editor.html', openUie);
+      hook('services-editor.html', openSvc);
+    })();
   </script>
   <script src="session-guard.js"></script>
   <script src="version.js"></script>

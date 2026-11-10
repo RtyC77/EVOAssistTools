@@ -93,7 +93,7 @@
       display: flex; align-items: center; justify-content: center; gap: 8px;
     }
     #setup-open-btn:disabled { opacity: .35; cursor: not-allowed; }
-    #setup-open-btn:not(:disabled):hover { background: #2563eb; }
+    #setup-open-btn:not(:disabled):hover { background: #dc3545; }
     #setup-skip {
       text-align: center; font-size: 11px; color: var(--subtle);
     }
@@ -113,13 +113,13 @@
     }
     .src-tab:hover { border-color: var(--border-h); color: var(--text); }
     .src-tab.active {
-      border-color: var(--accent); background: rgba(59,130,246,.10); color: var(--text);
+      border-color: var(--accent); background: rgba(227,93,106,.10); color: var(--text);
     }
     .src-tab .t { font-size: 12.5px; font-weight: 700; display: flex; align-items: center; gap: 6px; }
     .src-tab .d { font-size: 10.5px; color: var(--subtle); line-height: 1.45; }
     .src-tab .badge {
       font-size: 9px; font-weight: 700; letter-spacing: .4px; padding: 1px 6px;
-      border-radius: 10px; background: rgba(59,130,246,.2); color: var(--accent-lt);
+      border-radius: 10px; background: rgba(227,93,106,.2); color: var(--accent-lt);
     }
     .src-pane { display: none; flex-direction: column; gap: 16px; }
     .src-pane.active { display: flex; }
@@ -137,10 +137,10 @@
 
     .setup-btn-primary {
       width: 100%; padding: 10px; border-radius: 7px; border: 1px solid var(--accent);
-      background: rgba(59,130,246,.15); color: var(--accent-lt);
+      background: rgba(227,93,106,.15); color: var(--accent-lt);
       font-size: 12.5px; font-weight: 700; cursor: pointer; transition: background .15s;
     }
-    .setup-btn-primary:hover:not(:disabled) { background: rgba(59,130,246,.28); }
+    .setup-btn-primary:hover:not(:disabled) { background: rgba(227,93,106,.28); }
     .setup-btn-primary:disabled { opacity: .4; cursor: not-allowed; }
 
     #load-progress { display: none; flex-direction: column; gap: 6px; }
@@ -184,7 +184,7 @@
     .upload-btn {
       background: var(--border);
       border: 1px solid var(--muted);
-      color: #94a3b8;
+      color: #adb5bd;
       padding: 4px 11px;
       border-radius: 5px;
       cursor: pointer;
@@ -210,7 +210,7 @@
       align-items: center;
       gap: 10px;
     }
-    #zoom-label { color: #94a3b8; font-size: 12px; white-space: nowrap; }
+    #zoom-label { color: #adb5bd; font-size: 12px; white-space: nowrap; }
     #zoom-slider {
       width: 90px;
       accent-color: var(--accent);
@@ -220,7 +220,7 @@
       display: flex;
       align-items: center;
       gap: 5px;
-      color: #94a3b8;
+      color: #adb5bd;
       font-size: 12px;
       cursor: pointer;
       user-select: none;
@@ -338,7 +338,7 @@
       padding: 7px 12px 7px 15px;
       cursor: pointer;
       font-size: 12px;
-      color: #94a3b8;
+      color: #adb5bd;
       border-left: 3px solid transparent;
       transition: background .1s, color .1s;
       white-space: nowrap;
@@ -353,7 +353,7 @@
       padding: 5px 10px 5px 14px;
       cursor: pointer;
       font-size: 11px;
-      color: #94a3b8;
+      color: #adb5bd;
       border-left: 3px solid transparent;
       display: flex;
       align-items: center;
@@ -383,7 +383,7 @@
 
     .prop-role {
       margin: 8px 12px 4px; padding: 8px 10px; border-radius: 6px;
-      background: rgba(37,99,235,.10); border: 1px solid rgba(37,99,235,.28);
+      background: rgba(220,53,69,.10); border: 1px solid rgba(220,53,69,.28);
     }
     .prop-role-top { display: flex; align-items: center; gap: 6px; }
     .prop-role-arrow { color: var(--accent-h); font-weight: 700; flex-shrink: 0; }
@@ -457,10 +457,12 @@
     #canvas-area {
       flex: 1;
       overflow: auto;
-      background: #080f1a;
+      background: #000000;
       display: flex;
       align-items: flex-start;
       justify-content: center;
+      /* "safe" keeps the left edge reachable by scrolling when zoomed in */
+      justify-content: safe center;
       padding: 20px;
     }
     #canvas-wrap {
@@ -499,6 +501,21 @@
     }
     .elem-overlay:hover { z-index: 5 !important; }
     .elem-overlay.selected { z-index: 10 !important; }
+    /* Several Navs picked with the selection box: they only move as a group */
+    .elem-overlay.multi-selected {
+      z-index: 9 !important;
+      box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--accent);
+      cursor: move;
+    }
+    #marquee {
+      position: absolute; z-index: 50; pointer-events: none;
+      border: 1px dashed #fff;
+      background: rgba(96,165,250,.18);
+      box-shadow: 0 0 0 1px rgba(0,0,0,.6);
+    }
+    /* Hold Space to pan the canvas */
+    #canvas-area.pan-ready, #canvas-area.pan-ready * { cursor: grab !important; }
+    #canvas-area.panning,   #canvas-area.panning *   { cursor: grabbing !important; }
     .elem-label {
       position: absolute;
       top: 3px; left: 4px;
@@ -585,7 +602,7 @@
     .prop-label {
       width: 130px;
       font-size: 11px;
-      color: #94a3b8;
+      color: #adb5bd;
       flex-shrink: 0;
     }
     .prop-input {
@@ -656,7 +673,7 @@
 <div id="setup-overlay">
   <div id="setup-card">
 
-    <a href="dashboard.html" style="display:inline-flex;align-items:center;gap:5px;align-self:flex-start;color:#64748b;font-size:11px;font-weight:500;text-decoration:none;padding:4px 10px;border-radius:5px;border:1px solid #334155;transition:color .15s,border-color .15s,background .15s;margin-bottom:4px;" onmouseover="this.style.color='#e2e8f0';this.style.borderColor='#4a6589';this.style.background='rgba(255,255,255,.04)'" onmouseout="this.style.color='#64748b';this.style.borderColor='#334155';this.style.background='transparent'">← Back to Menu</a>
+    <a href="dashboard.html" style="display:inline-flex;align-items:center;gap:5px;align-self:flex-start;color:#6c757d;font-size:11px;font-weight:500;text-decoration:none;padding:4px 10px;border-radius:5px;border:1px solid #495057;transition:color .15s,border-color .15s,background .15s;margin-bottom:4px;" onmouseover="this.style.color='#e2e8f0';this.style.borderColor='#4a6589';this.style.background='rgba(255,255,255,.04)'" onmouseout="this.style.color='#6c757d';this.style.borderColor='#495057';this.style.background='transparent'">← Back to Menu</a>
 
     <div id="setup-logo">
       <span style="font-size:36px;">🖥</span>
@@ -778,7 +795,7 @@
 <div id="header">
   <a href="dashboard.html" style="display:inline-flex;align-items:center;gap:5px;color:var(--subtle);font-size:12px;text-decoration:none;padding:4px 10px;border-radius:5px;border:1px solid var(--border);transition:color .15s,border-color .15s;" onmouseover="this.style.color='var(--accent-lt)';this.style.borderColor='var(--accent)'" onmouseout="this.style.color='var(--subtle)';this.style.borderColor='var(--border)'">← Menu</a>
   <span id="logo">🖥 Kiosk UI Editor</span>
-  <button onclick="doLogout()" style="margin-left:auto;padding:5px 12px;background:transparent;color:#4a6080;border:1px solid #1e2d45;border-radius:6px;font-size:11px;font-weight:500;cursor:pointer;" onmouseover="this.style.color='#e8edf5';this.style.borderColor='#2e4268'" onmouseout="this.style.color='#4a6080';this.style.borderColor='#1e2d45'">↩ Logout</button>
+  <button onclick="doLogout()" style="margin-left:auto;padding:5px 12px;background:transparent;color:#868e96;border:1px solid #343a40;border-radius:6px;font-size:11px;font-weight:500;cursor:pointer;" onmouseover="this.style.color='#ffffff';this.style.borderColor='#495057'" onmouseout="this.style.color='#868e96';this.style.borderColor='#343a40'">↩ Logout</button>
 
   <label class="upload-btn" id="ini-label" title="Reload .ini file">
     📂 Load INI
@@ -801,7 +818,8 @@
       <input type="checkbox" id="show-labels" checked> Labels
     </label>
     <span id="zoom-label">Zoom: 38%</span>
-    <input type="range" id="zoom-slider" min="15" max="90" value="38">
+    <input type="range" id="zoom-slider" min="10" max="200" value="38" title="Zoom (or use the mouse wheel over the canvas)">
+    <button id="redownload-btn" style="display:none" onclick="redownloadScreenImages()" title="Ignore the local cache and pull every screen image from the store again">🔄 Re-download images</button>
     <button id="send-kiosk-btn" style="display:none" title="Write this layout back to the kiosk">📤 Send to Kiosk</button>
     <button id="export-btn" disabled>⬇ Export INI</button>
   </div>
@@ -837,7 +855,7 @@
       <div id="elem-list"></div>
     </div>
     <div id="legend">
-      <div class="legend-item"><span class="legend-dot" style="background:rgba(59,130,246,.8)"></span>Nav</div>
+      <div class="legend-item"><span class="legend-dot" style="background:rgba(227,93,106,.8)"></span>Nav</div>
       <div class="legend-item"><span class="legend-dot" style="background:rgba(34,197,94,.8)"></span>Accessibility</div>
       <div class="legend-item"><span class="legend-dot" style="background:rgba(251,191,36,.8)"></span>Card/Owner</div>
       <div class="legend-item"><span class="legend-dot" style="background:rgba(168,85,247,.8)"></span>Grid</div>
@@ -866,6 +884,7 @@
 <!-- COORDS TOOLTIP -->
 <div id="coords-tip"></div>
 
+<script src="evo-handoff.js"></script>
 <script>
 /* ═══════════════════════════════════════════════════════════════
    INI PARSER
@@ -1250,6 +1269,7 @@ let curScreen = null;
 let selElem   = null;
 let scale     = 0.38;
 let showLabels = true;
+let multiSel   = [];   // Navs picked with the selection box (2+ = group move only)
 let SW = 1080, SH = 1920; // screen dimensions from [General]
 
 /* ═══════════════════════════════════════════════════════════════
@@ -1380,12 +1400,31 @@ async function loadFromKiosk() {
       setProg(0, 'Failed: ' + (data.err || 'unknown error'), 'err');
       return;
     }
+    await applyKioskManifest(data, base, c);
+  } catch (e) {
+    // This catch wraps the whole load (request, parsing, rendering), so a bare
+    // "connection error" hid real bugs. Name the failure and keep the stack.
+    console.error('[loadFromKiosk]', e);
+    const network = e instanceof TypeError && /fetch|network/i.test(e.message);
+    setProg(0, network
+      ? 'Connection error — is the EVO Assist server running?'
+      : `Error while loading the kiosk (${e.name}: ${e.message}). Details are in the browser console.`, 'err');
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+// Feed a /api/tpi/screens result into the editor. Shared by "Load layout" here
+// and by the dashboard modal, which fetches the manifest itself and hands it over
+// (see the handoff block below) — `pick` then carries its screen set / language.
+async function applyKioskManifest(data, base, c, pick) {
     _kManifest = data;
     // Remember where this layout came from so it can be written back
     _kSource = { base, computerName: c.cn, storeId: c.storeId, tpi: c.tpi, screenSet: '' };
 
     // Layout is ready — feed it into the editor exactly like a loaded .ini
     iniData = parseINI(data.ini);
+    undoStack = [];
     _navRefs = parseNavRefs(iniData);
     const gen = iniData.sections['General'] || {};
     SW = parseInt(gen['Screen Width']  || '1080', 10);
@@ -1405,52 +1444,103 @@ async function loadFromKiosk() {
     const lgSel = document.getElementById('sel-language');
     lgSel.innerHTML = (data.languages || []).map(l => `<option value="${l.Code}">${l.Name} (${l.Code})</option>`).join('');
     lgSel.disabled = false;
+    if (pick && pick.screenSet && (data.screenSets || []).includes(pick.screenSet)) ssSel.value = pick.screenSet;
+    if (pick && pick.language && (data.languages || []).some(l => l.Code === pick.language)) lgSel.value = pick.language;
 
+    // Both are tracked so "Re-download images" can repeat the exact same pull
     _kSource.screenSet = ssSel.value;
+    _kSource.language  = lgSel.value;
     updateSendButton();
 
     await downloadScreenImages(base, ssSel.value, lgSel.value);
     // Re-fetch images when the user changes screen set or language
-    ssSel.onchange = () => { _kSource.screenSet = ssSel.value; downloadScreenImages(base, ssSel.value, lgSel.value); };
-    lgSel.onchange = () => downloadScreenImages(base, ssSel.value, lgSel.value);
-  } catch (e) {
-    setProg(0, 'Connection error — is the EVO Assist server running?', 'err');
-  } finally {
-    btn.disabled = false;
-  }
+    ssSel.onchange = () => {
+      _kSource.screenSet = ssSel.value; _kSource.language = lgSel.value;
+      downloadScreenImages(base, ssSel.value, lgSel.value);
+    };
+    lgSel.onchange = () => {
+      _kSource.screenSet = ssSel.value; _kSource.language = lgSel.value;
+      downloadScreenImages(base, ssSel.value, lgSel.value);
+    };
 }
 
-async function downloadScreenImages(base, screenSet, language) {
+// `force` bypasses the server's on-disk cache and re-pulls every image from the
+// store. Without it the server answers from ImageCache/ whenever it holds a
+// copy less than a day old, which also skips the per-image login round-trip.
+async function downloadScreenImages(base, screenSet, language, force) {
   if (!_kManifest) return;
   const names = _kManifest.images || [];
   Object.values(images).forEach(u => { if (u.startsWith('blob:')) URL.revokeObjectURL(u); });
   images = {};
-  let done = 0, failed = 0;
+  let done = 0, failed = 0, cached = 0;
+  const t0 = performance.now();
   for (const name of names) {
     try {
       const r = await fetch('/api/tpi/screenimage', {
         method: 'POST', headers: EVO_HDR,
-        body: JSON.stringify(Object.assign({}, base, { screenSet, language, name }))
+        body: JSON.stringify(Object.assign({}, base, { screenSet, language, name, force: !!force }))
       });
       const d = await r.json();
-      if (d.ok && d.dataUri) images[name.toLowerCase()] = d.dataUri; else failed++;
+      if (d.ok && d.dataUri) {
+        images[name.toLowerCase()] = d.dataUri;
+        if (d.cached) cached++;
+      } else failed++;
     } catch (e) { failed++; }
     done++;
-    setProg(Math.round(done / names.length * 100), `Downloading screens… ${done}/${names.length}`);
+    setProg(Math.round(done / names.length * 100),
+            `${force ? 'Re-downloading' : 'Loading'} screens… ${done}/${names.length}` +
+            (cached ? ` · ${cached} from cache` : ''));
   }
-  const got = Object.keys(images).length;
+  const got  = Object.keys(images).length;
+  const secs = ((performance.now() - t0) / 1000).toFixed(1);
   $imgCount.textContent = `${got} images`;
   $imgCount.style.display = 'inline';
-  setProg(100, `✓ Layout and ${got} screens loaded${failed ? ` (${failed} not found on the server)` : ''}`, 'ok');
-  auditLog('load_from_kiosk', `Loaded layout + ${got} screens from kiosk (${screenSet}/${language})`);
+
+  const fromNet = got - cached;
+  setProg(100,
+    `✓ Layout and ${got} screens loaded in ${secs}s` +
+    (cached ? ` — ${cached} from local cache, ${fromNet} downloaded` : '') +
+    (failed ? ` (${failed} not found on the server)` : ''), 'ok');
+  auditLog('load_from_kiosk',
+    `Loaded layout + ${got} screens from kiosk (${screenSet}/${language}) — ${cached} cached, ${fromNet} downloaded`);
+  updateRedownloadButton();
   checkSetupReady();
   if (curScreen) renderCanvas();
+}
+
+// Shown once a kiosk layout is loaded, for when the store's artwork changed
+// and you do not want to wait out the one-day cache.
+function updateRedownloadButton() {
+  const btn = document.getElementById('redownload-btn');
+  if (btn) btn.style.display = _kSource ? '' : 'none';
+}
+
+async function redownloadScreenImages() {
+  if (!_kSource) return;
+  const { base, storeId, tpi, screenSet, language } = _kSource;
+  let pass = _kPass[storeId] || base.pass;
+  if (!pass) {
+    pass = prompt(`Password for "${tpi.user || 'user'}" at ${tpi.host}:`);
+    if (pass === null) return;
+    _kPass[storeId] = pass;
+  }
+  const btn = document.getElementById('redownload-btn');
+  const original = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = '⏳ Re-downloading…';
+  try {
+    await downloadScreenImages(Object.assign({}, base, { pass }), screenSet, language, true);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = original;
+  }
 }
 
 /* ── SEND THE EDITED LAYOUT BACK TO THE KIOSK (write) ─────────────────────── */
 function updateSendButton() {
   const btn = document.getElementById('send-kiosk-btn');
   btn.style.display = _kSource ? '' : 'none';
+  updateRedownloadButton();   // both only make sense for a kiosk-sourced layout
 }
 
 async function sendLayoutToKiosk() {
@@ -1517,6 +1607,7 @@ function handleIniFile(file) {
   const reader = new FileReader();
   reader.onload = ev => {
     iniData = parseINI(ev.target.result);
+    undoStack = [];
     _navRefs = parseNavRefs(iniData);
     const gen = iniData.sections['General'] || {};
     SW = parseInt(gen['Screen Width']  || '1080', 10);
@@ -1582,6 +1673,39 @@ document.getElementById('setup-img-files').addEventListener('change', function(e
 initKioskPicker();
 checkSetupReady();
 
+// ── HANDOFF FROM THE DASHBOARD MODAL ─────────────────────────────────────────
+// The dashboard already picked the source (and, for a kiosk, already fetched the
+// layout). Apply it and skip the setup screen. On any failure the setup screen
+// stays up with the error, so the user can still load by hand.
+(async function takeDashboardHandoff() {
+  if (!window.EvoHandoff) return;
+  const h = await EvoHandoff.take('editor');
+  if (!h) return;
+
+  if (h.src === 'files') {
+    if (h.ini) handleIniFile(h.ini);
+    if (h.images && h.images.length) handleImageFiles(h.images);
+    openEditor();
+    return;
+  }
+
+  if (h.src === 'kiosk') {
+    let pass = '';
+    try { pass = sessionStorage.getItem('evo_handoff_pass') || ''; sessionStorage.removeItem('evo_handoff_pass'); } catch (e) {}
+    const base = Object.assign({}, h.base, { pass });
+    if (pass) _kPass[h.storeId] = pass;
+    try {
+      setProg(5, 'Opening ' + h.cn + '…');
+      await applyKioskManifest(h.data, base, { cn: h.cn, storeId: h.storeId, tpi: h.tpi },
+                               { screenSet: h.screenSet, language: h.language });
+      openEditor();
+    } catch (e) {
+      console.error('[handoff]', e);
+      setProg(0, `Error while opening the kiosk (${e.name}: ${e.message}).`, 'err');
+    }
+  }
+})();
+
 /* ═══════════════════════════════════════════════════════════════
    ZOOM & LABELS
 ═══════════════════════════════════════════════════════════════ */
@@ -1590,6 +1714,102 @@ document.getElementById('zoom-slider').addEventListener('input', function() {
   $zoomLabel.textContent = `Zoom: ${this.value}%`;
   if (curScreen) renderCanvas();
 });
+
+// Mouse wheel over the canvas zooms in/out, keeping the point under the
+// cursor in place (like an image viewer). Ctrl+wheel does the same instead
+// of zooming the whole browser page.
+const ZOOM_MIN = 10, ZOOM_MAX = 200;
+function setZoom(pct, clientX, clientY) {
+  // Keep the fraction so many tiny trackpad deltas still add up
+  pct = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, pct));
+  const slider = document.getElementById('zoom-slider');
+  if (Math.abs(pct - scale * 100) < 0.01) return;
+
+  // Screen-pixel point (in kiosk coordinates) that sits under the cursor now
+  const area = $canvasArea;
+  const r0 = $canvasWrap.getBoundingClientRect();
+  const px = (clientX - r0.left) / scale;
+  const py = (clientY - r0.top)  / scale;
+
+  scale = pct / 100;
+  slider.value = Math.round(pct);
+  $zoomLabel.textContent = `Zoom: ${Math.round(pct)}%`;
+  renderCanvas();
+
+  // Scroll so that the same kiosk point is back under the cursor
+  const r1 = $canvasWrap.getBoundingClientRect();
+  area.scrollLeft += (r1.left + px * scale) - clientX;
+  area.scrollTop  += (r1.top  + py * scale) - clientY;
+}
+
+$canvasArea.addEventListener('wheel', e => {
+  if (!curScreen || $canvasWrap.style.display === 'none') return;
+  e.preventDefault();
+  // Normalise to pixels (Firefox reports lines), then ~15% per mouse notch
+  // (deltaY ≈ 100). Trackpads send many small deltas, so they zoom smoothly.
+  let dy = e.deltaY * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 400 : 1);
+  if (!dy) return;
+  dy = Math.max(-500, Math.min(500, dy));
+  const cur  = scale * 100;
+  let next = cur * Math.exp(-dy * 0.0014);
+  // always move at least 1 point per notch so low zoom levels don't get stuck
+  if (Math.abs(dy) >= 50 && Math.round(next) === Math.round(cur)) next = cur + (dy < 0 ? 1 : -1);
+  setZoom(next, e.clientX, e.clientY);
+}, { passive: false });
+
+/* ═══════════════════════════════════════════════════════════════
+   PAN — hold Space and drag to move around the canvas
+═══════════════════════════════════════════════════════════════ */
+let spaceDown = false;
+let panState  = null;
+let _suppressClick = false;   // swallow the click that follows a pan / box / group drag
+
+function isTypingTarget(t) {
+  return t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' ||
+               t.tagName === 'SELECT' || t.isContentEditable);
+}
+
+document.addEventListener('keydown', e => {
+  if (e.code !== 'Space' || isTypingTarget(e.target)) return;
+  if (!curScreen) return;
+  e.preventDefault();               // no page scroll / no button press
+  if (spaceDown) return;
+  spaceDown = true;
+  $canvasArea.classList.add('pan-ready');
+});
+function endSpace() {
+  spaceDown = false;
+  $canvasArea.classList.remove('pan-ready');
+}
+document.addEventListener('keyup', e => { if (e.code === 'Space') endSpace(); });
+window.addEventListener('blur', () => { endSpace(); panState = null; $canvasArea.classList.remove('panning'); });
+
+// Capture phase: while Space is held, a click-drag pans instead of moving elements
+$canvasArea.addEventListener('mousedown', e => {
+  if (!spaceDown || e.button !== 0) return;
+  e.preventDefault();
+  e.stopPropagation();
+  panState = { mx: e.clientX, my: e.clientY, sl: $canvasArea.scrollLeft, st: $canvasArea.scrollTop };
+  $canvasArea.classList.add('panning');
+}, true);
+
+document.addEventListener('mousemove', e => {
+  if (!panState) return;
+  $canvasArea.scrollLeft = panState.sl - (e.clientX - panState.mx);
+  $canvasArea.scrollTop  = panState.st - (e.clientY - panState.my);
+});
+document.addEventListener('mouseup', () => {
+  if (!panState) return;
+  panState = null;
+  _suppressClick = true;
+  setTimeout(() => { _suppressClick = false; }, 0);
+  $canvasArea.classList.remove('panning');
+});
+
+// Eat the click that the browser fires right after a drag ends
+$canvasArea.addEventListener('click', e => {
+  if (_suppressClick) { e.stopPropagation(); e.preventDefault(); _suppressClick = false; }
+}, true);
 
 document.getElementById('show-labels').addEventListener('change', function() {
   showLabels = this.checked;
@@ -1735,9 +1955,15 @@ document.getElementById('rules-head').addEventListener('click', e => {
 document.getElementById('rules-select').addEventListener('change', renderRules);
 document.getElementById('rules-filter').addEventListener('input', renderRules);
 
+// Sections that look like screens (they have a Background) but are not edited
+// on the canvas. MessageBox Screen stays reachable in the Business Rules bar
+// and is kept unchanged in the exported INI.
+const HIDDEN_SCREENS = new Set(['messagebox screen']);
+
 function getScreenSections() {
   if (!iniData) return [];
   return iniData.sectionOrder.filter(s => {
+    if (HIDDEN_SCREENS.has(s.trim().toLowerCase())) return false;
     const d = iniData.sections[s];
     const keys = Object.keys(d);
     // Include if any key starts with "Background" (handles Background=, Background For Question=, etc.)
@@ -1764,6 +1990,7 @@ function buildScreenList() {
 function selectScreen(name) {
   curScreen = name;
   selElem = null;
+  multiSel = [];
   // update sidebar highlight
   document.querySelectorAll('.screen-item').forEach(el => {
     el.classList.toggle('active', el.dataset.screen === name);
@@ -1847,6 +2074,7 @@ function removeNavFromScreen() {
     `This only affects this screen. The change is not saved until you Export INI.`
   )) return;
 
+  pushUndo(`Remove ${count} Nav${count !== 1 ? 's' : ''}`);
   const sd = iniData.sections[curScreen];
 
   // Remove from section data map
@@ -1870,6 +2098,7 @@ function removeNavFromScreen() {
 
   // Deselect if the selected element was a Nav
   if (selElem && /^Nav\d+$/.test(selElem)) selElem = null;
+  multiSel = [];
 
   auditLog('remove_nav', `Removed ${count} Nav element(s) from "${curScreen}"`);
 
@@ -1970,7 +2199,8 @@ function createElemOverlay(name, el) {
   const h = (el.Height || 10) * scale;
 
   const div = document.createElement('div');
-  div.className = 'elem-overlay' + (isSel ? ' selected' : '');
+  div.className = 'elem-overlay' + (isSel ? ' selected' : '') +
+                  (multiSel.includes(name) ? ' multi-selected' : '');
   div.dataset.elem = name;
   div.style.cssText = `
     left:${x}px; top:${y}px; width:${w}px; height:${h}px;
@@ -2059,10 +2289,28 @@ function startMove(e, name) {
   if (e.button !== 0) return;
   e.preventDefault();
   e.stopPropagation();
-  selectElement(name);
   const sd = iniData.sections[curScreen];
+
+  // Dragging one of the box-selected Navs moves the whole group
+  if (multiSel.length > 1 && multiSel.includes(name)) {
+    dragState = {
+      type: 'group', mx: e.clientX, my: e.clientY, moved: false,
+      snap: snapScreen(), label: `Move ${multiSel.length} Navs`,
+      items: multiSel.map(n => ({
+        name: n,
+        ox: parseInt(sd[`${n} LocationX`] || '0',  10),
+        oy: parseInt(sd[`${n} LocationY`] || '0',  10),
+        ew: parseInt(sd[`${n} Width`]     || '10', 10),
+        eh: parseInt(sd[`${n} Height`]    || '10', 10),
+      })),
+    };
+    return;
+  }
+
+  selectElement(name);
   dragState = {
     type: 'move', name,
+    snap: snapScreen(), label: `Move ${name}`,
     mx: e.clientX, my: e.clientY,
     ox: parseInt(sd[`${name} LocationX`] || '0',  10),
     oy: parseInt(sd[`${name} LocationY`] || '0',  10),
@@ -2078,6 +2326,7 @@ function startResize(e, name, handle) {
   const sd = iniData.sections[curScreen];
   dragState = {
     type: 'resize', name, handle,
+    snap: snapScreen(), label: `Resize ${name}`,
     mx: e.clientX, my: e.clientY,
     ox: parseInt(sd[`${name} LocationX`] || '0',  10),
     oy: parseInt(sd[`${name} LocationY`] || '0',  10),
@@ -2095,6 +2344,31 @@ document.addEventListener('mousemove', e => {
   const dx = (e.clientX - dragState.mx) / scale;
   const dy = (e.clientY - dragState.my) / scale;
   const d  = dragState;
+
+  if (d.type === 'group') {
+    if (Math.abs(e.clientX - d.mx) + Math.abs(e.clientY - d.my) > 2) d.moved = true;
+    // Clamp the shared offset so the whole group stays inside the screen
+    const minX = Math.min(...d.items.map(i => i.ox));
+    const minY = Math.min(...d.items.map(i => i.oy));
+    const maxR = Math.max(...d.items.map(i => i.ox + i.ew));
+    const maxB = Math.max(...d.items.map(i => i.oy + i.eh));
+    let gx = Math.round(dx), gy = Math.round(dy);
+    gx = Math.max(-minX, Math.min(SW - maxR, gx));
+    gy = Math.max(-minY, Math.min(SH - maxB, gy));
+    const sd = iniData.sections[curScreen];
+    d.items.forEach(i => {
+      sd[`${i.name} LocationX`] = String(i.ox + gx);
+      sd[`${i.name} LocationY`] = String(i.oy + gy);
+    });
+    showTip(e.clientX, e.clientY, `${d.items.length} Navs  Δ ${gx}, ${gy}`);
+    if (!_dragRaf) {
+      _dragRaf = requestAnimationFrame(() => {
+        _dragRaf = null;
+        if (dragState && dragState.type === 'group') dragState.items.forEach(i => fastUpdateOverlay(i.name));
+      });
+    }
+    return;
+  }
 
   let props, tip;
   if (d.type === 'move') {
@@ -2170,10 +2444,22 @@ document.addEventListener('mousemove', e => {
 
 document.addEventListener('mouseup', () => {
   if (dragState) {
+    const wasGroup = dragState.type === 'group' ? dragState : null;
+    // Only a drag that actually changed something becomes an undo step
+    if (dragState.snap && !sameSection(dragState.snap)) pushUndo(dragState.label, dragState.snap);
     dragState = null;
     _pendingDrag = null;
     if (_dragRaf) { cancelAnimationFrame(_dragRaf); _dragRaf = null; }
     hideTip();
+    if (wasGroup) {
+      wasGroup.items.forEach(i => fastUpdateOverlay(i.name));
+      if (wasGroup.moved) {
+        // keep the group selected instead of the click picking a single Nav
+        _suppressClick = true;
+        setTimeout(() => { _suppressClick = false; }, 0);
+      }
+      return;
+    }
     // Sync all prop inputs once drag ends (position may have drifted from display)
     if (selElem) syncPropInputs(selElem);
   }
@@ -2248,6 +2534,7 @@ function fastUpdateOverlay(name) {
    SELECT ELEMENT  (in-place — no full canvas rebuild)
 ═══════════════════════════════════════════════════════════════ */
 function selectElement(name) {
+  if (multiSel.length) setMultiSelection([], true);
   const prev = selElem;
   selElem = name;
 
@@ -2291,6 +2578,80 @@ function refreshSelection(prev, next) {
   }
 }
 
+/* ═══════════════════════════════════════════════════════════════
+   BOX SELECTION — click and drag on the background to pick several
+   Navs. A group can only be moved (drag or arrow keys), not resized.
+═══════════════════════════════════════════════════════════════ */
+const isNav = n => /^Nav\d+$/.test(n);
+
+// silent = don't touch the property panel (caller is about to render it)
+function setMultiSelection(names, silent) {
+  multiSel = names.slice();
+  $canvasWrap.querySelectorAll('.elem-overlay').forEach(d => {
+    d.classList.toggle('multi-selected', multiSel.includes(d.dataset.elem));
+  });
+  document.querySelectorAll('.elem-item').forEach(item => {
+    const on = multiSel.includes(item.dataset.elem);
+    item.classList.toggle('active', on);
+    item.style.borderLeftColor = on ? `rgba(${elemRgb(item.dataset.elem)},1)` : 'transparent';
+  });
+  if (!silent) renderPropPanel();
+}
+
+let boxState = null;
+
+$canvasWrap.addEventListener('mousedown', e => {
+  if (e.button !== 0 || spaceDown) return;
+  const t = e.target;
+  if (!(t === $canvasWrap || t.id === 'canvas-bg' || t.id === 'canvas-no-bg')) return;
+  e.preventDefault();
+  const r = $canvasWrap.getBoundingClientRect();
+  boxState = { x0: e.clientX - r.left, y0: e.clientY - r.top, el: null, moved: false };
+});
+
+document.addEventListener('mousemove', e => {
+  if (!boxState) return;
+  const r = $canvasWrap.getBoundingClientRect();
+  const x1 = Math.max(0, Math.min(r.width,  e.clientX - r.left));
+  const y1 = Math.max(0, Math.min(r.height, e.clientY - r.top));
+  if (!boxState.moved && Math.abs(x1 - boxState.x0) + Math.abs(y1 - boxState.y0) < 4) return;
+  boxState.moved = true;
+  if (!boxState.el) {
+    boxState.el = document.createElement('div');
+    boxState.el.id = 'marquee';
+    $canvasWrap.appendChild(boxState.el);
+  }
+  const L = Math.min(boxState.x0, x1), T = Math.min(boxState.y0, y1);
+  Object.assign(boxState, { L, T, W: Math.abs(x1 - boxState.x0), H: Math.abs(y1 - boxState.y0) });
+  Object.assign(boxState.el.style, { left: L + 'px', top: T + 'px', width: boxState.W + 'px', height: boxState.H + 'px' });
+});
+
+document.addEventListener('mouseup', () => {
+  if (!boxState) return;
+  const b = boxState;
+  boxState = null;
+  if (b.el) b.el.remove();
+  if (!b.moved) return;            // plain click → the click handler deselects
+
+  // Box in kiosk coordinates; pick every visible Nav it touches
+  const bx = b.L / scale, by = b.T / scale, bw = b.W / scale, bh = b.H / scale;
+  const elems = extractElements(iniData.sections[curScreen] || {});
+  const hit = Object.keys(elems).filter(n => {
+    if (!isNav(n)) return false;
+    const el = elems[n];
+    if (el.LocationX === undefined || el.Width <= 0 || el.Height <= 0) return false;
+    return el.LocationX < bx + bw && el.LocationX + el.Width  > bx &&
+           el.LocationY < by + bh && el.LocationY + el.Height > by;
+  });
+
+  _suppressClick = true;
+  setTimeout(() => { _suppressClick = false; }, 0);
+
+  if (hit.length === 1) { selectElement(hit[0]); return; }
+  if (selElem) { const prev = selElem; selElem = null; refreshSelection(prev, null); }
+  setMultiSelection(hit);
+});
+
 function attachResizeHandles(div, name) {
   const defs = [
     {id:'nw', s:'top:-5px;left:-5px;cursor:nw-resize'},
@@ -2317,6 +2678,16 @@ function attachResizeHandles(div, name) {
    PROPERTY PANEL
 ═══════════════════════════════════════════════════════════════ */
 function renderPropPanel() {
+  if ($propHint.dataset.def === undefined) $propHint.dataset.def = $propHint.textContent;
+  if (multiSel.length > 1 && curScreen) {
+    $propHint.innerHTML = `<b>${multiSel.length} Navs selected</b> — ${multiSel.join(', ')}.<br><br>` +
+      `Drag any of them, or use the arrow keys (Shift = 10 px), to move them together. ` +
+      `Click a single element to edit it on its own.`;
+    $propHint.style.display = 'block';
+    $propContent.style.display = 'none';
+    return;
+  }
+  $propHint.textContent = $propHint.dataset.def;
   if (!selElem || !curScreen) {
     $propHint.style.display = 'block';
     $propContent.style.display = 'none';
@@ -2339,6 +2710,7 @@ function renderPropPanel() {
     input.addEventListener('change', () => {
       const prop = input.dataset.prop;
       const val  = input.value;
+      pushUndo(`Edit ${selElem} ${prop}`);
       setProp(selElem, prop, val);
       // Update color swatch if needed
       if (prop === 'Text Color' || prop === 'Back Color' || GRID_COLOR_PROPS.has(prop)) {
@@ -2501,6 +2873,7 @@ function colSegColor(i) {
 
 // Writes the per-column inputs back into the single INI key
 function commitColumnWidths(name, cols) {
+  pushUndo(`Edit ${name} columns`);
   setProp(name, 'Column Widths', cols.join(', '));
 }
 
@@ -2523,6 +2896,116 @@ function escHtml(s) {
 /* ═══════════════════════════════════════════════════════════════
    KEYBOARD SHORTCUTS
 ═══════════════════════════════════════════════════════════════ */
+/* ═══════════════════════════════════════════════════════════════
+   UNDO — Ctrl+Z restores the last layout change. Only the last
+   UNDO_LIMIT actions are kept. Each entry is a snapshot of the screen
+   section taken right before the action.
+═══════════════════════════════════════════════════════════════ */
+const UNDO_LIMIT = 3;
+let undoStack = [];
+
+function snapScreen(screen = curScreen) {
+  if (!iniData || !screen || !iniData.sections[screen]) return null;
+  return {
+    screen,
+    data: { ...iniData.sections[screen] },
+    rawLines: iniData.rawLines,          // replaced (never mutated) by Remove Nav
+    selElem, multiSel: multiSel.slice(),
+  };
+}
+
+function sameSection(snap) {
+  const cur = iniData.sections[snap.screen] || {};
+  const a = Object.keys(snap.data), b = Object.keys(cur);
+  if (a.length !== b.length || snap.rawLines !== iniData.rawLines) return false;
+  return a.every(k => snap.data[k] === cur[k]);
+}
+
+// Record a snapshot. `group` merges quick repeats (e.g. holding an arrow key)
+// into one undo step, so 3 nudges don't wipe the whole history.
+function pushUndo(label, snap = snapScreen(), group = null) {
+  if (!snap) return;
+  const top = undoStack[undoStack.length - 1];
+  const now = Date.now();
+  if (group && top && top.group === group && now - top.t < 1000) { top.t = now; return; }
+  undoStack.push({ ...snap, label, group, t: now });
+  if (undoStack.length > UNDO_LIMIT) undoStack.shift();
+}
+
+function undo() {
+  const s = undoStack.pop();
+  if (!s) { showToast('Nothing to undo'); return; }
+  // Restore in place so other references to the section object stay valid
+  const sec = iniData.sections[s.screen];
+  Object.keys(sec).forEach(k => delete sec[k]);
+  Object.assign(sec, s.data);
+  iniData.rawLines = s.rawLines;
+
+  if (curScreen !== s.screen) selectScreen(s.screen);
+  selElem  = s.selElem;
+  multiSel = s.multiSel.slice();
+  buildElemList();
+  renderCanvas();
+  renderPropPanel();
+  if (typeof updateRemoveNavBtn === 'function') updateRemoveNavBtn();
+  auditLog('undo', `Undo: ${s.label} on "${s.screen}"`);
+  showToast(`Undone: ${s.label}` + (undoStack.length ? ` · ${undoStack.length} more` : ''));
+}
+
+let _toastTimer = null;
+function showToast(text) {
+  let t = document.getElementById('undo-toast');
+  if (!t) {
+    t = document.createElement('div');
+    t.id = 'undo-toast';
+    t.style.cssText = 'position:fixed;left:50%;bottom:28px;transform:translateX(-50%);' +
+      'background:#111827;color:#f3f4f6;border:1px solid #374151;border-radius:8px;' +
+      'padding:8px 14px;font-size:12px;z-index:9999;box-shadow:0 6px 24px rgba(0,0,0,.5);' +
+      'pointer-events:none;transition:opacity .2s';
+    document.body.appendChild(t);
+  }
+  t.textContent = text;
+  t.style.opacity = '1';
+  clearTimeout(_toastTimer);
+  _toastTimer = setTimeout(() => { t.style.opacity = '0'; }, 1800);
+}
+
+document.addEventListener('keydown', e => {
+  if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey) return;
+  if (e.key.toLowerCase() !== 'z') return;
+  if (isTypingTarget(e.target)) return;   // let text fields use their own undo
+  if (!iniData || dragState || boxState || panState) return;
+  e.preventDefault();
+  undo();
+});
+
+// Arrow keys / Escape for a box-selected group of Navs
+document.addEventListener('keydown', e => {
+  if (multiSel.length < 2 || !curScreen || isTypingTarget(e.target)) return;
+  if (e.key === 'Escape') { setMultiSelection([]); e.preventDefault(); return; }
+  const step = e.shiftKey ? 10 : 1;
+  let gx = 0, gy = 0;
+  if (e.key === 'ArrowLeft') gx = -step;
+  else if (e.key === 'ArrowRight') gx = step;
+  else if (e.key === 'ArrowUp') gy = -step;
+  else if (e.key === 'ArrowDown') gy = step;
+  else return;
+  e.preventDefault();
+  pushUndo(`Move ${multiSel.length} Navs`, snapScreen(), 'nudge-group:' + multiSel.join(','));
+  const sd = iniData.sections[curScreen];
+  const items = multiSel.map(n => ({
+    n, x: parseInt(sd[`${n} LocationX`] || '0', 10), y: parseInt(sd[`${n} LocationY`] || '0', 10),
+    w: parseInt(sd[`${n} Width`] || '10', 10), h: parseInt(sd[`${n} Height`] || '10', 10),
+  }));
+  gx = Math.max(-Math.min(...items.map(i => i.x)), Math.min(SW - Math.max(...items.map(i => i.x + i.w)), gx));
+  gy = Math.max(-Math.min(...items.map(i => i.y)), Math.min(SH - Math.max(...items.map(i => i.y + i.h)), gy));
+  items.forEach(i => {
+    sd[`${i.n} LocationX`] = String(i.x + gx);
+    sd[`${i.n} LocationY`] = String(i.y + gy);
+    fastUpdateOverlay(i.n);
+  });
+});
+
 document.addEventListener('keydown', e => {
   if (!selElem || !curScreen) return;
   // Ignore if typing in an input
@@ -2533,6 +3016,7 @@ document.addEventListener('keydown', e => {
   const el = extractElements(sd)[selElem];
   if (!el) return;
 
+  if (e.key.startsWith('Arrow')) pushUndo(`Move ${selElem}`, snapScreen(), 'nudge:' + selElem);
   let moved = true;
   if (e.key === 'ArrowLeft')  setProp(selElem, 'LocationX', (el.LocationX || 0) - step);
   else if (e.key === 'ArrowRight') setProp(selElem, 'LocationX', (el.LocationX || 0) + step);

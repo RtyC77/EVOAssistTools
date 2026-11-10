@@ -40,7 +40,7 @@
     .hdr-btn-ghost { background: var(--border); color: var(--text); }
     .hdr-btn-ghost:hover:not(:disabled) { background: var(--border-h); }
     .hdr-btn-primary { background: var(--accent); color: #fff; }
-    .hdr-btn-primary:hover:not(:disabled) { background: #2563eb; }
+    .hdr-btn-primary:hover:not(:disabled) { background: #dc3545; }
     .hdr-btn-green { background: #16a34a; color: #fff; }
     .hdr-btn-green:hover:not(:disabled) { background: #15803d; }
 
@@ -68,7 +68,7 @@
       border: 2px solid var(--border); display: flex; align-items: center; justify-content: center;
       font-weight: 700; font-size: 11px; position: relative; transition: border-color .15s, background .15s;
     }
-    .step-btn.active .step-num { border-color: var(--accent); background: rgba(59,130,246,.15); color: var(--accent-lt); }
+    .step-btn.active .step-num { border-color: var(--accent); background: rgba(227,93,106,.15); color: var(--accent-lt); }
     .step-btn.done .step-num { border-color: var(--green); background: rgba(34,197,94,.1); color: var(--green); }
     .step-arrow {
       width: 18px; height: 1px; background: var(--border); flex-shrink: 0;
@@ -104,7 +104,7 @@
       position: relative;
     }
     .tool-btn:hover { background: var(--border); color: var(--text); }
-    .tool-btn.active { background: rgba(59,130,246,.15); color: var(--accent-lt); border-color: var(--accent); }
+    .tool-btn.active { background: rgba(227,93,106,.15); color: var(--accent-lt); border-color: var(--accent); }
     .tool-sep { grid-column: 1 / -1; width: 100%; height: 1px; background: var(--border); margin: 3px 0; }
     /* Grid / snap are toggles, not tools — green when on, so they read as state */
     .tool-btn.toggle-on {
@@ -113,7 +113,7 @@
 
     /* ── CANVAS AREA ── */
     #canvas-wrapper {
-      flex: 1; overflow: auto; background: #080f1a;
+      flex: 1; overflow: auto; background: #000000;
       display: flex; align-items: flex-start; justify-content: center; padding: 16px;
     }
     /* The raster canvas holds pencil/shape/text pixels. Buttons live as objects
@@ -219,7 +219,7 @@
       cursor: pointer; border: 1px solid transparent;
     }
     .layer-item:hover  { background: var(--border); }
-    .layer-item.active { background: rgba(59,130,246,.15); border-color: var(--accent); }
+    .layer-item.active { background: rgba(227,93,106,.15); border-color: var(--accent); }
     .layer-eye {
       background: none; border: none; cursor: pointer; padding: 0; font-size: 11px;
       line-height: 1; flex-shrink: 0; opacity: .95;
@@ -255,7 +255,7 @@
     .nav-btn:hover:not(:disabled) { background: var(--border); border-color: var(--border-h); }
     .nav-btn:disabled { opacity: .35; cursor: default; }
     .nav-btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
-    .nav-btn.primary:hover:not(:disabled) { background: #2563eb; }
+    .nav-btn.primary:hover:not(:disabled) { background: #dc3545; }
 
     /* ── PREVIEW OVERLAY ── */
     #preview-overlay {
@@ -370,7 +370,7 @@
       <div class="rp-title">Brush</div>
       <div class="rp-row">
         <span class="rp-label">Color</span>
-        <input type="color" id="fg-color" value="#3b82f6">
+        <input type="color" id="fg-color" value="#e35d6a">
       </div>
       <div class="rp-row">
         <span class="rp-label">Size</span>
@@ -441,9 +441,9 @@
     <div class="rp-section">
       <div class="rp-title">Gradient Background</div>
       <div class="rp-row">
-        <input type="color" id="grad-c1" value="#0a0f1e" style="flex:1;">
+        <input type="color" id="grad-c1" value="#000000" style="flex:1;">
         <span style="color:var(--muted);font-size:11px;">→</span>
-        <input type="color" id="grad-c2" value="#1a3a6a" style="flex:1;">
+        <input type="color" id="grad-c2" value="#6a1a24" style="flex:1;">
       </div>
       <select id="grad-dir">
         <option value="tb">Top → Bottom</option>
@@ -554,11 +554,11 @@
         <div class="bm-section">Appearance</div>
         <div class="bm-row">
           <span class="bm-label">Fill Color</span>
-          <input type="color" id="bm-fill" value="#3b82f6">
+          <input type="color" id="bm-fill" value="#e35d6a">
         </div>
         <div class="bm-row">
           <span class="bm-label">Shadow</span>
-          <input type="checkbox" id="bm-shadow" checked style="width:16px;height:16px;accent-color:#3b82f6;">
+          <input type="checkbox" id="bm-shadow" checked style="width:16px;height:16px;accent-color:#e35d6a;">
         </div>
 
         <div class="bm-section">Text</div>
@@ -696,7 +696,7 @@ function makeLayer(name, fillBg) {
   const c = document.createElement('canvas');
   c.width = CANVAS_W; c.height = CANVAS_H;
   const lctx = c.getContext('2d', { willReadFrequently: true });
-  if (fillBg) { lctx.fillStyle = '#0a0f1e'; lctx.fillRect(0, 0, CANVAS_W, CANVAS_H); }
+  if (fillBg) { lctx.fillStyle = '#000000'; lctx.fillRect(0, 0, CANVAS_W, CANVAS_H); }
   return {
     id: 'L' + (++_layerSeq), name: name,
     visible: true, opacity: 1,
@@ -863,14 +863,14 @@ function drawGrid() {
   if (!gridOn) return;
   const inv = 1 / displayScale();
   octx.save();
-  octx.strokeStyle = 'rgba(96,165,250,.20)';
+  octx.strokeStyle = 'rgba(241,112,125,.20)';
   octx.lineWidth   = Math.max(1, inv);
   octx.beginPath();
   for (let x = gridSize; x < CANVAS_W; x += gridSize) { octx.moveTo(x, 0); octx.lineTo(x, CANVAS_H); }
   for (let y = gridSize; y < CANVAS_H; y += gridSize) { octx.moveTo(0, y); octx.lineTo(CANVAS_W, y); }
   octx.stroke();
 
-  octx.strokeStyle = 'rgba(96,165,250,.55)';
+  octx.strokeStyle = 'rgba(241,112,125,.55)';
   octx.lineWidth   = Math.max(1, 2 * inv);
   octx.beginPath();
   octx.moveTo(CANVAS_W / 2, 0); octx.lineTo(CANVAS_W / 2, CANVAS_H);
@@ -899,15 +899,15 @@ function renderOverlay() {
 
   const inv = 1 / displayScale();
   octx.save();
-  octx.strokeStyle = '#60a5fa';
+  octx.strokeStyle = '#f1707d';
   octx.lineWidth   = Math.max(1, 1.5 * inv);
   octx.setLineDash([6 * inv, 4 * inv]);
   octx.strokeRect(sel.x, sel.y, sel.w, sel.h);
   octx.setLineDash([]);
   handleRects(sel).forEach(r => {
-    octx.fillStyle   = '#0a0f1e';
+    octx.fillStyle   = '#000000';
     octx.fillRect(r.x, r.y, r.w, r.h);
-    octx.strokeStyle = '#60a5fa';
+    octx.strokeStyle = '#f1707d';
     octx.lineWidth   = Math.max(1, 1.5 * inv);
     octx.strokeRect(r.x, r.y, r.w, r.h);
   });
@@ -1484,9 +1484,9 @@ function openTextInput(cx, cy) {
     left:         screenX + 'px',
     top:          (screenY - Math.round(fontSize * scaleY / 2)) + 'px',
     font:         `${Math.round(fontSize * scaleX)}px Arial`,
-    background:   'rgba(10,15,30,.92)',
+    background:   'rgba(0,0,0,.92)',
     color:        document.getElementById('fg-color').value,
-    border:       '2px dashed #60a5fa',
+    border:       '2px dashed #f1707d',
     outline:      'none',
     padding:      '4px 10px',
     borderRadius: '5px',
@@ -1607,7 +1607,7 @@ function updateButtonPreview() {
   // Checkerboard bg
   for (let row = 0; row < ph; row += 12)
     for (let col = 0; col < pw; col += 12) {
-      pctx.fillStyle = ((col / 12 + row / 12) % 2 === 0) ? '#1a2236' : '#111827';
+      pctx.fillStyle = ((col / 12 + row / 12) % 2 === 0) ? '#2b3035' : '#212529';
       pctx.fillRect(col, row, 12, 12);
     }
 
@@ -1767,7 +1767,7 @@ function clearCanvas() {
   l.ctx.globalAlpha = 1;
   l.ctx.globalCompositeOperation = 'source-over';
   l.ctx.clearRect(0, 0, CANVAS_W, CANVAS_H);
-  if (st.activeIdx === 0) { l.ctx.fillStyle = '#0a0f1e'; l.ctx.fillRect(0, 0, CANVAS_W, CANVAS_H); }
+  if (st.activeIdx === 0) { l.ctx.fillStyle = '#000000'; l.ctx.fillRect(0, 0, CANVAS_W, CANVAS_H); }
   l.objects = [];
   selectedObjId = null;
   renderLayersPanel();
@@ -1967,7 +1967,7 @@ function showPreview() {
     if (stepHasContent(step)) {
       renderStepInto(cctx, step.id, 108 / CANVAS_W);
     } else {
-      cctx.fillStyle = '#0a0f1e';
+      cctx.fillStyle = '#000000';
       cctx.fillRect(0, 0, 108, 192);
       cctx.fillStyle = 'rgba(255,255,255,.1)';
       cctx.font = '11px Arial';
@@ -2009,7 +2009,7 @@ function compositeStep(stepId) {
   off.width  = CANVAS_W;
   off.height = CANVAS_H;
   const c = off.getContext('2d');
-  c.fillStyle = '#0a0f1e';
+  c.fillStyle = '#000000';
   c.fillRect(0, 0, CANVAS_W, CANVAS_H);
   renderStepInto(c, stepId, 1);
   return off.toDataURL('image/png');

@@ -115,7 +115,7 @@
       text-align: center; cursor: pointer; transition: border-color .15s, background .15s;
       font-size: 12px; color: var(--muted); line-height: 1.5;
     }
-    .form-ini-zone:hover { border-color: var(--accent); background: rgba(37,99,235,.05); }
+    .form-ini-zone:hover { border-color: var(--accent); background: rgba(220,53,69,.05); }
     .form-ini-zone.has-file { border-color: #4ade80; color: #4ade80; }
 
     .form-actions { display: flex; gap: 8px; justify-content: flex-end; }
@@ -158,9 +158,9 @@
     }
     .filter-select:focus { border-color: var(--accent); }
     .filter-select.filter-active {
-      border-color: rgba(37,99,235,.5);
+      border-color: rgba(220,53,69,.5);
       color: var(--accent-h);
-      background: rgba(37,99,235,.06);
+      background: rgba(220,53,69,.06);
     }
 
     /* ── COMPANY LIST ── */
@@ -185,7 +185,7 @@
 
     .company-type-badge {
       font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 6px;
-      background: rgba(37,99,235,.2); color: #93c5fd; letter-spacing: .5px;
+      background: rgba(220,53,69,.2); color: #f5a3ab; letter-spacing: .5px;
       flex-shrink: 0;
     }
 
@@ -257,8 +257,8 @@
       cursor: pointer; transition: color .15s, border-color .15s, background .15s;
     }
     .store-btn:hover { color: var(--text); border-color: var(--border-h); background: var(--surface); }
-    .store-btn.open-btn { border-color: rgba(37,99,235,.35); color: var(--accent-h); }
-    .store-btn.open-btn:hover { background: rgba(37,99,235,.15); border-color: var(--accent); }
+    .store-btn.open-btn { border-color: rgba(220,53,69,.35); color: var(--accent-h); }
+    .store-btn.open-btn:hover { background: rgba(220,53,69,.15); border-color: var(--accent); }
     .store-btn.danger-btn:hover { color: #f87171; border-color: rgba(239,68,68,.5); background: rgba(239,68,68,.08); }
 
     .btn-add-store {
@@ -268,7 +268,7 @@
       background: transparent; color: var(--subtle); cursor: pointer; margin-top: 2px;
       transition: color .15s, border-color .15s, background .15s;
     }
-    .btn-add-store:hover { color: var(--accent-h); border-color: rgba(37,99,235,.4); background: rgba(37,99,235,.05); }
+    .btn-add-store:hover { color: var(--accent-h); border-color: rgba(220,53,69,.4); background: rgba(220,53,69,.05); }
 
     /* ── STORE > KIOSK TREE ── */
     .store-wrap { display: flex; flex-direction: column; }
@@ -298,7 +298,7 @@
     .kiosk-type {
       font-size: 9px; font-weight: 700; letter-spacing: 0.4px; text-transform: uppercase;
       padding: 2px 5px; border-radius: 4px; flex-shrink: 0; line-height: 1.2;
-      background: rgba(37, 99, 235, 0.12); color: var(--accent-h); border: 1px solid rgba(37, 99, 235, 0.28);
+      background: rgba(220,53,69, 0.12); color: var(--accent-h); border: 1px solid rgba(220,53,69, 0.28);
     }
     .kiosk-type.analyzer {
       background: rgba(34, 197, 94, 0.12); color: var(--success); border-color: var(--success-border);
@@ -335,7 +335,7 @@
     .fe-canvas-wrap { display: flex; gap: 22px; align-items: flex-start; flex-wrap: wrap; }
     .fe-canvas {
       position: relative; width: 420px; max-width: 100%; flex-shrink: 0;
-      background: #0b1220; border: 1px solid var(--border-h); border-radius: 8px;
+      background: #000000; border: 1px solid var(--border-h); border-radius: 8px;
       overflow: hidden; box-shadow: 0 10px 40px rgba(0,0,0,.5);
     }
     .fe-canvas-dim { font-size: 10px; color: var(--subtle); margin: 6px 0 0; }
@@ -346,11 +346,11 @@
       border-radius: 3px;
     }
     .fe-el .dim { font-size: 8px; font-weight: 500; opacity: .8; }
-    .fe-el.k-prod  { background: rgba(37,99,235,.28);  border: 1.5px solid #3b82f6; color: #dbeafe; }
+    .fe-el.k-prod  { background: rgba(220,53,69,.28);  border: 1.5px solid #e35d6a; color: #f8d7da; }
     .fe-el.k-nav   { background: rgba(74,222,128,.12); border: 1px solid rgba(74,222,128,.55); color: #bbf7d0; }
     .fe-el.k-kpad  { background: rgba(168,85,247,.14); border: 1px solid rgba(168,85,247,.5);  color: #e9d5ff; }
     .fe-el.k-card  { background: rgba(234,179,8,.14);  border: 1px solid rgba(234,179,8,.5);   color: #fef08a; }
-    .fe-el.k-other { background: rgba(148,163,184,.10);border: 1px dashed rgba(148,163,184,.45); color: #cbd5e1; }
+    .fe-el.k-other { background: rgba(173,181,189,.10);border: 1px dashed rgba(173,181,189,.45); color: #dee2e6; }
     .fe-el.oob     { border-color: #f87171 !important; border-style: dashed !important; }
 
     .fe-legend { display: flex; flex-direction: column; gap: 7px; font-size: 11px; min-width: 190px; }
@@ -372,8 +372,8 @@
       color: var(--muted); cursor: pointer; transition: color .15s, border-color .15s, background .15s;
     }
     .company-btn:hover { color: var(--text); border-color: var(--border-h); background: var(--surface); }
-    .company-btn.open-btn { border-color: rgba(37,99,235,.35); color: var(--accent-h); }
-    .company-btn.open-btn:hover { background: rgba(37,99,235,.15); border-color: var(--accent); }
+    .company-btn.open-btn { border-color: rgba(220,53,69,.35); color: var(--accent-h); }
+    .company-btn.open-btn:hover { background: rgba(220,53,69,.15); border-color: var(--accent); }
     .company-btn.danger-btn { flex: 0; padding: 5px 10px; }
     .company-btn.danger-btn:hover { color: #f87171; border-color: rgba(239,68,68,.5); background: rgba(239,68,68,.08); }
 
@@ -394,7 +394,7 @@
       transition: border-color .15s, background .15s;
     }
     #quick-drop-zone:hover, #quick-drop-zone.drag-over {
-      border-color: var(--accent); background: rgba(37,99,235,.04);
+      border-color: var(--accent); background: rgba(220,53,69,.04);
     }
 
     .drop-icon { font-size: 48px; line-height: 1; }
@@ -468,7 +468,7 @@
 
     .entry-keyval {
       display: flex; align-items: flex-start; gap: 16px; padding: 9px 0;
-      border-bottom: 1px solid rgba(30, 45, 69, 0.5);
+      border-bottom: 1px solid rgba(52,58,64, 0.5);
     }
 
     .entry-key { width: 240px; flex-shrink: 0; }
@@ -484,14 +484,14 @@
     .entry-input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-glow); }
 
     /* ── EDIT COMPANY MODAL / STORE MODAL ── */
-    #edit-company-overlay, #store-modal-overlay {
+    #edit-company-overlay, #store-modal-overlay, #kiosk-modal-overlay {
       position: fixed; inset: 0; background: rgba(0,0,0,.65);
       display: flex; align-items: center; justify-content: center;
       z-index: 300; opacity: 0; pointer-events: none; transition: opacity .2s;
     }
-    #edit-company-overlay.open, #store-modal-overlay.open { opacity: 1; pointer-events: all; }
+    #edit-company-overlay.open, #store-modal-overlay.open, #kiosk-modal-overlay.open { opacity: 1; pointer-events: all; }
 
-    #edit-company-modal, #store-modal {
+    #edit-company-modal, #store-modal, #kiosk-modal {
       background: var(--surface); border: 1px solid var(--border);
       border-radius: 14px; padding: 28px 28px 24px; width: 420px;
       display: flex; flex-direction: column; gap: 10px;
@@ -559,7 +559,7 @@
     .diff-stat.ds-changed { background: rgba(234,179,8,.15);  color: #fbbf24; }
     .diff-stat.ds-only-a  { background: rgba(239,68,68,.12);  color: #f87171; }
     .diff-stat.ds-only-b  { background: rgba(74,222,128,.12); color: #4ade80; }
-    .diff-stat.ds-same    { background: rgba(148,163,184,.1); color: var(--muted); }
+    .diff-stat.ds-same    { background: rgba(173,181,189,.1); color: var(--muted); }
 
     .diff-filter-btn {
       margin-left: auto;
@@ -569,7 +569,7 @@
     }
     .diff-filter-btn:hover { color: var(--text); border-color: var(--border-h); }
     .diff-filter-btn.active {
-      background: rgba(37,99,235,.15); color: var(--accent-h); border-color: rgba(37,99,235,.4);
+      background: rgba(220,53,69,.15); color: var(--accent-h); border-color: rgba(220,53,69,.4);
     }
 
     /* ── DIFF TABLE ── */
@@ -598,10 +598,10 @@
     .diff-section-badge.sb-changed { background: rgba(234,179,8,.2);  color: #fbbf24; }
     .diff-section-badge.sb-only-a  { background: rgba(239,68,68,.15); color: #f87171; }
     .diff-section-badge.sb-only-b  { background: rgba(74,222,128,.15);color: #4ade80; }
-    .diff-section-badge.sb-same    { background: rgba(148,163,184,.1);color: var(--muted); }
+    .diff-section-badge.sb-same    { background: rgba(173,181,189,.1);color: var(--muted); }
 
     .diff-key-row td {
-      padding: 7px 16px; border-bottom: 1px solid rgba(30,45,69,.45); vertical-align: middle;
+      padding: 7px 16px; border-bottom: 1px solid rgba(52,58,64,.45); vertical-align: middle;
     }
     .diff-key-row.diff-changed { background: rgba(234,179,8,.05); }
     .diff-key-row.diff-only-a  { background: rgba(239,68,68,.05); }
@@ -818,6 +818,7 @@
 <div id="store-modal-overlay">
   <div id="store-modal">
     <div class="edit-modal-title" id="store-modal-title">➕ Add Store</div>
+    <select class="form-select" id="store-company-select" style="display:none"></select>
     <input class="form-input" type="text" id="store-name-input" placeholder="Store name (e.g. Matriz)" autocomplete="off">
 
     <!-- Config Engine connection (optional) — used to load this store's kiosks -->
@@ -840,6 +841,25 @@
     <div class="form-actions" style="margin-top:4px">
       <button class="btn-ghost" id="btn-cancel-store">Cancel</button>
       <button class="btn-primary" id="btn-confirm-store">Add Store</button>
+    </div>
+  </div>
+</div>
+
+<!-- KIOSK MODAL (add a kiosk to a store) -->
+<div id="kiosk-modal-overlay">
+  <div id="kiosk-modal">
+    <div class="edit-modal-title">➕ Add Kiosk</div>
+    <select class="form-select" id="kiosk-company-select"></select>
+    <select class="form-select" id="kiosk-store-select"></select>
+    <input class="form-input" type="text" id="kiosk-name-input" placeholder="Kiosk / computer name (e.g. KIOSK01)" autocomplete="off">
+    <input class="form-input" type="text" id="kiosk-desc-input" placeholder="Description (optional)" autocomplete="off">
+    <label style="font-size:12px;color:var(--muted)">Backend .ini (optional)
+      <input type="file" id="kiosk-ini-input" accept=".ini,.cfg,.INI" style="display:block;margin-top:4px;color:var(--text);font-size:12px">
+    </label>
+    <div class="tpi-status err" id="kiosk-modal-msg"></div>
+    <div class="form-actions" style="margin-top:4px">
+      <button class="btn-ghost" id="btn-cancel-kiosk">Cancel</button>
+      <button class="btn-primary" id="btn-confirm-kiosk">Add Kiosk</button>
     </div>
   </div>
 </div>
@@ -1186,6 +1206,69 @@ document.getElementById('filter-type').addEventListener('change',    renderCompa
 
 // Fetch from server so all users see the same company list regardless of machine
 loadCompaniesFromServer();
+
+// ── DASHBOARD SHORTCUTS (?add=company|store|kiosk) ─────────────────────────
+function escHtmlQA(t) { return String(t).replace(/[&<>"]/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch])); }
+
+const kioskOverlay = document.getElementById('kiosk-modal-overlay');
+function closeKioskModal() { kioskOverlay.classList.remove('open'); }
+function fillKioskStores() {
+  const co = getCompanies().find(c => c.id === document.getElementById('kiosk-company-select').value);
+  document.getElementById('kiosk-store-select').innerHTML = '<option value="">Select Store…</option>' +
+    ((co && co.stores) || []).map(s => `<option value="${s.id}">${escHtmlQA(s.name)}</option>`).join('');
+}
+function openKioskModal() {
+  document.getElementById('kiosk-company-select').innerHTML = '<option value="">Select Company…</option>' +
+    getCompanies().map(c => `<option value="${c.id}">${escHtmlQA(c.name)}</option>`).join('');
+  fillKioskStores();
+  ['kiosk-name-input', 'kiosk-desc-input', 'kiosk-ini-input'].forEach(id => { document.getElementById(id).value = ''; });
+  document.getElementById('kiosk-modal-msg').textContent = '';
+  kioskOverlay.classList.add('open');
+}
+document.getElementById('kiosk-company-select').addEventListener('change', fillKioskStores);
+document.getElementById('btn-cancel-kiosk').addEventListener('click', closeKioskModal);
+kioskOverlay.addEventListener('click', e => { if (e.target === kioskOverlay) closeKioskModal(); });
+document.getElementById('btn-confirm-kiosk').addEventListener('click', () => {
+  const msg  = document.getElementById('kiosk-modal-msg');
+  const cid  = document.getElementById('kiosk-company-select').value;
+  const sid  = document.getElementById('kiosk-store-select').value;
+  const name = document.getElementById('kiosk-name-input').value.trim();
+  if (!cid || !sid || !name) { msg.textContent = 'Company, store and kiosk name are required.'; return; }
+  const file = document.getElementById('kiosk-ini-input').files[0];
+  const finish = (iniContent, iniFilename) => {
+    const companies = getCompanies();
+    const co = companies.find(c => c.id === cid);
+    const st = co && (co.stores || []).find(s => s.id === sid);
+    if (!st) return;
+    const desc = document.getElementById('kiosk-desc-input').value.trim();
+    if (!Array.isArray(st.kiosks)) st.kiosks = [];
+    st.kiosks.push({
+      id: genId(), computerName: name, description: desc,
+      iniContent: iniContent || '', iniFilename: iniFilename || null,
+      type: detectKioskType(name, desc), createdAt: Date.now(), updatedAt: Date.now()
+    });
+    st.updatedAt = co.updatedAt = Date.now();
+    _expandedCompanies.add(cid); _expandedStores.add(sid);
+    saveCompanies(companies);
+    syncCompaniesToServer(true);
+    auditLog('add_kiosk', `Added kiosk: ${co.name} › ${st.name} › ${name}`);
+    closeKioskModal();
+    renderCompanies();
+  };
+  if (file) { const r = new FileReader(); r.onload = ev => finish(ev.target.result, file.name); r.readAsText(file); }
+  else finish('', null);
+});
+
+(function handleAddParam() {
+  const what = new URLSearchParams(location.search).get('add');
+  if (!what || !isAdmin) return;
+  history.replaceState(null, '', location.pathname);
+  setTimeout(() => {   // give the server company list a moment to load
+    if (what === 'company') document.getElementById('btn-show-add-form').click();
+    else if (what === 'store') openStoreModal(null, null);
+    else if (what === 'kiosk') openKioskModal();
+  }, 700);
+})();
 
 // ── VIEW TRANSITIONS ───────────────────────────────────────────────────────
 function showHomeView() {
@@ -1582,6 +1665,14 @@ function openStoreModal(companyId, storeId) {
   storeModalCompanyId = companyId;
   storeModalStoreId   = storeId;
 
+  // Opened without a company (dashboard shortcut): let the user pick one
+  const coSel = document.getElementById('store-company-select');
+  coSel.style.display = companyId ? 'none' : '';
+  if (!companyId) {
+    coSel.innerHTML = '<option value="">Select Company…</option>' +
+      getCompanies().map(c => `<option value="${c.id}">${escHtmlQA(c.name)}</option>`).join('');
+  }
+
   const co    = getCompanies().find(c => c.id === companyId);
   const store = storeId && co ? (co.stores || []).find(s => s.id === storeId) : null;
 
@@ -1615,6 +1706,11 @@ function closeStoreModal() {
 }
 
 function confirmStoreModal() {
+  if (!storeModalCompanyId) {
+    const v = document.getElementById('store-company-select').value;
+    if (!v) { document.getElementById('store-company-select').focus(); return; }
+    storeModalCompanyId = v;
+  }
   const name = document.getElementById('store-name-input').value.trim();
   if (!name) { document.getElementById('store-name-input').focus(); return; }
 
@@ -2093,7 +2189,7 @@ function renderScreenCanvas() {
   const counts = {};
   (sc.elements || []).forEach(e => { counts[e.kind] = (counts[e.kind] || 0) + 1; });
   const names = { prod: 'Product buttons', nav: 'Navigation', kpad: 'Keypad', card: 'Card buttons', other: 'Text / grids' };
-  const colors = { prod: '#3b82f6', nav: 'rgba(74,222,128,.7)', kpad: 'rgba(168,85,247,.7)', card: 'rgba(234,179,8,.7)', other: 'rgba(148,163,184,.6)' };
+  const colors = { prod: '#e35d6a', nav: 'rgba(74,222,128,.7)', kpad: 'rgba(168,85,247,.7)', card: 'rgba(234,179,8,.7)', other: 'rgba(173,181,189,.6)' };
   ['prod','nav','kpad','card','other'].forEach(k => {
     if (!counts[k]) return;
     const row = document.createElement('div'); row.className = 'fe-legend-row';
