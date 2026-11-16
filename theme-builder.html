@@ -70,6 +70,61 @@
     }
     .step-btn.active .step-num { border-color: var(--accent); background: rgba(227,93,106,.15); color: var(--accent-lt); }
     .step-btn.done .step-num { border-color: var(--green); background: rgba(34,197,94,.1); color: var(--green); }
+    /* ── LANGUAGES ── */
+    #steps-bar { display: flex; flex-shrink: 0; background: var(--surface); border-bottom: 1px solid var(--border); position: relative; z-index: 60; }
+    #steps-bar #steps-wrap { flex: 1; min-width: 0; border-bottom: none; }
+    #lang-switch { position: relative; flex-shrink: 0; display: flex; align-items: center; padding: 0 10px 0 14px; border-right: 1px solid var(--border); }
+    #lang-btn {
+      display: flex; flex-direction: column; align-items: flex-start; gap: 3px; padding: 6px 10px;
+      background: var(--bg); border: 1px solid var(--border); border-radius: 7px; color: var(--text); cursor: pointer;
+      transition: border-color .15s;
+    }
+    #lang-btn:hover { border-color: var(--accent); }
+    .lang-btn-k { font-size: 9px; font-weight: 700; letter-spacing: .6px; text-transform: uppercase; color: var(--subtle); }
+    .lang-btn-v { display: flex; align-items: center; gap: 8px; }
+    .lang-caret { width: 6px; height: 6px; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: rotate(45deg); margin-top: -3px; }
+    #lang-btn.single .lang-caret { opacity: .35; }
+    .lang-code {
+      display: inline-flex; align-items: center; justify-content: center; min-width: 26px; height: 18px; padding: 0 5px;
+      border-radius: 4px; background: var(--accent); color: var(--accent-ink, #fff); font-size: 10px; font-weight: 800; letter-spacing: .4px;
+    }
+    #lang-menu {
+      display: none; position: absolute; top: calc(100% - 6px); left: 14px; min-width: 170px; z-index: 400;
+      background: var(--surface2); border: 1px solid var(--border-h); border-radius: 8px; padding: 5px;
+      box-shadow: 0 10px 28px rgba(0,0,0,.5);
+    }
+    #lang-menu.open { display: block; }
+    .lang-opt {
+      display: flex; align-items: center; gap: 9px; width: 100%; padding: 7px 8px; border: none; border-radius: 5px;
+      background: none; color: var(--text); font-size: 12px; cursor: pointer; text-align: left;
+    }
+    .lang-opt:hover { background: var(--border); }
+    .lang-opt.active { background: rgba(227,93,106,.15); }
+    .lang-opt:not(.active) .lang-code { background: var(--border-h); }
+    .lang-row { display: flex; align-items: center; gap: 8px; padding: 5px 2px; font-size: 12px; cursor: pointer; }
+    .lang-row .lang-name { flex: 1; }
+    .lang-row .lang-count { font-size: 10px; color: var(--subtle); font-variant-numeric: tabular-nums; }
+    .lang-row input:not(:checked) ~ .lang-code { background: var(--border-h); }
+    .lang-row input:not(:checked) ~ .lang-name { color: var(--muted); }
+    .preview-sep { flex-basis: 100%; border: none; border-top: 1px solid var(--border-h); margin: 6px 0 2px; }
+    .preview-lang { flex-basis: 100%; display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; color: var(--text); }
+    .preview-lang-count { font-size: 11px; font-weight: 400; color: var(--subtle); }
+
+    .step-num { cursor: help; }
+    #step-tip {
+      position: fixed; z-index: 300; display: none; width: 240px; pointer-events: none;
+      background: var(--surface2); border: 1px solid var(--border-h); border-radius: 8px;
+      padding: 10px 12px; box-shadow: 0 8px 24px rgba(0,0,0,.45); font-size: 11px; line-height: 1.55;
+    }
+    #step-tip::before {
+      content: ''; position: absolute; top: -6px; left: calc(var(--arrow-x, 50%) - 6px);
+      width: 10px; height: 10px; background: var(--surface2);
+      border-left: 1px solid var(--border-h); border-top: 1px solid var(--border-h); transform: rotate(45deg);
+    }
+    #step-tip .st-head { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; color: var(--text); font-size: 12px; }
+    #step-tip .st-desc { color: var(--muted); }
+    #step-tip .st-state { margin-top: 6px; font-size: 10px; color: var(--subtle); }
+    #step-tip .st-state.on { color: var(--green); }
     .step-arrow {
       width: 18px; height: 1px; background: var(--border); flex-shrink: 0;
     }
@@ -111,9 +166,15 @@
       background: rgba(34,197,94,.15); color: var(--green); border-color: var(--green);
     }
 
+    /* ── ICONS (Coolicons, MIT) ── */
+    .ic { width: 1.25em; height: 1.25em; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; vertical-align: -0.28em; flex-shrink: 0; }
+    .tool-btn .ic { width: 22px; height: 22px; vertical-align: middle; }
+    .hdr-btn, .rp-btn, .nav-btn, .back-btn { justify-content: center; }
+    .rp-btn .ic, .nav-btn .ic { margin: 0 2px; }
+
     /* ── CANVAS AREA ── */
     #canvas-wrapper {
-      flex: 1; overflow: auto; background: #000000;
+      flex: 1; overflow: auto; background: #3b4a63;
       display: flex; align-items: flex-start; justify-content: center; padding: 16px;
     }
     /* The raster canvas holds pencil/shape/text pixels. Buttons live as objects
@@ -121,7 +182,8 @@
     #canvas-stack { position: relative; flex-shrink: 0; }
     #display-canvas {
       cursor: crosshair; display: block;
-      box-shadow: 0 4px 32px rgba(0,0,0,.7);
+      outline: 1px solid rgba(255,255,255,.35);
+      box-shadow: 0 4px 32px rgba(0,0,0,.5);
       image-rendering: pixelated;
     }
     #overlay-canvas {
@@ -271,6 +333,8 @@
       border-bottom: 1px solid var(--border); flex-shrink: 0; gap: 10px;
     }
     #preview-header h2 { font-size: 15px; font-weight: 700; color: var(--accent-lt); flex: 1; }
+    /* Left: every screen as a thumbnail. Right: the real kiosk with the picked one on it */
+    #preview-body { flex: 1; display: flex; min-height: 0; }
     #preview-grid {
       display: flex; flex-wrap: wrap; gap: 16px; padding: 18px; overflow-y: auto; flex: 1;
       align-content: flex-start;
@@ -282,30 +346,111 @@
       border-radius: 5px; box-shadow: 0 2px 12px rgba(0,0,0,.5);
       border: 2px solid var(--border); transition: border-color .15s;
     }
-    .preview-item:hover canvas { border-color: var(--accent); }
+    .preview-item:hover canvas { border-color: var(--border-h); }
+    .preview-item.active canvas { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-glow), 0 2px 12px rgba(0,0,0,.5); }
+    .preview-item.active .preview-label { color: var(--accent-lt); }
+
+    #preview-kiosk {
+      flex: 0 0 42%; max-width: 620px; border-left: 1px solid var(--border);
+      display: flex; flex-direction: column; align-items: center; padding: 14px 18px 12px; gap: 10px; min-height: 0;
+      background: radial-gradient(ellipse at 50% 40%, #3b4a63 0%, #1b2230 75%);
+    }
+    #kiosk-stage { position: relative; flex: 1; min-height: 0; width: 100%; overflow: hidden; cursor: zoom-in; border-radius: 8px; }
+    #kiosk-stage.zoomed { cursor: grab; }
+    #kiosk-stage.panning { cursor: grabbing; }
+    #kiosk-zoom { position: absolute; inset: 0; transform-origin: 0 0; will-change: transform; }
+    #kiosk-zoom-val { font-variant-numeric: tabular-nums; min-width: 38px; text-align: right; }
+    #kiosk-img { position: absolute; height: 100%; left: 50%; top: 0; transform: translateX(-50%); display: block;
+                 filter: drop-shadow(0 18px 30px rgba(0,0,0,.55)); user-select: none; -webkit-user-drag: none; }
+    #kiosk-screen { position: absolute; left: 0; top: 0; transform-origin: 0 0; pointer-events: none; max-width: none; max-height: none; }
+    #kiosk-glare  { max-width: none; max-height: none; }
+    #kiosk-glare { position: absolute; left: 0; top: 0; transform-origin: 0 0; pointer-events: none;
+                   background: linear-gradient(115deg, rgba(255,255,255,.13) 0%, rgba(255,255,255,.04) 32%, rgba(255,255,255,0) 33%); }
+    #kiosk-caption { display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--muted); flex-shrink: 0; }
+    #kiosk-caption b { color: var(--text); }
     .preview-label { font-size: 10px; color: var(--muted); text-align: center; max-width: 90px; line-height: 1.4; }
     #preview-footer {
       display: flex; align-items: center; justify-content: flex-end; gap: 10px;
       padding: 12px 18px; border-top: 1px solid var(--border); flex-shrink: 0;
     }
+    /* ── RIGHT PANEL ACCORDION ── every section title toggles its body ── */
+    #right-panel > .rp-section > .rp-title { display: flex; align-items: center; gap: 6px; cursor: pointer; user-select: none; }
+    #right-panel > .rp-section > .rp-title:hover { color: var(--text); }
+    .rp-chev { margin-left: auto; width: 7px; height: 7px; flex-shrink: 0; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor;
+               transform: rotate(45deg); transition: transform .15s; margin-bottom: 3px; }
+    button + .rp-chev { margin-left: 8px; }
+    .rp-section.collapsed > .rp-title .rp-chev { transform: rotate(-45deg); margin-bottom: 0; }
+    .rp-section.collapsed > :not(.rp-title) { display: none !important; }
+    .rp-section.collapsed { flex: 0 0 auto !important; }
+    .rp-section.collapsed > .rp-title { margin-bottom: 0; }
+
+    /* ── THEMES (preset gallery) ── */
+    .theme-item {
+      display: flex; align-items: center; gap: 9px; width: 100%; padding: 6px 8px; margin-bottom: 5px;
+      border-radius: 6px; border: 1px solid var(--border); background: var(--bg); color: var(--text);
+      font-size: 12px; font-weight: 600; cursor: pointer; text-align: left; transition: background .12s, border-color .12s;
+    }
+    .theme-item:hover { background: var(--border); }
+    .theme-item.active { border-color: var(--accent); background: rgba(227,93,106,.15); }
+    .theme-sw { display: flex; flex-shrink: 0; border-radius: 4px; overflow: hidden; border: 1px solid rgba(255,255,255,.18); }
+    .theme-sw i { display: block; width: 14px; height: 22px; }
+    #theme-custom summary { font-size: 11px; color: var(--muted); cursor: pointer; margin: 4px 0 6px; }
+    #theme-custom input[type=color] { flex: 0 0 44px; }
+    #theme-report { font-size: 10px; line-height: 1.5; margin-top: 6px; color: var(--subtle); }
+    #theme-report.ok { color: #4ade80; }
+    #theme-report.warn { color: var(--orange, #fb923c); }
   </style>
 </head>
 <body style="display:flex;flex-direction:column;height:100vh;">
 
+<!-- Coolicons (MIT © Kryston Schwarze) — https://github.com/krystonschwarze/coolicons -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <g id="i-pencil"><path d="M4 16L15 5C15.55228 4.44772 16.44772 4.44772 17 5L19 7C19.55228 7.55228 19.55228 8.44772 19 9L8 20M12 8L16 12M8 20H4V16"/></g>
+    <g id="i-eraser"><path d="M15 16L20 11C20.55228 10.44772 20.55228 9.55228 20 9L16 5C15.44772 4.44772 14.55228 4.44772 14 5L9 10M11 20H21M9 10L15 16M9 10L4 15C3.44772 15.55228 3.44772 16.44772 4 17L7 20H11L15 16"/></g>
+    <g id="i-fill"><path d="M11 6L17 12L10 19C9.44772 19.55228 8.55228 19.55228 8 19L4 15C3.44772 14.44772 3.44772 13.55228 4 13L11 6ZM8 3L11 6M5 12H17M21 19C21 20.10457 20.10457 21 19 21C17.89543 21 17 20.10457 17 19C17 18 18 17 19 16C20 17 21 18 21 19Z"/></g>
+    <g id="i-square"><path d="M3 5C3 3.89543 3.89543 3 5 3H19C20.10457 3 21 3.89543 21 5V19C21 20.10457 20.10457 21 19 21H5C3.89543 21 3 20.10457 3 19Z"/></g>
+    <g id="i-circle"><path d="M3 12C3 16.97056 7.02944 21 12 21C16.97056 21 21 16.97056 21 12C21 7.02944 16.97056 3 12 3C7.02944 3 3 7.02944 3 12Z"/></g>
+    <g id="i-line"><path d="M6 12H18" transform="rotate(-45 12 12)"/></g>
+    <g id="i-text"><path d="M6 6V5H18V6M12 5V19M10 19H14"/></g>
+    <g id="i-button"><path d="M3 9C3 7.89543 3.89543 7 5 7H19C20.10457 7 21 7.89543 21 9V15C21 16.10457 20.10457 17 19 17H5C3.89543 17 3 16.10457 3 15Z"/></g>
+    <g id="i-undo"><path d="M5 15C5.77033 16.79744 7.20256 18.22967 9 19C10.91574 19.82103 13.08426 19.82103 15 19C16.79744 18.22967 18.22967 16.79744 19 15C19.82103 13.08426 19.82103 10.91574 19 9C18.22967 7.20256 16.79744 5.77033 15 5C13.08426 4.17897 10.91574 4.17897 9 5C7.20256 5.77033 5.77033 7.20256 5 9M11 9H5V3"/></g>
+    <g id="i-redo"><path d="M19 15C18.22967 16.79744 16.79744 18.22967 15 19C13.08426 19.82103 10.91574 19.82103 9 19C7.20256 18.22967 5.77033 16.79744 5 15C4.17897 13.08426 4.17897 10.91574 5 9C5.77033 7.20256 7.20256 5.77033 9 5C10.91574 4.17897 13.08426 4.17897 15 5C16.79744 5.77033 18.22967 7.20256 19 9M13 9H19V3"/></g>
+    <g id="i-trash"><path d="M6 6V19C6 20.10457 6.89543 21 8 21H16C17.10457 21 18 20.10457 18 19V6M4 6H20M8 6V5C8 3.89543 8.89543 3 10 3H14C15.10457 3 16 3.89543 16 5V6"/></g>
+    <g id="i-upload"><path d="M16 8L12 4L8 8M12 4V16M6 20H18"/></g>
+    <g id="i-eye"><path d="M3 12C4.51388 8.36669 8.06392 6 12 6C15.93608 6 19.48612 8.36669 21 12C19.48612 15.63331 15.93608 18 12 18C8.06392 18 4.51388 15.63331 3 12ZM10 12C10 13.10457 10.89543 14 12 14C13.10457 14 14 13.10457 14 12C14 10.89543 13.10457 10 12 10C10.89543 10 10 10.89543 10 12Z"/></g>
+    <g id="i-download"><path d="M8 12L12 16L16 12M12 16V4M6 20H18"/></g>
+    <g id="i-x"><path d="M6 6L18 18M18 6L6 18"/></g>
+    <g id="i-left"><path d="M10 7L5 12L10 17M5 12H19"/></g>
+    <g id="i-right"><path d="M14 17L19 12L14 7M19 12H5"/></g>
+  </defs>
+</svg>
+
+
 <!-- HEADER -->
 <div id="header">
-  <a class="back-btn" href="index.html">← Menu</a>
+  <a class="back-btn" href="index.html"><svg class="ic" viewBox="0 0 24 24"><use href="#i-left"/></svg> Menu</a>
   <span id="logo">🎨 Theme Builder</span>
   <span class="wip-badge">Em Construção</span>
   <div class="hdr-right">
-    <button class="hdr-btn hdr-btn-ghost" onclick="showPreview()">👁 Preview</button>
-    <button class="hdr-btn hdr-btn-green" onclick="exportZip()">⬇ Download ZIP</button>
+    <button class="hdr-btn hdr-btn-ghost" onclick="showPreview()"><svg class="ic" viewBox="0 0 24 24"><use href="#i-eye"/></svg> Preview</button>
+    <button class="hdr-btn hdr-btn-green" onclick="exportZip()"><svg class="ic" viewBox="0 0 24 24"><use href="#i-download"/></svg> Download ZIP</button>
   </div>
 </div>
 
 <!-- STEPS NAV -->
-<div id="steps-wrap">
-  <div id="steps-nav"></div>
+<div id="steps-bar">
+  <!-- Language being edited — the timeline and the canvas below belong to it -->
+  <div id="lang-switch">
+    <button id="lang-btn" onclick="toggleLangMenu(event)" title="Linguagem em edição">
+      <span class="lang-btn-k">Linguagem</span>
+      <span class="lang-btn-v"><span id="lang-cur" class="lang-code">EN</span><span class="lang-caret"></span></span>
+    </button>
+    <div id="lang-menu" onclick="event.stopPropagation()"></div>
+  </div>
+  <div id="steps-wrap">
+    <div id="steps-nav"></div>
+  </div>
 </div>
 
 <!-- MAIN -->
@@ -315,16 +460,16 @@
   <div id="toolbar">
     <div class="tool-grid">
       <button class="tool-btn" data-tool="select" title="Select / Move (V)" style="font-size:18px;">↖</button>
-      <button class="tool-btn active" data-tool="pencil" title="Pencil (P)">✏️</button>
-      <button class="tool-btn" data-tool="eraser"  title="Eraser (E)">◻</button>
-      <button class="tool-btn" data-tool="fill"    title="Fill (F)">🪣</button>
+      <button class="tool-btn active" data-tool="pencil" title="Pencil (P)"><svg class="ic" viewBox="0 0 24 24"><use href="#i-pencil"/></svg></button>
+      <button class="tool-btn" data-tool="eraser"  title="Eraser (E)"><svg class="ic" viewBox="0 0 24 24"><use href="#i-eraser"/></svg></button>
+      <button class="tool-btn" data-tool="fill"    title="Fill (F)"><svg class="ic" viewBox="0 0 24 24"><use href="#i-fill"/></svg></button>
       <div class="tool-sep"></div>
-      <button class="tool-btn" data-tool="rect"    title="Rectangle (R)">▭</button>
-      <button class="tool-btn" data-tool="ellipse" title="Ellipse (O)">⬭</button>
-      <button class="tool-btn" data-tool="line"    title="Line (L)">╱</button>
-      <button class="tool-btn" data-tool="text"    title="Text (T)" style="font-weight:700;font-size:14px;">T</button>
+      <button class="tool-btn" data-tool="rect"    title="Rectangle (R)"><svg class="ic" viewBox="0 0 24 24"><use href="#i-square"/></svg></button>
+      <button class="tool-btn" data-tool="ellipse" title="Ellipse (O)"><svg class="ic" viewBox="0 0 24 24"><use href="#i-circle"/></svg></button>
+      <button class="tool-btn" data-tool="line"    title="Line (L)"><svg class="ic" viewBox="0 0 24 24"><use href="#i-line"/></svg></button>
+      <button class="tool-btn" data-tool="text"    title="Text (T)"><svg class="ic" viewBox="0 0 24 24"><use href="#i-text"/></svg></button>
       <div class="tool-sep"></div>
-      <button class="tool-btn" data-tool="button" title="Button (B)" style="font-weight:800;font-size:9px;letter-spacing:-.3px;line-height:1.1;">BTN</button>
+      <button class="tool-btn" data-tool="button" title="Button (B)"><svg class="ic" viewBox="0 0 24 24"><use href="#i-button"/></svg></button>
     </div>
 
     <div class="tool-bottom">
@@ -346,6 +491,41 @@
   <!-- RIGHT PANEL -->
   <div id="right-panel">
 
+    <!-- Themes: ready-made looks. Applying one builds Background + "Theme UI" layers
+         whose pieces are all ordinary editable objects. -->
+    <div class="rp-section" id="rp-themes">
+      <div class="rp-title">Themes</div>
+      <div id="theme-list"></div>
+      <div class="rp-row" style="margin-top:6px;">
+        <span class="rp-label">Aplicar em</span>
+        <select class="bm-input sel-num" id="theme-scope">
+          <option value="all">Todas as telas</option>
+          <option value="one">Só esta tela</option>
+        </select>
+      </div>
+      <details id="theme-custom">
+        <summary>Personalizar cores</summary>
+        <div class="rp-row"><span class="rp-label">Cabeçalho</span><input type="color" id="th-header"></div>
+        <div class="rp-row"><span class="rp-label">Fundo</span><input type="color" id="th-bg"></div>
+        <div class="rp-row"><span class="rp-label">Botão principal</span><input type="color" id="th-btn"></div>
+        <div class="rp-row"><span class="rp-label">Destaque</span><input type="color" id="th-accent"></div>
+        <div style="font-size:10px;color:var(--subtle);line-height:1.5;">
+          Mudar uma cor refaz as telas do tema. Edições manuais feitas depois de aplicar são substituídas (Ctrl+Z desfaz).
+        </div>
+      </details>
+      <div id="theme-report"></div>
+    </div>
+
+    <!-- Languages the kiosk will ship with. Each one keeps its own screens. -->
+    <div class="rp-section" id="rp-langs">
+      <div class="rp-title">Linguagens</div>
+      <div id="lang-list"></div>
+      <div style="font-size:10px;color:var(--subtle);line-height:1.5;margin-top:4px;">
+        Cada linguagem tem suas próprias telas. Troque a que está em edição no botão à esquerda das etapas.
+        Desmarcar não apaga nada — as telas voltam se marcar de novo.
+      </div>
+    </div>
+
     <!-- Layers: everything else in this panel acts on the ACTIVE layer -->
     <div class="rp-section">
       <div class="rp-title" style="display:flex;align-items:center;gap:6px;">
@@ -357,7 +537,7 @@
       <div class="rp-btn-group" style="margin-top:6px;">
         <button class="rp-btn" id="layer-up"   title="Move layer up">▲</button>
         <button class="rp-btn" id="layer-down" title="Move layer down">▼</button>
-        <button class="rp-btn danger" id="layer-del" title="Delete layer">🗑</button>
+        <button class="rp-btn danger" id="layer-del" title="Delete layer"><svg class="ic" viewBox="0 0 24 24"><use href="#i-trash"/></svg></button>
       </div>
       <div class="rp-row" style="margin-top:8px;">
         <span class="rp-label">Opacity</span>
@@ -422,7 +602,7 @@
         <button class="rp-btn" onclick="raiseSelected(-1)" title="Send backward">▼ Back</button>
       </div>
       <button class="rp-btn" onclick="duplicateSelected()">⧉ Duplicate</button>
-      <button class="rp-btn danger" onclick="deleteSelected()">🗑 Delete</button>
+      <button class="rp-btn danger" onclick="deleteSelected()"><svg class="ic" viewBox="0 0 24 24"><use href="#i-trash"/></svg> Delete</button>
       <div style="font-size:10px;color:var(--subtle);line-height:1.5;margin-top:2px;">
         Drag to move, corners to resize.<br>
         Arrows nudge 1px (Shift 10) and ignore snap.<br>Del removes.
@@ -452,13 +632,13 @@
         <option value="diag">Diagonal ↘</option>
         <option value="radial">Radial (center)</option>
       </select>
-      <button class="rp-btn" onclick="applyGradient()">⬛ Apply Gradient</button>
+      <button class="rp-btn" onclick="applyGradient()"><svg class="ic" viewBox="0 0 24 24"><use href="#i-square"/></svg> Apply Gradient</button>
     </div>
 
     <div class="rp-section">
       <div class="rp-title">Image</div>
       <label class="rp-btn" style="cursor:pointer;">
-        ⬆ Upload Image
+        <svg class="ic" viewBox="0 0 24 24"><use href="#i-upload"/></svg> Upload Image
         <input type="file" accept="image/*" id="img-upload" style="display:none">
       </label>
       <div style="font-size:10px;color:var(--subtle);line-height:1.5;">
@@ -487,19 +667,14 @@
     <div class="rp-section">
       <div class="rp-title">Undo / Redo</div>
       <div class="rp-btn-group">
-        <button class="rp-btn" id="btn-undo" onclick="undo()">↩ Undo</button>
-        <button class="rp-btn" id="btn-redo" onclick="redo()">↪ Redo</button>
+        <button class="rp-btn" id="btn-undo" onclick="undo()"><svg class="ic" viewBox="0 0 24 24"><use href="#i-undo"/></svg> Undo</button>
+        <button class="rp-btn" id="btn-redo" onclick="redo()"><svg class="ic" viewBox="0 0 24 24"><use href="#i-redo"/></svg> Redo</button>
       </div>
     </div>
 
     <div class="rp-section">
       <div class="rp-title">Canvas</div>
-      <button class="rp-btn danger" onclick="clearCanvas()">🗑 Clear Screen</button>
-    </div>
-
-    <div class="rp-section" style="flex:1;">
-      <div class="rp-title">Step Info</div>
-      <div id="step-desc" style="font-size:11px;color:var(--muted);line-height:1.6;"></div>
+      <button class="rp-btn danger" onclick="clearCanvas()"><svg class="ic" viewBox="0 0 24 24"><use href="#i-trash"/></svg> Clear Screen</button>
     </div>
 
   </div>
@@ -507,9 +682,9 @@
 
 <!-- BOTTOM BAR -->
 <div id="bottom-bar">
-  <button class="nav-btn" id="btn-prev" onclick="prevStep()">← Prev</button>
+  <button class="nav-btn" id="btn-prev" onclick="prevStep()"><svg class="ic" viewBox="0 0 24 24"><use href="#i-left"/></svg> Prev</button>
   <span id="step-info"></span>
-  <button class="nav-btn primary" id="btn-next" onclick="nextStep()">Next →</button>
+  <button class="nav-btn primary" id="btn-next" onclick="nextStep()">Next <svg class="ic" viewBox="0 0 24 24"><use href="#i-right"/></svg></button>
 </div>
 
 <!-- PREVIEW OVERLAY -->
@@ -517,12 +692,29 @@
   <div id="preview-panel">
     <div id="preview-header">
       <h2>👁 Preview — Todas as Telas</h2>
-      <button class="hdr-btn hdr-btn-ghost" onclick="closePreview()" style="margin-left:auto;">✕ Fechar</button>
+      <button class="hdr-btn hdr-btn-ghost" onclick="closePreview()" style="margin-left:auto;"><svg class="ic" viewBox="0 0 24 24"><use href="#i-x"/></svg> Fechar</button>
     </div>
-    <div id="preview-grid"></div>
+    <div id="preview-body">
+      <div id="preview-grid"></div>
+      <div id="preview-kiosk">
+        <div id="kiosk-stage" title="Role para dar zoom · arraste para mover · duplo clique volta a 100%">
+          <div id="kiosk-zoom">
+            <img id="kiosk-img" src="assets/kiosk-frame.png" alt="Sacoa kiosk">
+            <canvas id="kiosk-screen" width="1080" height="1920"></canvas>
+            <div id="kiosk-glare"></div>
+          </div>
+        </div>
+        <div id="kiosk-caption">
+          <span id="kiosk-step-name"></span>
+          <span id="kiosk-zoom-val">100%</span>
+          <button class="hdr-btn hdr-btn-ghost" onclick="resetKioskZoom()" title="Voltar a 100%">100%</button>
+          <button class="hdr-btn hdr-btn-ghost" onclick="editPreviewStep()"><svg class="ic" viewBox="0 0 24 24"><use href="#i-pencil"/></svg> Editar esta tela</button>
+        </div>
+      </div>
+    </div>
     <div id="preview-footer">
-      <button class="hdr-btn hdr-btn-ghost" onclick="closePreview()">← Voltar e Editar</button>
-      <button class="hdr-btn hdr-btn-green" onclick="exportZip()">⬇ Download ZIP</button>
+      <button class="hdr-btn hdr-btn-ghost" onclick="closePreview()"><svg class="ic" viewBox="0 0 24 24"><use href="#i-left"/></svg> Voltar e Editar</button>
+      <button class="hdr-btn hdr-btn-green" onclick="exportZip()"><svg class="ic" viewBox="0 0 24 24"><use href="#i-download"/></svg> Download ZIP</button>
     </div>
   </div>
 </div>
@@ -765,19 +957,52 @@ function drawButtonObj(c, b, scale) {
     c.shadowBlur    = 36 * scale;
     c.shadowOffsetY = 14 * scale;
   }
-  c.fillStyle = b.fill;
+  // Optional extras (set by the Themes engine; plain buttons ignore them):
+  //   fill2  → vertical gradient fill → fill2     border/borderW → outline
+  //   gloss  → soft highlight on the top half      tshadow → shadow under the label
+  //   align:'left' → label starts at the left edge instead of centring
+  const rad = Math.min(b.radius, b.w / 2, b.h / 2) * scale;
+  if (b.fill2) {
+    const g = c.createLinearGradient(0, b.y * scale, 0, (b.y + b.h) * scale);
+    g.addColorStop(0, b.fill); g.addColorStop(1, b.fill2);
+    c.fillStyle = g;
+  } else {
+    c.fillStyle = b.fill;
+  }
   c.beginPath();
-  c.roundRect(b.x * scale, b.y * scale, b.w * scale, b.h * scale,
-              Math.min(b.radius, b.w / 2, b.h / 2) * scale);
+  c.roundRect(b.x * scale, b.y * scale, b.w * scale, b.h * scale, rad);
   c.fill();
   c.shadowColor = 'transparent'; c.shadowBlur = 0; c.shadowOffsetY = 0;
+  if (b.gloss) {
+    c.fillStyle = 'rgba(255,255,255,.18)';
+    c.beginPath();
+    c.roundRect((b.x + 8) * scale, (b.y + 6) * scale, (b.w - 16) * scale, b.h * .42 * scale,
+                Math.max(0, rad - 6 * scale));
+    c.fill();
+  }
+  if (b.border) {
+    c.strokeStyle = b.border;
+    c.lineWidth   = Math.max(1, (b.borderW || 4) * scale);
+    c.beginPath();
+    c.roundRect(b.x * scale, b.y * scale, b.w * scale, b.h * scale, rad);
+    c.stroke();
+  }
   if (b.text) {
     c.fillStyle    = b.tcolor;
     c.font         = `${b.fweight} ${b.fsize * scale}px Arial`;
-    c.textAlign    = 'center';
     c.textBaseline = 'middle';
-    c.fillText(b.text, (b.x + b.w / 2) * scale, (b.y + b.h / 2) * scale,
-               Math.max(1, (b.w - 30) * scale));
+    if (b.tshadow) {
+      c.shadowColor = 'rgba(0,0,0,.45)';
+      c.shadowBlur = 6 * scale; c.shadowOffsetY = 3 * scale;
+    }
+    if (b.align === 'left') {
+      c.textAlign = 'left';
+      c.fillText(b.text, b.x * scale, (b.y + b.h / 2) * scale, Math.max(1, b.w * scale));
+    } else {
+      c.textAlign = 'center';
+      c.fillText(b.text, (b.x + b.w / 2) * scale, (b.y + b.h / 2) * scale,
+                 Math.max(1, (b.w - 30) * scale));
+    }
   }
   c.restore();
 }
@@ -829,8 +1054,9 @@ function hitObject(x, y) {
 /* ═══════════════════════════════════════════
    COMPOSITE — layers → the visible canvas
 ═══════════════════════════════════════════ */
-function renderStepInto(c, stepId, scale) {
-  const st = layersByStep[stepId];
+// `store` lets the preview/export read another language's screens (see LANGUAGES)
+function renderStepInto(c, stepId, scale, store) {
+  const st = (store ? store.layersByStep : layersByStep)[stepId];
   if (!st) return;
   st.layers.forEach(l => {
     if (!l.visible || l.opacity <= 0) return;
@@ -1033,7 +1259,7 @@ function renderLayersPanel() {
 
     const eye = document.createElement('button');
     eye.className   = 'layer-eye' + (l.visible ? '' : ' off');
-    eye.textContent = l.visible ? '👁' : '🚫';
+    eye.innerHTML = l.visible ? '<svg class="ic" viewBox="0 0 24 24"><use href="#i-eye"/></svg>' : '🚫';
     eye.title       = l.visible ? 'Hide layer' : 'Show layer';
     eye.addEventListener('click', e => {
       e.stopPropagation();
@@ -1148,7 +1374,6 @@ function loadStep(idx) {
   updateStepNav();
   updateBottomBar();
   updateUndoButtons();
-  document.getElementById('step-desc').textContent = step.desc;
   document.querySelector('.step-btn.active')?.scrollIntoView({ behavior:'smooth', inline:'center', block:'nearest' });
 }
 
@@ -1793,7 +2018,9 @@ function updateBottomBar() {
   const s = STEPS[currentIdx];
   document.getElementById('step-info').textContent = `${s.icon}  ${currentIdx+1} / ${STEPS.length}  —  ${s.name}`;
   document.getElementById('btn-prev').disabled = currentIdx === 0;
-  document.getElementById('btn-next').textContent = currentIdx === STEPS.length-1 ? '👁 Preview →' : 'Next →';
+  document.getElementById('btn-next').innerHTML = currentIdx === STEPS.length-1
+    ? '<svg class="ic" viewBox="0 0 24 24"><use href="#i-eye"/></svg> Preview <svg class="ic" viewBox="0 0 24 24"><use href="#i-right"/></svg>'
+    : 'Next <svg class="ic" viewBox="0 0 24 24"><use href="#i-right"/></svg>';
   document.getElementById('btn-next').className = 'nav-btn primary';
 }
 
@@ -1813,8 +2040,40 @@ function renderStepNav() {
     btn.className = buildStepClass(i);
     btn.innerHTML = `<span class="step-num">${i+1}</span><span>${step.name}</span>`;
     btn.onclick = () => loadStep(i);
+    // Step info lives in a hover card on the numbered icon (was a panel section)
+    const num = btn.querySelector('.step-num');
+    num.addEventListener('mouseenter', () => showStepTip(i, num));
+    num.addEventListener('mouseleave', hideStepTip);
     nav.appendChild(btn);
   });
+}
+
+// One floating card for all steps. It lives on <body> because #steps-wrap
+// scrolls horizontally and would clip anything that hangs below it.
+function showStepTip(i, anchor) {
+  let tip = document.getElementById('step-tip');
+  if (!tip) {
+    tip = document.createElement('div');
+    tip.id = 'step-tip';
+    document.body.appendChild(tip);
+  }
+  const s = STEPS[i];
+  const done = stepHasContent(s);
+  tip.innerHTML =
+    `<div class="st-head"><span>${s.icon}</span><b>${i + 1}. ${s.name}</b></div>` +
+    `<div class="st-desc">${s.desc}</div>` +
+    `<div class="st-state ${done ? 'on' : ''}">${done ? '✓ Tela editada' : 'Tela vazia'}${i === currentIdx ? ' · tela atual' : ''}</div>`;
+  tip.style.display = 'block';
+  const r = anchor.getBoundingClientRect();
+  const w = tip.offsetWidth;
+  const x = Math.max(8, Math.min(window.innerWidth - w - 8, r.left + r.width / 2 - w / 2));
+  tip.style.left = x + 'px';
+  tip.style.top  = (r.bottom + 10) + 'px';
+  tip.style.setProperty('--arrow-x', (r.left + r.width / 2 - x) + 'px');
+}
+function hideStepTip() {
+  const tip = document.getElementById('step-tip');
+  if (tip) tip.style.display = 'none';
 }
 
 function buildStepClass(i) {
@@ -1827,6 +2086,7 @@ function updateStepNav() {
   document.querySelectorAll('.step-btn').forEach((btn, i) => {
     btn.className = buildStepClass(i);
   });
+  if (document.getElementById('lang-list')) renderLangUI();   // keeps the "n/13" counts live
   document.querySelector('.step-btn.active')
     ?.scrollIntoView({ behavior:'smooth', inline:'center', block:'nearest' });
 }
@@ -1953,46 +2213,199 @@ function showPreview() {
   const grid = document.getElementById('preview-grid');
   grid.innerHTML = '';
 
-  STEPS.forEach(step => {
-    const wrap  = document.createElement('div');
-    wrap.className = 'preview-item';
-    wrap.title = step.name;
+  // One block per enabled language, separated by a horizontal rule
+  langEnabled.forEach((lang, li) => {
+    const store = storeOf(lang);
+    if (li > 0) { const hr = document.createElement('hr'); hr.className = 'preview-sep'; grid.appendChild(hr); }
+    const head = document.createElement('div');
+    head.className = 'preview-lang';
+    const n = STEPS.filter(s => stepHasContent(s, store)).length;
+    head.innerHTML = `<span class="lang-code">${lang}</span>${langName(lang)}<span class="preview-lang-count">${n}/${STEPS.length} telas</span>`;
+    grid.appendChild(head);
 
-    const c = document.createElement('canvas');
-    c.width = 108; c.height = 192;
-    const cctx = c.getContext('2d');
+    STEPS.forEach((step, idx) => {
+      const wrap  = document.createElement('div');
+      wrap.className = 'preview-item';
+      wrap.title = `${step.name} — ${langName(lang)}`;
 
-    // Same layer walk as the export, just scaled down — the thumbnail cannot
-    // drift from the PNG because both go through renderStepInto.
-    if (stepHasContent(step)) {
-      renderStepInto(cctx, step.id, 108 / CANVAS_W);
-    } else {
-      cctx.fillStyle = '#000000';
-      cctx.fillRect(0, 0, 108, 192);
-      cctx.fillStyle = 'rgba(255,255,255,.1)';
-      cctx.font = '11px Arial';
-      cctx.textAlign = 'center';
-      cctx.fillText('Empty', 54, 100);
-    }
+      const c = document.createElement('canvas');
+      c.width = 108; c.height = 192;
+      const cctx = c.getContext('2d');
 
-    // Click preview item → go to that step
-    wrap.onclick = () => { closePreview(); loadStep(STEPS.indexOf(step)); };
+      // Same layer walk as the export, just scaled down — the thumbnail cannot
+      // drift from the PNG because both go through renderStepInto.
+      if (stepHasContent(step, store)) {
+        renderStepInto(cctx, step.id, 108 / CANVAS_W, store);
+      } else {
+        cctx.fillStyle = '#000000';
+        cctx.fillRect(0, 0, 108, 192);
+        cctx.fillStyle = 'rgba(255,255,255,.1)';
+        cctx.font = '11px Arial';
+        cctx.textAlign = 'center';
+        cctx.fillText('Empty', 54, 100);
+      }
 
-    const label = document.createElement('div');
-    label.className = 'preview-label';
-    label.textContent = `${step.icon} ${step.name}`;
+      // Click → show it on the kiosk; double-click → open it in the editor
+      wrap.onclick    = () => showOnKiosk(idx, lang);
+      wrap.ondblclick = () => { closePreview(); switchLang(lang); loadStep(idx); };
+      wrap.dataset.idx  = idx;
+      wrap.dataset.lang = lang;
 
-    wrap.appendChild(c);
-    wrap.appendChild(label);
-    grid.appendChild(wrap);
+      const label = document.createElement('div');
+      label.className = 'preview-label';
+      label.textContent = `${step.icon} ${step.name}`;
+
+      wrap.appendChild(c);
+      wrap.appendChild(label);
+      grid.appendChild(wrap);
+    });
   });
 
   document.getElementById('preview-overlay').style.display = 'flex';
+  showOnKiosk(currentIdx, curLang);
 }
 
 function closePreview() {
   document.getElementById('preview-overlay').style.display = 'none';
 }
+
+/* ── Kiosk mock-up ─────────────────────────────────────────────────────────
+   The photo (assets/kiosk-frame.png, 1000×1778, from the Sacoa brochure) shows
+   the touchscreen slightly in perspective, so the screen canvas is mapped onto
+   its four measured corners with a homography (CSS matrix3d) rather than a
+   plain rectangle. Corners are in the photo's own pixels.
+─────────────────────────────────────────────────────────────────────────── */
+const KIOSK_IMG_W = 1000;
+const KIOSK_SCREEN = [[329.5, 383], [585, 377], [584, 883.5], [329.5, 879.5]];   // TL, TR, BR, BL
+let _kioskIdx = 0;
+
+// Solves the 8 unknowns of the projective map from the 4 src points to the 4 dst points
+function _homography(src, dst) {
+  const A = [], b = [];
+  for (let i = 0; i < 4; i++) {
+    const [x, y] = src[i], [u, v] = dst[i];
+    A.push([x, y, 1, 0, 0, 0, -x * u, -y * u]); b.push(u);
+    A.push([0, 0, 0, x, y, 1, -x * v, -y * v]); b.push(v);
+  }
+  for (let c = 0; c < 8; c++) {                       // Gauss-Jordan with partial pivoting
+    let p = c;
+    for (let r = c + 1; r < 8; r++) if (Math.abs(A[r][c]) > Math.abs(A[p][c])) p = r;
+    [A[c], A[p]] = [A[p], A[c]]; [b[c], b[p]] = [b[p], b[c]];
+    for (let r = 0; r < 8; r++) {
+      if (r === c) continue;
+      const f = A[r][c] / A[c][c];
+      for (let k = c; k < 8; k++) A[r][k] -= f * A[c][k];
+      b[r] -= f * b[c];
+    }
+  }
+  const h = b.map((v, i) => v / A[i][i]);
+  return `matrix3d(${h[0]},${h[3]},0,${h[6]},${h[1]},${h[4]},0,${h[7]},0,0,1,0,${h[2]},${h[5]},0,1)`;
+}
+
+function layoutKiosk() {
+  const img = document.getElementById('kiosk-img');
+  const stage = document.getElementById('kiosk-stage');
+  if (!img.complete || !img.naturalWidth || !stage.clientHeight) return;
+  const s  = img.clientWidth / KIOSK_IMG_W;
+  const ox = img.offsetLeft - img.clientWidth / 2;   // left:50% + translateX(-50%)
+  const oy = img.offsetTop;
+  const dst = KIOSK_SCREEN.map(([x, y]) => [ox + x * s, oy + y * s]);
+  const scr = document.getElementById('kiosk-screen');
+  const W = scr.width, H = scr.height;
+  const m = _homography([[0, 0], [W, 0], [W, H], [0, H]], dst);
+  scr.style.width = W + 'px'; scr.style.height = H + 'px'; scr.style.transform = m;
+  const gl = document.getElementById('kiosk-glare');
+  gl.style.width = W + 'px'; gl.style.height = H + 'px'; gl.style.transform = m;
+}
+
+function showOnKiosk(idx, lang) {
+  _kioskIdx  = idx;
+  _kioskLang = lang || _kioskLang || curLang;
+  const store = storeOf(_kioskLang);
+  const step = STEPS[idx];
+  const scr  = document.getElementById('kiosk-screen');
+  const c    = scr.getContext('2d');
+  c.setTransform(1, 0, 0, 1, 0, 0);
+  c.fillStyle = '#000000';
+  c.fillRect(0, 0, scr.width, scr.height);
+  if (stepHasContent(step, store)) {
+    renderStepInto(c, step.id, scr.width / CANVAS_W, store);
+  } else {
+    c.fillStyle = 'rgba(255,255,255,.25)';
+    c.font = `600 ${Math.round(scr.width * .063)}px Arial`;
+    c.textAlign = 'center';
+    c.fillText('Tela vazia', scr.width / 2, scr.height / 2);
+  }
+  document.querySelectorAll('#preview-grid .preview-item').forEach(el =>
+    el.classList.toggle('active', +el.dataset.idx === idx && el.dataset.lang === _kioskLang));
+  document.getElementById('kiosk-step-name').innerHTML =
+    `<span class="lang-code">${_kioskLang}</span> ${step.icon} <b>${step.name}</b> &nbsp;·&nbsp; ${idx + 1}/${STEPS.length}`;
+  layoutKiosk();
+}
+
+let _kioskLang = null;
+function editPreviewStep() { closePreview(); switchLang(_kioskLang); loadStep(_kioskIdx); }
+
+/* ── Kiosk zoom: wheel zooms around the cursor, drag pans, double-click resets ── */
+const KZ_MAX = 8;
+let _kz = { s: 1, x: 0, y: 0 }, _kpan = null;
+
+function applyKioskZoom() {
+  const st = document.getElementById('kiosk-stage');
+  const W = st.clientWidth, H = st.clientHeight;
+  // keep the zoomed content covering the stage, so it can never be dragged away
+  _kz.x = Math.min(0, Math.max(W - W * _kz.s, _kz.x));
+  _kz.y = Math.min(0, Math.max(H - H * _kz.s, _kz.y));
+  document.getElementById('kiosk-zoom').style.transform = `translate(${_kz.x}px,${_kz.y}px) scale(${_kz.s})`;
+  st.classList.toggle('zoomed', _kz.s > 1.001);
+  document.getElementById('kiosk-zoom-val').textContent = Math.round(_kz.s * 100) + '%';
+}
+
+function resetKioskZoom() { _kz = { s: 1, x: 0, y: 0 }; applyKioskZoom(); }
+
+(function () {
+  const st = document.getElementById('kiosk-stage');
+  st.addEventListener('wheel', e => {
+    e.preventDefault();
+    const r  = st.getBoundingClientRect();
+    const mx = e.clientX - r.left, my = e.clientY - r.top;
+    const ns = Math.min(KZ_MAX, Math.max(1, _kz.s * Math.exp(-e.deltaY * 0.0015)));
+    // the point under the cursor stays put while the scale changes
+    _kz.x = mx - (mx - _kz.x) * (ns / _kz.s);
+    _kz.y = my - (my - _kz.y) * (ns / _kz.s);
+    _kz.s = ns;
+    applyKioskZoom();
+  }, { passive: false });
+  st.addEventListener('mousedown', e => {
+    if (e.button !== 0 || _kz.s <= 1.001) return;
+    e.preventDefault();
+    _kpan = { sx: e.clientX, sy: e.clientY, x: _kz.x, y: _kz.y };
+    st.classList.add('panning');
+  });
+  window.addEventListener('mousemove', e => {
+    if (!_kpan) return;
+    _kz.x = _kpan.x + e.clientX - _kpan.sx;
+    _kz.y = _kpan.y + e.clientY - _kpan.sy;
+    applyKioskZoom();
+  });
+  window.addEventListener('mouseup', () => { _kpan = null; st.classList.remove('panning'); });
+  st.addEventListener('dblclick', resetKioskZoom);
+})();
+
+document.getElementById('kiosk-img').addEventListener('load', layoutKiosk);
+window.addEventListener('resize', () => {
+  if (document.getElementById('preview-overlay').style.display === 'flex') layoutKiosk();
+});
+// ← / → walk the screens while the preview is open
+document.addEventListener('keydown', e => {
+  if (document.getElementById('preview-overlay').style.display !== 'flex') return;
+  if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+    e.preventDefault(); e.stopImmediatePropagation();
+    showOnKiosk((_kioskIdx + (e.key === 'ArrowRight' ? 1 : STEPS.length - 1)) % STEPS.length);
+  } else if (e.key === 'Escape') {
+    closePreview();
+  }
+}, true);
 
 // Close on backdrop click
 document.getElementById('preview-overlay').addEventListener('click', e => {
@@ -2000,47 +2413,142 @@ document.getElementById('preview-overlay').addEventListener('click', e => {
 });
 
 /* ═══════════════════════════════════════════
+   LANGUAGES
+   Every language owns a full copy of the editor state (layers per step + undo/
+   redo). The globals layersByStep / undoStacks / redoStacks always hold the
+   ACTIVE language — switching parks them in langStores and loads the other
+   one in place, so every tool keeps working without knowing languages exist.
+   Parked languages are never discarded, even when unticked in "Linguagens".
+═══════════════════════════════════════════ */
+const LANGS = [
+  { id: 'EN', name: 'English',   short: 'EN' },
+  { id: 'PT', name: 'Português', short: 'PT' },
+  { id: 'ES', name: 'Español',   short: 'ES' },
+];
+let langEnabled = ['EN'];
+let curLang     = 'EN';
+const langStores = {};      // parked (inactive) languages only
+
+function _blankStore() {
+  const u = {}, r = {};
+  STEPS.forEach(s => { u[s.id] = []; r[s.id] = []; });
+  return { layersByStep: {}, undoStacks: u, redoStacks: r };
+}
+function storeOf(lang) {
+  if (lang === curLang) return { layersByStep, undoStacks, redoStacks };
+  return langStores[lang] || (langStores[lang] = _blankStore());
+}
+function _refill(target, src) {
+  Object.keys(target).forEach(k => delete target[k]);
+  Object.assign(target, src);
+}
+function langName(id) { return (LANGS.find(l => l.id === id) || {}).name || id; }
+
+function switchLang(lang, opts) {
+  if (lang === curLang) return;
+  langStores[curLang] = { layersByStep: Object.assign({}, layersByStep),
+                          undoStacks:   Object.assign({}, undoStacks),
+                          redoStacks:   Object.assign({}, redoStacks) };
+  const next = langStores[lang] || _blankStore();
+  delete langStores[lang];
+  _refill(layersByStep, next.layersByStep);
+  _refill(undoStacks,   next.undoStacks);
+  _refill(redoStacks,   next.redoStacks);
+  curLang = lang;
+  selectedObjId = null;
+  if (!(opts && opts.quiet)) { loadStep(currentIdx); renderLangUI(); }
+}
+
+function renderLangUI() {
+  // right panel checkboxes
+  const box = document.getElementById('lang-list');
+  box.innerHTML = '';
+  LANGS.forEach(l => {
+    const row = document.createElement('label');
+    row.className = 'lang-row';
+    const on = langEnabled.includes(l.id);
+    const filled = STEPS.filter(s => stepHasContent(s, storeOf(l.id))).length;
+    row.innerHTML = `<input type="checkbox" ${on ? 'checked' : ''}><span class="lang-code">${l.short}</span>` +
+                    `<span class="lang-name">${l.name}</span><span class="lang-count">${filled}/${STEPS.length}</span>`;
+    row.querySelector('input').addEventListener('change', e => toggleLang(l.id, e.target.checked, e.target));
+    box.appendChild(row);
+  });
+  // timeline switcher
+  document.getElementById('lang-cur').textContent = curLang;
+  const menu = document.getElementById('lang-menu');
+  menu.innerHTML = '';
+  langEnabled.forEach(id => {
+    const b = document.createElement('button');
+    b.className = 'lang-opt' + (id === curLang ? ' active' : '');
+    b.innerHTML = `<span class="lang-code">${id}</span>${langName(id)}`;
+    b.addEventListener('click', () => { closeLangMenu(); switchLang(id); });
+    menu.appendChild(b);
+  });
+  document.getElementById('lang-btn').classList.toggle('single', langEnabled.length < 2);
+}
+
+function toggleLang(id, on, input) {
+  if (!on && langEnabled.length === 1) {               // at least one must stay
+    input.checked = true;
+    alert('Mantenha pelo menos uma linguagem selecionada.');
+    return;
+  }
+  langEnabled = on ? LANGS.map(l => l.id).filter(x => x === id || langEnabled.includes(x))
+                   : langEnabled.filter(x => x !== id);
+  if (!langEnabled.includes(curLang)) switchLang(langEnabled[0]);
+  renderLangUI();
+}
+
+function toggleLangMenu(e) {
+  e.stopPropagation();
+  document.getElementById('lang-menu').classList.toggle('open');
+}
+function closeLangMenu() { document.getElementById('lang-menu').classList.remove('open'); }
+document.addEventListener('click', closeLangMenu);
+
+/* ═══════════════════════════════════════════
    EXPORT ZIP
 ═══════════════════════════════════════════ */
 // Flattens every visible layer of a step — rasters and objects, in order —
 // into one 1080×1920 PNG. Synchronous: the layers are live canvases already.
-function compositeStep(stepId) {
+function compositeStep(stepId, store) {
   const off  = document.createElement('canvas');
   off.width  = CANVAS_W;
   off.height = CANVAS_H;
   const c = off.getContext('2d');
   c.fillStyle = '#000000';
   c.fillRect(0, 0, CANVAS_W, CANVAS_H);
-  renderStepInto(c, stepId, 1);
+  renderStepInto(c, stepId, 1, store);
   return off.toDataURL('image/png');
 }
 
 // A step counts as worked on once it has been edited past its initial state,
-// or once any layer carries an object.
-function stepHasContent(s) {
-  const st = layersByStep[s.id];
+// or once any layer carries an object. `store` = another language (optional).
+function stepHasContent(s, store) {
+  const st = (store ? store.layersByStep : layersByStep)[s.id];
   if (!st) return false;
   if (st.layers.some(l => l.objects.length)) return true;
-  return (undoStacks[s.id] || []).length > 1;
+  return ((store ? store.undoStacks : undoStacks)[s.id] || []).length > 1;
 }
 
+// One folder per enabled language: sacoa-theme/EN/start.png, sacoa-theme/PT/…
 async function exportZip() {
-  const done = STEPS.filter(stepHasContent);
-  if (!done.length) { alert('Nenhuma tela foi criada ainda.'); return; }
+  const total = langEnabled.reduce((n, l) => n + STEPS.filter(s => stepHasContent(s, storeOf(l))).length, 0);
+  if (!total) { alert('Nenhuma tela foi criada ainda.'); return; }
 
   const zip    = new JSZip();
   const folder = zip.folder('sacoa-theme');
+  const manifest = { languages: langEnabled.slice(), screens: {} };
 
-  for (const step of done) {
-    folder.file(`${step.id}.png`, compositeStep(step.id).split(',')[1], { base64: true });
+  for (const lang of langEnabled) {
+    const store = storeOf(lang);
+    const sub   = folder.folder(lang);
+    manifest.screens[lang] = STEPS.map(s => {
+      const has = stepHasContent(s, store);
+      if (has) sub.file(`${s.id}.png`, compositeStep(s.id, store).split(',')[1], { base64: true });
+      return { id: s.id, name: s.name, file: has ? `${lang}/${s.id}.png` : null };
+    });
   }
-
-  // Also add a manifest JSON
-  const manifest = STEPS.map(s => ({
-    id:   s.id,
-    name: s.name,
-    file: stepHasContent(s) ? `${s.id}.png` : null,
-  }));
   folder.file('manifest.json', JSON.stringify(manifest, null, 2));
 
   const blob = await zip.generateAsync({ type:'blob', compression:'DEFLATE', compressionOptions:{ level:6 } });
@@ -2050,6 +2558,484 @@ async function exportZip() {
   a.download = 'sacoa-theme.zip';
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 2000);
+}
+
+/* ═══════════════════════════════════════════
+   THEMES — ready-made looks, built from the default kiosk UI
+   A preset is 8 colours. resolveTheme() derives the rest (glow, band, fields…),
+   and every label colour is picked by contrast, so a light theme and a dark one
+   both stay readable. Nothing here is a flat image: each screen becomes a
+   Background raster + a "Theme UI" layer of normal objects, editable with Select.
+═══════════════════════════════════════════ */
+const THEME_PRESETS = [
+  { id:'yellow', name:'Amarelo',  light:true,  header:'#F5B800', bg:'#FFE27A', primary:['#27408B','#14245C'], accent:'#A34700', confirm:'#15803D', cancel:'#C62828', secondary:'#14213D' },
+  { id:'blue',   name:'Azul',     light:false, header:'#0B6FC4', bg:'#025392', primary:['#FFB000','#FF4A00'], accent:'#FFD600', confirm:'#0B7A33', cancel:'#C8102E', secondary:'#0A7FA6' },
+  { id:'red',    name:'Vermelho', light:false, header:'#B3122B', bg:'#7A0F1E', primary:['#FFC933','#FF8A00'], accent:'#FFD84D', confirm:'#0F7A36', cancel:'#2B040B', secondary:'#C23A52' },
+  { id:'green',  name:'Verde',    light:false, header:'#0E7A3D', bg:'#0B5A32', primary:['#FFC933','#FF8A00'], accent:'#FFE14D', confirm:'#7CDB3F', cancel:'#C62828', secondary:'#097A4A' },
+  { id:'purple', name:'Roxo',     light:false, header:'#6A1B9A', bg:'#3E1170', primary:['#FF7BC8','#F0409F'], accent:'#7DF9FF', confirm:'#0A7A3B', cancel:'#B71C1C', secondary:'#8E44D6' },
+];
+
+/* ── colour maths ── */
+const _h2r = h => { h = h.replace('#',''); return [0,2,4].map(i => parseInt(h.substr(i,2),16)); };
+const _r2h = a => '#' + a.map(v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2,'0')).join('');
+const mixC    = (a,b,t) => { const A=_h2r(a), B=_h2r(b); return _r2h(A.map((v,i) => v + (B[i]-v)*t)); };
+const lighten = (c,t) => mixC(c,'#ffffff',t);
+const darken  = (c,t) => mixC(c,'#000000',t);
+const _lum = h => { const [r,g,b] = _h2r(h).map(v => { v/=255; return v<=.03928 ? v/12.92 : Math.pow((v+.055)/1.055,2.4); }); return .2126*r + .7152*g + .0722*b; };
+const contrastRatio = (a,b) => { const x=_lum(a), y=_lum(b); return (Math.max(x,y)+.05)/(Math.min(x,y)+.05); };
+// White or near-black label — whichever reads best on EVERY colour it sits on
+const bestText = (...bgs) => {
+  let best = '#FFFFFF', score = -1;
+  ['#FFFFFF','#10131A'].forEach(t => {
+    const m = Math.min(...bgs.map(b => contrastRatio(t, b)));
+    if (m > score) { score = m; best = t; }
+  });
+  return best;
+};
+
+function resolveTheme(p, over) {
+  const c = Object.assign({}, p, over || {});
+  const L = !!c.light;
+  const T = Object.assign({}, c);
+  T.text       = L ? '#14161C' : '#FFFFFF';
+  T.bgGlow     = lighten(c.bg, L ? .45 : .22);
+  T.bgEdge     = darken(c.bg,  L ? .22 : .50);
+  T.band       = darken(c.bg,  L ? .22 : .72);
+  T.zone       = darken(c.bg,  L ? .32 : .55);
+  T.bandText   = bestText(T.band);
+  T.noteText   = contrastRatio(c.accent, T.band) >= 4.5 ? c.accent : T.bandText;
+  T.headerText = bestText(c.header);
+  T.field      = L ? '#FFFFFF' : darken(c.bg, .55);
+  T.fieldBorder= L ? darken(c.header, .25) : lighten(c.header, .30);
+  T.panelDark  = L ? darken(c.bg, .12) : darken(T.field, .35);
+  T.arrow      = contrastRatio(c.accent, T.field) >= 3 ? c.accent : T.text;
+  T.tshadow    = !L;
+  return T;
+}
+
+/* ── object factories ── */
+function _tObj(kind, p) { return Object.assign({ id: 'o' + (++_objSeq), kind }, p); }
+
+/* ── theme texts per language (keys are the English originals) ── */
+let _themeLang = 'EN';
+const THEME_TR = {
+  PT: {
+    'GET YOUR':'ADQUIRA SEU', 'PLAYER CARD HERE':'CARTÃO AQUI', 'PURCHASE':'COMPRE', 'AND':'E', 'RECHARGE':'RECARREGUE',
+    'START':'INICIAR', 'PLEASE SELECT':'SELECIONE', 'YOUR CHOICE':'SUA OPÇÃO', 'NEW CARD':'NOVO CARTÃO',
+    'RECHARGE CARD':'RECARREGAR CARTÃO', 'BALANCE':'SALDO', 'CANCEL':'CANCELAR',
+    'KIOSK DOES NOT GIVE CHANGE':'ESTE TERMINAL NÃO DÁ TROCO', 'HOW MANY CARDS?':'QUANTOS CARTÕES?', 'BUY':'COMPRAR',
+    ' CARD':' CARTÃO', ' CARDS':' CARTÕES', 'ENTER CHARGE':'DIGITE O VALOR', 'AMOUNT':'DA RECARGA',
+    'TOTAL CARD(S) COST':'CUSTO DO(S) CARTÃO(ÕES)', 'TOTAL AMOUNT ON CARD(S)':'VALOR TOTAL NO(S) CARTÃO(ÕES)',
+    'AMOUNT TO PAY':'VALOR A PAGAR', 'NEXT':'AVANÇAR', 'BUY MORE':'COMPRE MAIS', 'PLAY MUCH MORE!':'JOGUE MUITO MAIS!',
+    'MAKE YOUR SELECTION':'FAÇA SUA ESCOLHA', 'PLACE YOUR':'APROXIME SEU', 'PLAYCARD':'CARTÃO', 'YOUR CARD':'SEU CARTÃO',
+    'Place your playcard until':'Aproxime seu cartão até o', 'reader turns GREEN':'leitor ficar VERDE',
+    '(2+ seconds).':'(2+ segundos).', 'CARD BALANCE':'SALDO DO CARTÃO', 'CREDITS':'CRÉDITOS', 'BONUS':'BÔNUS',
+    'COURTESY':'CORTESIA', 'TICKETS':'TICKETS', 'REMAIN MINUTES':'MINUTOS RESTANTES', 'CARD STATUS':'STATUS DO CARTÃO',
+    'CARD NUMBER':'NÚMERO DO CARTÃO', 'CARD ACTIVITY':'ATIVIDADE DO CARTÃO', 'PASSPORTS':'PASSAPORTES', 'EXIT':'SAIR',
+    'PROCESSING YOUR':'PROCESSANDO SEU', 'REQUEST':'PEDIDO', 'Please stand by...':'Aguarde...',
+    'CHOOSE PAYMENT':'ESCOLHA A FORMA', 'METHOD':'DE PAGAMENTO',
+    'SELECT PAYMENT METHOD BEFORE':'ESCOLHA A FORMA DE PAGAMENTO ANTES', 'INSERTING NOTES OR USING CARD':'DE INSERIR NOTAS OU USAR CARTÃO',
+    '▼ LIST':'▼ LISTA', 'CASH':'DINHEIRO', 'CARD':'CARTÃO', 'PAY WITH CARD':'PAGUE COM CARTÃO',
+    'PAYMENT STATUS':'STATUS DO PAGAMENTO', 'TAP':'APROXIME', 'INSERT NOTES NOW':'INSIRA AS NOTAS', 'PAID':'PAGO',
+    'INSERT NOTES HERE':'INSIRA AS NOTAS AQUI', 'BACK':'VOLTAR', 'FINISHING YOUR':'FINALIZANDO SUA',
+    'TRANSACTION':'TRANSAÇÃO', 'TAKE YOUR':'RETIRE SEU', 'CARD BELOW':'CARTÃO ABAIXO',
+    'Thank you for your purchase':'Obrigado pela sua compra',
+  },
+  ES: {
+    'GET YOUR':'OBTENGA SU', 'PLAYER CARD HERE':'TARJETA AQUÍ', 'PURCHASE':'COMPRE', 'AND':'Y', 'RECHARGE':'RECARGUE',
+    'START':'INICIAR', 'PLEASE SELECT':'SELECCIONE', 'YOUR CHOICE':'SU OPCIÓN', 'NEW CARD':'NUEVA TARJETA',
+    'RECHARGE CARD':'RECARGAR TARJETA', 'BALANCE':'SALDO', 'CANCEL':'CANCELAR',
+    'KIOSK DOES NOT GIVE CHANGE':'ESTE KIOSCO NO DA CAMBIO', 'HOW MANY CARDS?':'¿CUÁNTAS TARJETAS?', 'BUY':'COMPRAR',
+    ' CARD':' TARJETA', ' CARDS':' TARJETAS', 'ENTER CHARGE':'INGRESE EL MONTO', 'AMOUNT':'DE RECARGA',
+    'TOTAL CARD(S) COST':'COSTO DE TARJETA(S)', 'TOTAL AMOUNT ON CARD(S)':'MONTO TOTAL EN TARJETA(S)',
+    'AMOUNT TO PAY':'MONTO A PAGAR', 'NEXT':'SIGUIENTE', 'BUY MORE':'COMPRE MÁS', 'PLAY MUCH MORE!':'¡JUEGUE MUCHO MÁS!',
+    'MAKE YOUR SELECTION':'HAGA SU SELECCIÓN', 'PLACE YOUR':'ACERQUE SU', 'PLAYCARD':'TARJETA', 'YOUR CARD':'SU TARJETA',
+    'Place your playcard until':'Acerque su tarjeta hasta que', 'reader turns GREEN':'el lector se ponga VERDE',
+    '(2+ seconds).':'(2+ segundos).', 'CARD BALANCE':'SALDO DE TARJETA', 'CREDITS':'CRÉDITOS', 'BONUS':'BONO',
+    'COURTESY':'CORTESÍA', 'TICKETS':'TICKETS', 'REMAIN MINUTES':'MINUTOS RESTANTES', 'CARD STATUS':'ESTADO DE TARJETA',
+    'CARD NUMBER':'NÚMERO DE TARJETA', 'CARD ACTIVITY':'ACTIVIDAD DE TARJETA', 'PASSPORTS':'PASAPORTES', 'EXIT':'SALIR',
+    'PROCESSING YOUR':'PROCESANDO SU', 'REQUEST':'SOLICITUD', 'Please stand by...':'Espere por favor...',
+    'CHOOSE PAYMENT':'ELIJA EL MÉTODO', 'METHOD':'DE PAGO',
+    'SELECT PAYMENT METHOD BEFORE':'ELIJA EL MÉTODO DE PAGO ANTES', 'INSERTING NOTES OR USING CARD':'DE INSERTAR BILLETES O USAR TARJETA',
+    '▼ LIST':'▼ LISTA', 'CASH':'EFECTIVO', 'CARD':'TARJETA', 'PAY WITH CARD':'PAGUE CON TARJETA',
+    'PAYMENT STATUS':'ESTADO DEL PAGO', 'TAP':'ACERQUE', 'INSERT NOTES NOW':'INSERTE BILLETES', 'PAID':'PAGADO',
+    'INSERT NOTES HERE':'INSERTE BILLETES AQUÍ', 'BACK':'VOLVER', 'FINISHING YOUR':'FINALIZANDO SU',
+    'TRANSACTION':'TRANSACCIÓN', 'TAKE YOUR':'RETIRE SU', 'CARD BELOW':'TARJETA ABAJO',
+    'Thank you for your purchase':'Gracias por su compra',
+  },
+};
+const tr = s => (THEME_TR[_themeLang] && THEME_TR[_themeLang][s]) || s;
+
+function tText(T, text, cx, cy, size, color, weight, opt) {
+  opt = opt || {};
+  text = tr(text);
+  const w = opt.w || 1040, h = Math.round(size * 1.35);
+  return _tObj('button', {
+    x: Math.round(opt.left ? cx : cx - w / 2), y: Math.round(cy - h / 2), w, h,
+    fill: 'rgba(0,0,0,0)', radius: 0, shadow: false,
+    text, tcolor: color, fsize: size, fweight: weight || 700,
+    tshadow: opt.tshadow === undefined ? T.tshadow : opt.tshadow,
+    align: opt.left ? 'left' : undefined
+  });
+}
+
+function tBtn(T, x, y, w, h, text, s) {
+  text = tr(text);
+  const tc = s.tcolor || bestText(s.a, s.b || s.a);
+  return _tObj('button', {
+    x, y, w, h, fill: s.a, fill2: (s.b && s.b !== s.a) ? s.b : undefined,
+    border: s.border, borderW: s.borderW || 4, gloss: !!s.gloss,
+    radius: s.radius === undefined ? 24 : s.radius, shadow: s.shadow !== false,
+    text, tcolor: tc, fsize: s.fsize || 44, fweight: 800, tshadow: tc === '#FFFFFF'
+  });
+}
+
+function tRect(x, y, w, h, fill, radius, o) {
+  o = o || {};
+  return _tObj('rect', {
+    x, y, w, h, fill, radius: radius || 0,
+    filled: o.filled !== false, lineWidth: o.lineWidth || 4, alpha: o.alpha === undefined ? 1 : o.alpha
+  });
+}
+
+/* ── the shell every screen shares (raster) ── */
+function paintThemeShell(c, T, tall) {
+  c.save();
+  c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
+  const g = c.createLinearGradient(0, 270, 0, CANVAS_H);
+  g.addColorStop(0, T.bgGlow); g.addColorStop(.45, T.bg); g.addColorStop(1, T.bgEdge);
+  c.fillStyle = g; c.fillRect(0, 0, CANVAS_W, CANVAS_H);
+
+  // spotlight behind the content + a darker rim on both sides
+  const r = c.createRadialGradient(540, 430, 0, 540, 430, 760);
+  r.addColorStop(0, 'rgba(255,255,255,' + (T.light ? .30 : .14) + ')'); r.addColorStop(1, 'rgba(255,255,255,0)');
+  c.fillStyle = r; c.fillRect(0, 270, CANVAS_W, CANVAS_H - 270);
+  const v = c.createLinearGradient(0, 0, CANVAS_W, 0);
+  const rim = 'rgba(0,0,0,' + (T.light ? .10 : .30) + ')';
+  v.addColorStop(0, rim); v.addColorStop(.14, 'rgba(0,0,0,0)'); v.addColorStop(.86, 'rgba(0,0,0,0)'); v.addColorStop(1, rim);
+  c.fillStyle = v; c.fillRect(0, 270, CANVAS_W, CANVAS_H - 270);
+
+  // header + its drop shadow
+  c.fillStyle = T.header; c.fillRect(0, 0, CANVAS_W, 270);
+  const hs = c.createLinearGradient(0, 270, 0, 292);
+  hs.addColorStop(0, 'rgba(0,0,0,.38)'); hs.addColorStop(1, 'rgba(0,0,0,0)');
+  c.fillStyle = hs; c.fillRect(0, 270, CANVAS_W, 22);
+
+  // notice band + action zone
+  const by = tall ? 1630 : 1650, bh = tall ? 122 : 62;
+  c.fillStyle = T.band; c.fillRect(0, by, CANVAS_W, bh);
+  c.fillStyle = T.zone; c.fillRect(0, by + bh, CANVAS_W, CANVAS_H - by - bh);
+  c.restore();
+}
+
+/* ── per-screen layouts (1080×1920, same geometry as the default kiosk) ── */
+function buildThemeStep(T, stepId) {
+  const o = [], tall = ['fulfillment','finishing','thankyou'].includes(stepId);
+  const prim = { a: T.primary[0], b: T.primary[1], border: '#FFFFFF', gloss: true, radius: 40, fsize: 84 };
+  const cancel  = { a: T.cancel,  b: darken(T.cancel, .25),  border: lighten(T.cancel, .35),  radius: 18, fsize: 42 };
+  const confirm = { a: T.confirm, b: darken(T.confirm, .22), border: lighten(T.confirm, .35), radius: 18, fsize: 42 };
+  const second  = { a: T.secondary, b: darken(T.secondary, .2), border: lighten(T.secondary, .35), radius: 18, fsize: 42 };
+  const key     = { a: T.secondary, b: darken(T.secondary, .15), border: lighten(T.secondary, .4), radius: 22, fsize: 110 };
+
+  const title = lines => lines.forEach((t, i) =>
+    o.push(tText(T, t, 540, lines.length === 1 ? 135 : [92, 188][i], 88, T.headerText, 800)));
+  const note  = () => o.push(tText(T, 'KIOSK DOES NOT GIVE CHANGE', 540, 1681, 34, T.noteText, 700, { tshadow: false }));
+  const acts  = list => {                       // list: [['cancel','CANCEL'], ['confirm','NEXT']]
+    const sp = { cancel, confirm, second };
+    if (list.length === 1) o.push(tBtn(T, 361, 1766, 358, 84, list[0][1], sp[list[0][0]]));
+    else list.forEach((a, i) => o.push(tBtn(T, i ? 560 : 160, 1766, 360, 84, a[1], sp[a[0]])));
+  };
+  const status = txt => o.push(tText(T, txt, 540, 1691, 56, T.bandText, 400, { tshadow: false }));
+  const label  = (txt, x, y) => o.push(tText(T, txt, x, y, 30, T.text, 700, { left: true, w: 420 }));
+  const field  = (x, y, w, h, hot) => {
+    o.push(tRect(x, y, w, h, T.field, 16, { alpha: hot === false ? .55 : 1 }));
+    o.push(tRect(x, y, w, h, T.fieldBorder, 16, { filled: false, lineWidth: 4 }));
+    o.push(tText(T, '▶', x + 30, y + h / 2, 34, T.arrow, 700, { left: true, w: 60, tshadow: false }));
+  };
+  const circle = (glyph) => {
+    o.push(_tObj('rect', { x: 290, y: 600, w: 500, h: 500, fill: '#F7F7F7', radius: 250, filled: true, lineWidth: 4, alpha: 1 }));
+    o.push(tBtn(T, 330, 640, 420, 420, glyph, { a: lighten(T.secondary, .08), b: darken(T.secondary, .25), radius: 210, fsize: glyph.length > 2 ? 120 : 260, shadow: false, tcolor: '#FFFFFF' }));
+  };
+
+  switch (stepId) {
+    case 'start':
+      title(['GET YOUR', 'PLAYER CARD HERE']);
+      ['PURCHASE', 'AND', 'RECHARGE'].forEach((t, i) => o.push(tText(T, t, 540, 490 + i * 100, 90, T.text, 800)));
+      o.push(tBtn(T, 182, 958, 716, 274, 'START', Object.assign({}, prim, { fsize: 110 })));
+      break;
+    case 'selection':
+      title(['PLEASE SELECT', 'YOUR CHOICE']);
+      [['NEW CARD', 545], ['RECHARGE CARD', 862], ['BALANCE', 1178]].forEach(([t, y]) => o.push(tBtn(T, 108, y, 864, 190, t, prim)));
+      note(); acts([['cancel', 'CANCEL']]);
+      break;
+    case 'new-card': {
+      title(['HOW MANY CARDS?']);
+      const qc = [T.secondary, T.confirm, T.primary[0], T.primary[1], T.cancel];
+      const pos = [[110, 383, 860], [110, 788, 400], [570, 788, 400], [110, 1194, 400], [570, 1194, 400]];
+      pos.forEach(([x, y, w], i) => {
+        const col = qc[i], n = i + 1, big = i === 0;
+        o.push(tRect(x, y, w, 345, darken(col, .45), 24));
+        o.push(tText(T, 'BUY', x + w / 2, y + 48, 64, bestText(darken(col, .45)), 700, { tshadow: false, w: w }));
+        o.push(tBtn(T, x, y + 95, w, 250, n + tr(n === 1 ? ' CARD' : ' CARDS'), { a: col, radius: 24, fsize: big ? 130 : 100, shadow: false }));
+      });
+      note(); acts([['cancel', 'CANCEL']]);
+      break;
+    }
+    case 'card-amount': {
+      title(['ENTER CHARGE', 'AMOUNT']);
+      label('TOTAL CARD(S) COST', 285, 376);       field(285, 398, 510, 98, false);
+      label('TOTAL AMOUNT ON CARD(S)', 285, 532);  field(285, 554, 510, 98, false);
+      label('AMOUNT TO PAY', 285, 688);            field(285, 710, 510, 98, true);
+      const ks = ['1','2','3','4','5','6','7','8','9','.','0','⌫'];
+      ks.forEach((k, i) => {
+        const x = 285 + (i % 3) * 174, y = 865 + Math.floor(i / 3) * 177;
+        o.push(tBtn(T, x, y, 162, 162, k, k === '⌫' ? Object.assign({}, key, { a: T.primary[0], b: T.primary[1], fsize: 90 }) : key));
+      });
+      note(); acts([['cancel', 'CANCEL'], ['confirm', 'NEXT']]);
+      break;
+    }
+    case 'product':
+      title(['BUY MORE', 'PLAY MUCH MORE!']);
+      o.push(tText(T, 'MAKE YOUR SELECTION', 540, 380, 70, T.text, 700));
+      note(); acts([['cancel', 'CANCEL']]);
+      break;
+    case 'swipe':
+      title(['PLACE YOUR', 'PLAYCARD']);
+      o.push(tBtn(T, 305, 400, 475, 750, 'YOUR CARD', { a: T.secondary, b: darken(T.secondary, .3), border: '#FFFFFF', radius: 40, fsize: 64 }));
+      o.push(tText(T, 'Place your playcard until', 540, 1370, 48, T.text, 700));
+      o.push(tText(T, 'reader turns GREEN', 540, 1430, 48, T.arrow, 800));
+      o.push(tText(T, '(2+ seconds).', 540, 1490, 48, T.text, 700));
+      note(); acts([['cancel', 'CANCEL']]);
+      break;
+    case 'analysis': {
+      title(['CARD BALANCE']);
+      ['CREDITS', 'BONUS', 'COURTESY', 'TICKETS', 'REMAIN MINUTES', 'CARD STATUS', 'CARD NUMBER'].forEach((t, i) => {
+        const y = 346 + i * 137.5;
+        label(t, 58, y); field(55, Math.round(y + 19), 298, 70, true);
+      });
+      label('CARD ACTIVITY', 388, 343);
+      o.push(tRect(388, 365, 640, 895, T.field, 20));
+      o.push(tRect(388, 365, 640, 895, T.fieldBorder, 20, { filled: false, lineWidth: 4 }));
+      o.push(tText(T, '▶', 420, 392, 34, T.arrow, 700, { left: true, w: 60, tshadow: false }));
+      label('PASSPORTS', 58, 1300);
+      o.push(tRect(55, 1320, 973, 270, T.field, 20));
+      o.push(tRect(55, 1320, 973, 270, T.fieldBorder, 20, { filled: false, lineWidth: 4 }));
+      o.push(tText(T, '▶', 85, 1348, 34, T.arrow, 700, { left: true, w: 60, tshadow: false }));
+      note(); acts([['cancel', 'EXIT'], ['confirm', 'RECHARGE']]);
+      break;
+    }
+    case 'fulfillment':
+      title(['PROCESSING YOUR', 'REQUEST']);
+      circle('•••');
+      o.push(tRect(336, 1394, 410, 26, T.fieldBorder, 0, { alpha: .35 }));
+      o.push(tRect(336, 1394, 250, 26, T.arrow, 0));
+      status('Please stand by...');
+      break;
+    case 'payment':
+      title(['CHOOSE PAYMENT', 'METHOD']);
+      o.push(tText(T, 'SELECT PAYMENT METHOD BEFORE', 540, 362, 48, T.text, 700));
+      o.push(tText(T, 'INSERTING NOTES OR USING CARD', 540, 428, 48, T.text, 700));
+      label('▼ LIST', 108, 525);
+      o.push(tRect(98, 545, 885, 885, T.field, 22));
+      o.push(tRect(102, 1314, 877, 112, T.panelDark, 14, { alpha: .9 }));
+      o.push(tRect(98, 545, 885, 885, T.fieldBorder, 22, { filled: false, lineWidth: 4 }));
+      o.push(tText(T, 'TOTAL', 700, 1370, 32, T.text, 700, { left: true, w: 150 }));
+      o.push(tText(T, '▶', 830, 1370, 34, T.arrow, 700, { left: true, w: 60, tshadow: false }));
+      o.push(tBtn(T, 160, 1505, 360, 84, 'CASH', confirm));
+      o.push(tBtn(T, 560, 1505, 360, 84, 'CARD', second));
+      note(); acts([['cancel', 'CANCEL']]);
+      break;
+    case 'credit-card':
+      title(['PAY WITH CARD']);
+      o.push(tText(T, 'PAYMENT STATUS', 540, 378, 48, T.text, 700));
+      o.push(tRect(175, 470, 730, 200, T.field, 20));
+      o.push(tRect(175, 470, 730, 200, T.fieldBorder, 20, { filled: false, lineWidth: 4 }));
+      o.push(tText(T, '▶', 205, 513, 34, T.arrow, 700, { left: true, w: 60, tshadow: false }));
+      o.push(tBtn(T, 340, 760, 400, 385, '', { a: T.primary[0], b: T.primary[1], border: darken(T.primary[1], .5), radius: 70, shadow: true }));
+      o.push(tBtn(T, 410, 850, 260, 200, 'TAP', { a: '#000000', radius: 8, fsize: 70, shadow: false, tcolor: '#FFFFFF' }));
+      break;
+    case 'cash':
+      title(['INSERT NOTES NOW']);
+      label('TOTAL', 285, 380);   field(285, 402, 510, 98, true);
+      label('PAID', 285, 536);    field(285, 558, 510, 98, true);
+      label('BALANCE', 285, 692); field(285, 714, 510, 98, true);
+      o.push(tBtn(T, 285, 940, 510, 260, 'INSERT NOTES HERE', { a: T.panelDark, border: T.fieldBorder, radius: 30, fsize: 46, shadow: false, tcolor: T.text }));
+      note(); acts([['cancel', 'BACK']]);
+      break;
+    case 'finishing':
+      title(['FINISHING YOUR', 'TRANSACTION']);
+      circle('•••');
+      o.push(tRect(336, 1394, 410, 26, T.fieldBorder, 0, { alpha: .35 }));
+      o.push(tRect(336, 1394, 330, 26, T.arrow, 0));
+      status('Please stand by...');
+      break;
+    case 'thankyou':
+      title(['TAKE YOUR', 'CARD BELOW']);
+      circle('✓');
+      status('Thank you for your purchase');
+      break;
+  }
+  return { objs: o, tall };
+}
+
+/* ── applying ── */
+let themeSel  = null;     // preset id currently applied
+let themeOver = {};       // colour overrides from "Personalizar"
+let _themeTimer = null;
+
+function currentTheme() {
+  const p = THEME_PRESETS.find(t => t.id === themeSel);
+  return p ? resolveTheme(p, themeOver) : null;
+}
+
+function applyThemeToStep(T, idx) {
+  const id   = STEPS[idx].id;
+  const prev = currentIdx;
+  if (!layersByStep[id]) { stepLayers(id); currentIdx = idx; pushUndo(); }   // baseline to undo back to
+  currentIdx = idx;
+  const spec = buildThemeStep(T, id);
+  const bg   = makeLayer('Background', false);
+  paintThemeShell(bg.ctx, T, spec.tall);
+  const ui   = makeLayer('Theme UI', false);
+  ui.objects = spec.objs;
+  const st   = layersByStep[id];
+  st.layers = [bg, ui];
+  st.activeIdx = 1;
+  selectedObjId = null;
+  pushUndo();
+  currentIdx = prev;
+}
+
+function applyTheme(opts) {
+  const T = currentTheme();
+  if (!T) return;
+  // "Todas as telas" = every screen of every enabled language, each with its own
+  // translated texts. "Só esta tela" = the current screen of the current language.
+  const all   = document.getElementById('theme-scope').value === 'all';
+  const idxs  = all ? STEPS.map((_, i) => i) : [currentIdx];
+  const langs = all ? langEnabled.slice() : [curLang];
+  if (!(opts && opts.silent)) {
+    const dirty = langs.reduce((n, l) => n + idxs.filter(i => stepHasContent(STEPS[i], storeOf(l))).length, 0);
+    if (dirty && !confirm(`Aplicar o tema vai substituir o conteúdo de ${dirty} tela(s)` +
+        (langs.length > 1 ? ` em ${langs.length} linguagens` : '') + `. Ctrl+Z desfaz uma tela por vez. Continuar?`)) return false;
+  }
+  const home = curLang;
+  langs.forEach(l => {
+    if (l !== curLang) switchLang(l, { quiet: true });
+    _themeLang = l;
+    idxs.forEach(i => applyThemeToStep(T, i));
+  });
+  if (curLang !== home) switchLang(home, { quiet: true });
+  _themeLang = 'EN';
+  syncCtx();
+  loadStep(currentIdx);
+  renderThemeReport(T);
+  renderLangUI();
+  return true;
+}
+
+function selectTheme(id) {
+  const prevSel = themeSel, prevOver = themeOver;
+  themeSel = id; themeOver = {};
+  if (applyTheme() === false) { themeSel = prevSel; themeOver = prevOver; return; }
+  syncThemeControls();
+}
+
+/* ── controls ── */
+function renderThemeList() {
+  const list = document.getElementById('theme-list');
+  list.innerHTML = '';
+  THEME_PRESETS.forEach(p => {
+    const T = resolveTheme(p);
+    const b = document.createElement('button');
+    b.className = 'theme-item' + (p.id === themeSel ? ' active' : '');
+    b.innerHTML = `<span class="theme-sw"><i style="background:${p.header}"></i><i style="background:${p.bg}"></i><i style="background:${p.primary[0]}"></i><i style="background:${p.accent}"></i></span><span>${p.name}</span>`;
+    b.title = `Tema ${p.name}`;
+    b.addEventListener('click', () => selectTheme(p.id));
+    list.appendChild(b);
+  });
+}
+
+function syncThemeControls() {
+  renderThemeList();
+  const T = currentTheme();
+  if (!T) return;
+  document.getElementById('th-header').value = T.header;
+  document.getElementById('th-bg').value     = T.bg;
+  document.getElementById('th-btn').value    = T.primary[0];
+  document.getElementById('th-accent').value = T.accent;
+}
+
+// Contrast audit of the pairs that carry text (WCAG 2.x AA: 4.5:1)
+function renderThemeReport(T) {
+  const el = document.getElementById('theme-report');
+  if (!T) { el.textContent = ''; el.className = ''; return; }
+  const pairs = [
+    ['Título', T.headerText, [T.header]],
+    ['Botão principal', bestText(T.primary[0], T.primary[1]), T.primary],
+    ['Confirmar', bestText(T.confirm, darken(T.confirm, .22)), [T.confirm, darken(T.confirm, .22)]],
+    ['Cancelar', bestText(T.cancel, darken(T.cancel, .25)), [T.cancel, darken(T.cancel, .25)]],
+    ['Teclas', bestText(T.secondary, darken(T.secondary, .15)), [T.secondary, darken(T.secondary, .15)]],
+    ['Texto / fundo', T.text, [T.bg, T.bgGlow]],
+    ['Aviso', T.noteText, [T.band]],
+  ].map(([n, fg, bgs]) => [n, Math.min(...bgs.map(b => contrastRatio(fg, b)))]);
+  const bad = pairs.filter(p => p[1] < 4.5);
+  const min = Math.min(...pairs.map(p => p[1]));
+  if (bad.length) {
+    el.className = 'warn';
+    el.textContent = `⚠ Contraste abaixo de 4,5:1 em: ${bad.map(p => `${p[0]} (${p[1].toFixed(1)})`).join(', ')}`;
+  } else {
+    el.className = 'ok';
+    el.textContent = `✓ Contraste AA em todos os textos (mínimo ${min.toFixed(1)}:1)`;
+  }
+}
+
+[['th-header','header'], ['th-bg','bg'], ['th-accent','accent'], ['th-btn','primary']].forEach(([id, key]) => {
+  document.getElementById(id).addEventListener('input', function () {
+    if (!themeSel) return;
+    themeOver[key] = key === 'primary' ? [this.value, darken(this.value, .30)] : this.value;
+    clearTimeout(_themeTimer);
+    _themeTimer = setTimeout(() => applyTheme({ silent: true }), 180);
+  });
+});
+
+/* ═══════════════════════════════════════════
+   RIGHT PANEL ACCORDION
+   Each section collapses to its title. Open/closed is remembered per browser;
+   the first visit shows only what is used all the time.
+═══════════════════════════════════════════ */
+const RP_DEFAULT_OPEN = ['rp-themes', 'rp-langs', 'Layers', 'Brush', 'rp-selection', 'rp-selection-hint'];
+const RP_KEY = 'tb_rp_collapsed_v1';
+
+function initPanelAccordion() {
+  let saved = null;
+  try { saved = JSON.parse(localStorage.getItem(RP_KEY)); } catch (e) {}
+  const sections = document.querySelectorAll('#right-panel > .rp-section');
+
+  // Keys are fixed BEFORE the chevron is added (it would otherwise become the first child)
+  const keyOf = (sec, title) => sec.id || (title.firstElementChild ? title.firstElementChild.textContent : title.textContent).trim();
+  const persist = () => {
+    const out = {};
+    sections.forEach(sec => { if (sec.dataset.rpKey) out[sec.dataset.rpKey] = sec.classList.contains('collapsed'); });
+    try { localStorage.setItem(RP_KEY, JSON.stringify(out)); } catch (e) {}
+  };
+
+  sections.forEach(sec => {
+    const title = sec.querySelector(':scope > .rp-title');
+    if (!title) return;
+    const key = keyOf(sec, title);
+    sec.dataset.rpKey = key;
+    const chev = document.createElement('span');
+    chev.className = 'rp-chev';
+    title.appendChild(chev);
+    const collapsed = saved && key in saved ? saved[key] : !RP_DEFAULT_OPEN.includes(key);
+    sec.classList.toggle('collapsed', collapsed);
+    title.addEventListener('click', e => {
+      if (e.target.closest('button')) return;        // the "+" on Layers is its own control
+      sec.classList.toggle('collapsed');
+      persist();
+    });
+  });
 }
 
 /* ═══════════════════════════════════════════
@@ -2067,7 +3053,9 @@ function init() {
   composite();
   renderOverlay();
   syncSelectionPanel();
-  document.getElementById('step-desc').textContent = STEPS[0].desc;
+  renderThemeList();
+  renderLangUI();
+  initPanelAccordion();
 }
 
 init();
