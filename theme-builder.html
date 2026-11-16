@@ -431,7 +431,7 @@
 <div id="header">
   <a class="back-btn" href="index.html"><svg class="ic" viewBox="0 0 24 24"><use href="#i-left"/></svg> Menu</a>
   <span id="logo">🎨 Theme Builder</span>
-  <span class="wip-badge">Em Construção</span>
+  <span class="wip-badge">Under Construction</span>
   <div class="hdr-right">
     <button class="hdr-btn hdr-btn-ghost" onclick="showPreview()"><svg class="ic" viewBox="0 0 24 24"><use href="#i-eye"/></svg> Preview</button>
     <button class="hdr-btn hdr-btn-green" onclick="exportZip()"><svg class="ic" viewBox="0 0 24 24"><use href="#i-download"/></svg> Download ZIP</button>
@@ -442,8 +442,8 @@
 <div id="steps-bar">
   <!-- Language being edited — the timeline and the canvas below belong to it -->
   <div id="lang-switch">
-    <button id="lang-btn" onclick="toggleLangMenu(event)" title="Linguagem em edição">
-      <span class="lang-btn-k">Linguagem</span>
+    <button id="lang-btn" onclick="toggleLangMenu(event)" title="Language being edited">
+      <span class="lang-btn-k">Language</span>
       <span class="lang-btn-v"><span id="lang-cur" class="lang-code">EN</span><span class="lang-caret"></span></span>
     </button>
     <div id="lang-menu" onclick="event.stopPropagation()"></div>
@@ -497,20 +497,20 @@
       <div class="rp-title">Themes</div>
       <div id="theme-list"></div>
       <div class="rp-row" style="margin-top:6px;">
-        <span class="rp-label">Aplicar em</span>
+        <span class="rp-label">Apply to</span>
         <select class="bm-input sel-num" id="theme-scope">
-          <option value="all">Todas as telas</option>
-          <option value="one">Só esta tela</option>
+          <option value="all">All screens</option>
+          <option value="one">This screen only</option>
         </select>
       </div>
       <details id="theme-custom">
-        <summary>Personalizar cores</summary>
-        <div class="rp-row"><span class="rp-label">Cabeçalho</span><input type="color" id="th-header"></div>
-        <div class="rp-row"><span class="rp-label">Fundo</span><input type="color" id="th-bg"></div>
-        <div class="rp-row"><span class="rp-label">Botão principal</span><input type="color" id="th-btn"></div>
-        <div class="rp-row"><span class="rp-label">Destaque</span><input type="color" id="th-accent"></div>
+        <summary>Customize colors</summary>
+        <div class="rp-row"><span class="rp-label">Header</span><input type="color" id="th-header"></div>
+        <div class="rp-row"><span class="rp-label">Background</span><input type="color" id="th-bg"></div>
+        <div class="rp-row"><span class="rp-label">Main button</span><input type="color" id="th-btn"></div>
+        <div class="rp-row"><span class="rp-label">Accent</span><input type="color" id="th-accent"></div>
         <div style="font-size:10px;color:var(--subtle);line-height:1.5;">
-          Mudar uma cor refaz as telas do tema. Edições manuais feitas depois de aplicar são substituídas (Ctrl+Z desfaz).
+          Changing a color rebuilds the theme screens. Manual edits made after applying are replaced (Ctrl+Z undoes).
         </div>
       </details>
       <div id="theme-report"></div>
@@ -518,11 +518,11 @@
 
     <!-- Languages the kiosk will ship with. Each one keeps its own screens. -->
     <div class="rp-section" id="rp-langs">
-      <div class="rp-title">Linguagens</div>
+      <div class="rp-title">Languages</div>
       <div id="lang-list"></div>
       <div style="font-size:10px;color:var(--subtle);line-height:1.5;margin-top:4px;">
-        Cada linguagem tem suas próprias telas. Troque a que está em edição no botão à esquerda das etapas.
-        Desmarcar não apaga nada — as telas voltam se marcar de novo.
+        Each language has its own screens. Switch the one being edited with the button left of the steps.
+        Unticking deletes nothing — the screens come back when you tick it again.
       </div>
     </div>
 
@@ -642,7 +642,7 @@
         <input type="file" accept="image/*" id="img-upload" style="display:none">
       </label>
       <div style="font-size:10px;color:var(--subtle);line-height:1.5;">
-        A imagem será esticada para 1080×1920
+        The image is stretched to 1080×1920
       </div>
     </div>
 
@@ -659,8 +659,8 @@
         </select>
       </div>
       <div style="font-size:10px;color:var(--subtle);line-height:1.5;">
-        Ligue o grid (#) e o snap (🧲) na barra da esquerda.
-        O grid é só guia — nunca sai no PNG exportado.
+        Turn on the grid (#) and snap (🧲) in the left toolbar.
+        The grid is only a guide — it never appears in the exported PNG.
       </div>
     </div>
 
@@ -691,13 +691,13 @@
 <div id="preview-overlay">
   <div id="preview-panel">
     <div id="preview-header">
-      <h2>👁 Preview — Todas as Telas</h2>
-      <button class="hdr-btn hdr-btn-ghost" onclick="closePreview()" style="margin-left:auto;"><svg class="ic" viewBox="0 0 24 24"><use href="#i-x"/></svg> Fechar</button>
+      <h2>👁 Preview — All Screens</h2>
+      <button class="hdr-btn hdr-btn-ghost" onclick="closePreview()" style="margin-left:auto;"><svg class="ic" viewBox="0 0 24 24"><use href="#i-x"/></svg> Close</button>
     </div>
     <div id="preview-body">
       <div id="preview-grid"></div>
       <div id="preview-kiosk">
-        <div id="kiosk-stage" title="Role para dar zoom · arraste para mover · duplo clique volta a 100%">
+        <div id="kiosk-stage" title="Scroll to zoom · drag to move · double-click returns to 100%">
           <div id="kiosk-zoom">
             <img id="kiosk-img" src="assets/kiosk-frame.png" alt="Sacoa kiosk">
             <canvas id="kiosk-screen" width="1080" height="1920"></canvas>
@@ -707,13 +707,13 @@
         <div id="kiosk-caption">
           <span id="kiosk-step-name"></span>
           <span id="kiosk-zoom-val">100%</span>
-          <button class="hdr-btn hdr-btn-ghost" onclick="resetKioskZoom()" title="Voltar a 100%">100%</button>
-          <button class="hdr-btn hdr-btn-ghost" onclick="editPreviewStep()"><svg class="ic" viewBox="0 0 24 24"><use href="#i-pencil"/></svg> Editar esta tela</button>
+          <button class="hdr-btn hdr-btn-ghost" onclick="resetKioskZoom()" title="Back to 100%">100%</button>
+          <button class="hdr-btn hdr-btn-ghost" onclick="editPreviewStep()"><svg class="ic" viewBox="0 0 24 24"><use href="#i-pencil"/></svg> Edit this screen</button>
         </div>
       </div>
     </div>
     <div id="preview-footer">
-      <button class="hdr-btn hdr-btn-ghost" onclick="closePreview()"><svg class="ic" viewBox="0 0 24 24"><use href="#i-left"/></svg> Voltar e Editar</button>
+      <button class="hdr-btn hdr-btn-ghost" onclick="closePreview()"><svg class="ic" viewBox="0 0 24 24"><use href="#i-left"/></svg> Back to Editing</button>
       <button class="hdr-btn hdr-btn-green" onclick="exportZip()"><svg class="ic" viewBox="0 0 24 24"><use href="#i-download"/></svg> Download ZIP</button>
     </div>
   </div>
@@ -780,7 +780,7 @@
         <div style="font-size:10px;text-transform:uppercase;letter-spacing:1px;color:var(--subtle);align-self:flex-start;">Live Preview</div>
         <canvas id="bm-preview" width="210" height="210" style="border-radius:8px;border:1px solid var(--border);display:block;"></canvas>
         <div style="font-size:10px;color:var(--subtle);text-align:center;line-height:1.5;">
-          <span id="bm-hint">Centralizado no ponto clicado.</span><br>
+          <span id="bm-hint">Centered on the clicked point.</span><br>
           <span id="bm-coords" style="color:var(--muted);"></span>
         </div>
       </div>
@@ -797,19 +797,19 @@
    STEPS DATA
 ═══════════════════════════════════════════ */
 const STEPS = [
-  { id:'start',       icon:'🏠', name:'Start Screen',          desc:'Primeira tela exibida ao usuário ao se aproximar do kiosk.' },
-  { id:'selection',   icon:'📋', name:'Selection Screen',       desc:'O usuário escolhe entre Comprar Cartão, Recarregar ou Analisar.' },
-  { id:'new-card',    icon:'💳', name:'New Card Sale',          desc:'Fluxo de compra de novo cartão.' },
-  { id:'card-amount', icon:'💰', name:'Select Card Amount',     desc:'Seleção do valor do cartão ou recarga.' },
-  { id:'product',     icon:'🎮', name:'Select Product',         desc:'Escolha dos produtos ou pacotes disponíveis.' },
-  { id:'swipe',       icon:'📡', name:'Tap / Swipe Card',       desc:'Tela de leitura do cartão (aproximar ou passar).' },
-  { id:'analysis',    icon:'📊', name:'Card Analysis',          desc:'Exibe o saldo e histórico do cartão.' },
-  { id:'fulfillment', icon:'⚙️', name:'Fulfillment',            desc:'Processamento e entrega de cartões/tickets.' },
-  { id:'payment',     icon:'💳', name:'Payment Method',         desc:'Escolha entre cartão de crédito ou dinheiro.' },
-  { id:'credit-card', icon:'💳', name:'Credit Card Payment',    desc:'Tela de inserção/passagem do cartão de crédito.' },
-  { id:'cash',        icon:'💵', name:'Cash Payment',           desc:'Tela para inserção de notas de dinheiro.' },
-  { id:'finishing',   icon:'✅', name:'Finishing Transaction',  desc:'Processando a transação final.' },
-  { id:'thankyou',    icon:'🎉', name:'Thank You',              desc:'Transação concluída — retire seu cartão/ticket.' },
+  { id:'start',       icon:'🏠', name:'Start Screen',          desc:'First screen shown when a customer walks up to the kiosk.' },
+  { id:'selection',   icon:'📋', name:'Selection Screen',       desc:'The customer chooses between Buy Card, Recharge or Check Balance.' },
+  { id:'new-card',    icon:'💳', name:'New Card Sale',          desc:'New card purchase flow.' },
+  { id:'card-amount', icon:'💰', name:'Select Card Amount',     desc:'Choosing the card or recharge amount.' },
+  { id:'product',     icon:'🎮', name:'Select Product',         desc:'Choosing from the available products or packages.' },
+  { id:'swipe',       icon:'📡', name:'Tap / Swipe Card',       desc:'Card reading screen (tap or swipe).' },
+  { id:'analysis',    icon:'📊', name:'Card Analysis',          desc:'Shows the card balance and history.' },
+  { id:'fulfillment', icon:'⚙️', name:'Fulfillment',            desc:'Processing and dispensing cards/tickets.' },
+  { id:'payment',     icon:'💳', name:'Payment Method',         desc:'Choose between credit card or cash.' },
+  { id:'credit-card', icon:'💳', name:'Credit Card Payment',    desc:'Screen for inserting/swiping the credit card.' },
+  { id:'cash',        icon:'💵', name:'Cash Payment',           desc:'Screen for inserting bank notes.' },
+  { id:'finishing',   icon:'✅', name:'Finishing Transaction',  desc:'Processing the final transaction.' },
+  { id:'thankyou',    icon:'🎉', name:'Thank You',              desc:'Transaction complete — take your card/ticket.' },
 ];
 
 const CANVAS_W = 1080, CANVAS_H = 1920;
@@ -1773,7 +1773,7 @@ function openButtonModal(cx, cy) {
   _btnEditingId = null;
   document.getElementById('bm-title').textContent  = '⬛ Button Creator';
   document.getElementById('bm-commit').textContent = '⬛ Place Button';
-  document.getElementById('bm-hint').textContent   = 'Centralizado no ponto clicado.';
+  document.getElementById('bm-hint').textContent   = 'Centered on the clicked point.';
   document.getElementById('bm-coords').textContent = `Canvas: ${cx}, ${cy}`;
   document.getElementById('btn-modal').style.display = 'flex';
   updateButtonPreview();
@@ -1795,7 +1795,7 @@ function editSelectedButton() {
   document.getElementById('bm-fweight').value = b.fweight;
   document.getElementById('bm-title').textContent  = '✎ Edit Button';
   document.getElementById('bm-commit').textContent = '✓ Apply Changes';
-  document.getElementById('bm-hint').textContent   = 'Mantém a posição atual.';
+  document.getElementById('bm-hint').textContent   = 'Keeps the current position.';
   document.getElementById('bm-coords').textContent = `Canvas: ${Math.round(b.x)}, ${Math.round(b.y)}`;
   document.getElementById('btn-modal').style.display = 'flex';
   updateButtonPreview();
@@ -1988,7 +1988,7 @@ document.getElementById('img-upload').addEventListener('change', function() {
 function clearCanvas() {
   const l  = activeLayer();
   const st = curLayerState();
-  if (!confirm(`Limpar a camada "${l.name}"?`)) return;
+  if (!confirm(`Clear layer "${l.name}"?`)) return;
   l.ctx.globalAlpha = 1;
   l.ctx.globalCompositeOperation = 'source-over';
   l.ctx.clearRect(0, 0, CANVAS_W, CANVAS_H);
@@ -2062,7 +2062,7 @@ function showStepTip(i, anchor) {
   tip.innerHTML =
     `<div class="st-head"><span>${s.icon}</span><b>${i + 1}. ${s.name}</b></div>` +
     `<div class="st-desc">${s.desc}</div>` +
-    `<div class="st-state ${done ? 'on' : ''}">${done ? '✓ Tela editada' : 'Tela vazia'}${i === currentIdx ? ' · tela atual' : ''}</div>`;
+    `<div class="st-state ${done ? 'on' : ''}">${done ? '✓ Screen edited' : 'Empty screen'}${i === currentIdx ? ' · current screen' : ''}</div>`;
   tip.style.display = 'block';
   const r = anchor.getBoundingClientRect();
   const w = tip.offsetWidth;
@@ -2220,7 +2220,7 @@ function showPreview() {
     const head = document.createElement('div');
     head.className = 'preview-lang';
     const n = STEPS.filter(s => stepHasContent(s, store)).length;
-    head.innerHTML = `<span class="lang-code">${lang}</span>${langName(lang)}<span class="preview-lang-count">${n}/${STEPS.length} telas</span>`;
+    head.innerHTML = `<span class="lang-code">${lang}</span>${langName(lang)}<span class="preview-lang-count">${n}/${STEPS.length} screens</span>`;
     grid.appendChild(head);
 
     STEPS.forEach((step, idx) => {
@@ -2334,7 +2334,7 @@ function showOnKiosk(idx, lang) {
     c.fillStyle = 'rgba(255,255,255,.25)';
     c.font = `600 ${Math.round(scr.width * .063)}px Arial`;
     c.textAlign = 'center';
-    c.fillText('Tela vazia', scr.width / 2, scr.height / 2);
+    c.fillText('Empty screen', scr.width / 2, scr.height / 2);
   }
   document.querySelectorAll('#preview-grid .preview-item').forEach(el =>
     el.classList.toggle('active', +el.dataset.idx === idx && el.dataset.lang === _kioskLang));
@@ -2418,12 +2418,12 @@ document.getElementById('preview-overlay').addEventListener('click', e => {
    redo). The globals layersByStep / undoStacks / redoStacks always hold the
    ACTIVE language — switching parks them in langStores and loads the other
    one in place, so every tool keeps working without knowing languages exist.
-   Parked languages are never discarded, even when unticked in "Linguagens".
+   Parked languages are never discarded, even when unticked in "Languages".
 ═══════════════════════════════════════════ */
 const LANGS = [
   { id: 'EN', name: 'English',   short: 'EN' },
-  { id: 'PT', name: 'Português', short: 'PT' },
-  { id: 'ES', name: 'Español',   short: 'ES' },
+  { id: 'PT', name: 'Portuguese', short: 'PT' },
+  { id: 'ES', name: 'Spanish',    short: 'ES' },
 ];
 let langEnabled = ['EN'];
 let curLang     = 'EN';
@@ -2490,7 +2490,7 @@ function renderLangUI() {
 function toggleLang(id, on, input) {
   if (!on && langEnabled.length === 1) {               // at least one must stay
     input.checked = true;
-    alert('Mantenha pelo menos uma linguagem selecionada.');
+    alert('Keep at least one language selected.');
     return;
   }
   langEnabled = on ? LANGS.map(l => l.id).filter(x => x === id || langEnabled.includes(x))
@@ -2534,7 +2534,7 @@ function stepHasContent(s, store) {
 // One folder per enabled language: sacoa-theme/EN/start.png, sacoa-theme/PT/…
 async function exportZip() {
   const total = langEnabled.reduce((n, l) => n + STEPS.filter(s => stepHasContent(s, storeOf(l))).length, 0);
-  if (!total) { alert('Nenhuma tela foi criada ainda.'); return; }
+  if (!total) { alert('No screens have been created yet.'); return; }
 
   const zip    = new JSZip();
   const folder = zip.folder('sacoa-theme');
@@ -2568,11 +2568,11 @@ async function exportZip() {
    Background raster + a "Theme UI" layer of normal objects, editable with Select.
 ═══════════════════════════════════════════ */
 const THEME_PRESETS = [
-  { id:'yellow', name:'Amarelo',  light:true,  header:'#F5B800', bg:'#FFE27A', primary:['#27408B','#14245C'], accent:'#A34700', confirm:'#15803D', cancel:'#C62828', secondary:'#14213D' },
-  { id:'blue',   name:'Azul',     light:false, header:'#0B6FC4', bg:'#025392', primary:['#FFB000','#FF4A00'], accent:'#FFD600', confirm:'#0B7A33', cancel:'#C8102E', secondary:'#0A7FA6' },
-  { id:'red',    name:'Vermelho', light:false, header:'#B3122B', bg:'#7A0F1E', primary:['#FFC933','#FF8A00'], accent:'#FFD84D', confirm:'#0F7A36', cancel:'#2B040B', secondary:'#C23A52' },
-  { id:'green',  name:'Verde',    light:false, header:'#0E7A3D', bg:'#0B5A32', primary:['#FFC933','#FF8A00'], accent:'#FFE14D', confirm:'#7CDB3F', cancel:'#C62828', secondary:'#097A4A' },
-  { id:'purple', name:'Roxo',     light:false, header:'#6A1B9A', bg:'#3E1170', primary:['#FF7BC8','#F0409F'], accent:'#7DF9FF', confirm:'#0A7A3B', cancel:'#B71C1C', secondary:'#8E44D6' },
+  { id:'yellow', name:'Yellow',   light:true,  header:'#F5B800', bg:'#FFE27A', primary:['#27408B','#14245C'], accent:'#A34700', confirm:'#15803D', cancel:'#C62828', secondary:'#14213D' },
+  { id:'blue',   name:'Blue',     light:false, header:'#0B6FC4', bg:'#025392', primary:['#FFB000','#FF4A00'], accent:'#FFD600', confirm:'#0B7A33', cancel:'#C8102E', secondary:'#0A7FA6' },
+  { id:'red',    name:'Red',      light:false, header:'#B3122B', bg:'#7A0F1E', primary:['#FFC933','#FF8A00'], accent:'#FFD84D', confirm:'#0F7A36', cancel:'#2B040B', secondary:'#C23A52' },
+  { id:'green',  name:'Green',    light:false, header:'#0E7A3D', bg:'#0B5A32', primary:['#FFC933','#FF8A00'], accent:'#FFE14D', confirm:'#7CDB3F', cancel:'#C62828', secondary:'#097A4A' },
+  { id:'purple', name:'Purple',   light:false, header:'#6A1B9A', bg:'#3E1170', primary:['#FF7BC8','#F0409F'], accent:'#7DF9FF', confirm:'#0A7A3B', cancel:'#B71C1C', secondary:'#8E44D6' },
 ];
 
 /* ── colour maths ── */
@@ -2880,7 +2880,7 @@ function buildThemeStep(T, stepId) {
 
 /* ── applying ── */
 let themeSel  = null;     // preset id currently applied
-let themeOver = {};       // colour overrides from "Personalizar"
+let themeOver = {};       // colour overrides from "Customize colors"
 let _themeTimer = null;
 
 function currentTheme() {
@@ -2909,15 +2909,15 @@ function applyThemeToStep(T, idx) {
 function applyTheme(opts) {
   const T = currentTheme();
   if (!T) return;
-  // "Todas as telas" = every screen of every enabled language, each with its own
-  // translated texts. "Só esta tela" = the current screen of the current language.
+  // "All screens" = every screen of every enabled language, each with its own
+  // translated texts. "This screen only" = the current screen of the current language.
   const all   = document.getElementById('theme-scope').value === 'all';
   const idxs  = all ? STEPS.map((_, i) => i) : [currentIdx];
   const langs = all ? langEnabled.slice() : [curLang];
   if (!(opts && opts.silent)) {
     const dirty = langs.reduce((n, l) => n + idxs.filter(i => stepHasContent(STEPS[i], storeOf(l))).length, 0);
-    if (dirty && !confirm(`Aplicar o tema vai substituir o conteúdo de ${dirty} tela(s)` +
-        (langs.length > 1 ? ` em ${langs.length} linguagens` : '') + `. Ctrl+Z desfaz uma tela por vez. Continuar?`)) return false;
+    if (dirty && !confirm(`Applying the theme will replace the content of ${dirty} screen(s)` +
+        (langs.length > 1 ? ` in ${langs.length} languages` : '') + `. Ctrl+Z undoes one screen at a time. Continue?`)) return false;
   }
   const home = curLang;
   langs.forEach(l => {
@@ -2950,7 +2950,7 @@ function renderThemeList() {
     const b = document.createElement('button');
     b.className = 'theme-item' + (p.id === themeSel ? ' active' : '');
     b.innerHTML = `<span class="theme-sw"><i style="background:${p.header}"></i><i style="background:${p.bg}"></i><i style="background:${p.primary[0]}"></i><i style="background:${p.accent}"></i></span><span>${p.name}</span>`;
-    b.title = `Tema ${p.name}`;
+    b.title = `${p.name} theme`;
     b.addEventListener('click', () => selectTheme(p.id));
     list.appendChild(b);
   });
@@ -2971,22 +2971,22 @@ function renderThemeReport(T) {
   const el = document.getElementById('theme-report');
   if (!T) { el.textContent = ''; el.className = ''; return; }
   const pairs = [
-    ['Título', T.headerText, [T.header]],
-    ['Botão principal', bestText(T.primary[0], T.primary[1]), T.primary],
-    ['Confirmar', bestText(T.confirm, darken(T.confirm, .22)), [T.confirm, darken(T.confirm, .22)]],
-    ['Cancelar', bestText(T.cancel, darken(T.cancel, .25)), [T.cancel, darken(T.cancel, .25)]],
-    ['Teclas', bestText(T.secondary, darken(T.secondary, .15)), [T.secondary, darken(T.secondary, .15)]],
-    ['Texto / fundo', T.text, [T.bg, T.bgGlow]],
-    ['Aviso', T.noteText, [T.band]],
+    ['Title', T.headerText, [T.header]],
+    ['Main button', bestText(T.primary[0], T.primary[1]), T.primary],
+    ['Confirm', bestText(T.confirm, darken(T.confirm, .22)), [T.confirm, darken(T.confirm, .22)]],
+    ['Cancel', bestText(T.cancel, darken(T.cancel, .25)), [T.cancel, darken(T.cancel, .25)]],
+    ['Keys', bestText(T.secondary, darken(T.secondary, .15)), [T.secondary, darken(T.secondary, .15)]],
+    ['Text / background', T.text, [T.bg, T.bgGlow]],
+    ['Notice', T.noteText, [T.band]],
   ].map(([n, fg, bgs]) => [n, Math.min(...bgs.map(b => contrastRatio(fg, b)))]);
   const bad = pairs.filter(p => p[1] < 4.5);
   const min = Math.min(...pairs.map(p => p[1]));
   if (bad.length) {
     el.className = 'warn';
-    el.textContent = `⚠ Contraste abaixo de 4,5:1 em: ${bad.map(p => `${p[0]} (${p[1].toFixed(1)})`).join(', ')}`;
+    el.textContent = `⚠ Contrast below 4.5:1 in: ${bad.map(p => `${p[0]} (${p[1].toFixed(1)})`).join(', ')}`;
   } else {
     el.className = 'ok';
-    el.textContent = `✓ Contraste AA em todos os textos (mínimo ${min.toFixed(1)}:1)`;
+    el.textContent = `✓ AA contrast on all text (minimum ${min.toFixed(1)}:1)`;
   }
 }
 
