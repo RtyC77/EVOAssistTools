@@ -43,6 +43,56 @@
     .hdr-btn-primary:hover:not(:disabled) { background: #dc3545; }
     .hdr-btn-green { background: #16a34a; color: #fff; }
     .hdr-btn-green:hover:not(:disabled) { background: #15803d; }
+    .hdr-btn:focus-visible { outline: 2px solid var(--accent-lt); outline-offset: 1px; }
+
+    /* ── PROJECT NAME / SAVE STATUS / HISTORY ── */
+    .hdr-div { width: 1px; height: 22px; background: var(--border); margin: 0 2px; }
+    #proj-name {
+      background: transparent; border: 1px solid transparent; border-radius: 5px; color: var(--text);
+      font-size: 13px; font-weight: 600; padding: 4px 7px; width: 190px; outline: none; text-overflow: ellipsis;
+    }
+    #proj-name:hover { border-color: var(--border); }
+    #proj-name:focus { border-color: var(--accent); background: var(--bg); }
+    #save-status { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; color: var(--muted); white-space: nowrap; }
+    #save-status .ss-ic { width: 14px; height: 14px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 11px; }
+    #save-status[data-state="dirty"]  .ss-ic::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--orange); }
+    #save-status[data-state="saving"] .ss-ic::before,
+    #save-status[data-state="loading"] .ss-ic::before {
+      content: ''; width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--border-h); border-top-color: var(--accent-lt);
+      animation: ss-spin .8s linear infinite;
+    }
+    #save-status[data-state="saved"]  .ss-ic::before { content: '✓'; color: var(--green); font-weight: 700; }
+    #save-status[data-state="error"],
+    #save-status[data-state="unavailable"] { color: #f87171; }
+    #save-status[data-state="error"]  .ss-ic::before,
+    #save-status[data-state="unavailable"] .ss-ic::before { content: '⚠'; }
+    .ss-retry {
+      display: none; font-size: 11px; font-weight: 600; padding: 2px 9px; border-radius: 4px; cursor: pointer;
+      border: 1px solid #f87171; background: rgba(248,113,113,.12); color: #fca5a5;
+    }
+    .ss-retry:hover { background: rgba(248,113,113,.22); }
+    #save-status[data-state="error"] .ss-retry { display: inline-block; }
+    @keyframes ss-spin { to { transform: rotate(360deg); } }
+    @media (prefers-reduced-motion: reduce) { #save-status .ss-ic::before { animation: none !important; } }
+    .hist-btns { display: flex; gap: 2px; margin-right: 6px; padding-right: 8px; border-right: 1px solid var(--border); }
+    .hdr-icon-btn {
+      width: 32px; height: 30px; display: inline-flex; align-items: center; justify-content: center; border-radius: 6px;
+      border: 1px solid var(--border); background: var(--surface2); color: var(--text); cursor: pointer; font-size: 14px;
+    }
+    .hdr-icon-btn:hover:not(:disabled) { background: var(--border); border-color: var(--border-h); }
+    .hdr-icon-btn:disabled { opacity: .3; cursor: default; }
+    .hdr-icon-btn:focus-visible { outline: 2px solid var(--accent-lt); outline-offset: 1px; }
+    /* Narrow windows: keep status + history, drop the decoration first */
+    @media (max-width: 1100px) { .wip-badge, .hdr-div { display: none; } #proj-name { width: 130px; } }
+    @media (max-width: 760px) {
+      #header { gap: 6px; padding: 0 8px; }
+      #logo { font-size: 13px; white-space: nowrap; }
+      #proj-name, .back-btn { display: none; }
+      #save-status .ss-txt { display: none; }          /* the icon + tooltip still tell the state */
+      .hdr-right .hdr-btn { font-size: 0; padding: 5px 8px; gap: 0; }
+      .hdr-right .hdr-btn .ic { font-size: 13px; }
+      .hist-btns { margin-right: 2px; padding-right: 4px; }
+    }
 
     /* ── STEPS NAV ── */
     #steps-wrap {
@@ -73,12 +123,14 @@
     /* ── LANGUAGES ── */
     #steps-bar { display: flex; flex-shrink: 0; background: var(--surface); border-bottom: 1px solid var(--border); position: relative; z-index: 60; }
     #steps-bar #steps-wrap { flex: 1; min-width: 0; border-bottom: none; }
-    #lang-switch { position: relative; flex-shrink: 0; display: flex; align-items: center; padding: 0 10px 0 14px; border-right: 1px solid var(--border); }
+    /* Lives in the Layers panel, between the layer list and Layer opacity */
+    #lang-switch { position: relative; flex-shrink: 0; margin-top: 8px; }
     #lang-btn {
-      display: flex; flex-direction: column; align-items: flex-start; gap: 3px; padding: 6px 10px;
-      background: var(--bg); border: 1px solid var(--border); border-radius: 7px; color: var(--text); cursor: pointer;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; padding: 6px 9px;
+      background: var(--bg); border: 1px solid var(--border); border-radius: 5px; color: var(--text); cursor: pointer;
       transition: border-color .15s;
     }
+    #lang-btn:focus-visible { outline: 2px solid var(--accent-lt); outline-offset: 1px; }
     #lang-btn:hover { border-color: var(--accent); }
     .lang-btn-k { font-size: 9px; font-weight: 700; letter-spacing: .6px; text-transform: uppercase; color: var(--subtle); }
     .lang-btn-v { display: flex; align-items: center; gap: 8px; }
@@ -89,7 +141,7 @@
       border-radius: 4px; background: var(--accent); color: var(--accent-ink, #fff); font-size: 10px; font-weight: 800; letter-spacing: .4px;
     }
     #lang-menu {
-      display: none; position: absolute; top: calc(100% - 6px); left: 14px; min-width: 170px; z-index: 400;
+      display: none; position: absolute; bottom: calc(100% + 4px); left: 0; right: 0; z-index: 400;   /* opens upward: the panel ends near the window bottom */
       background: var(--surface2); border: 1px solid var(--border-h); border-radius: 8px; padding: 5px;
       box-shadow: 0 10px 28px rgba(0,0,0,.5);
     }
@@ -106,9 +158,6 @@
     .lang-row .lang-count { font-size: 10px; color: var(--subtle); font-variant-numeric: tabular-nums; }
     .lang-row input:not(:checked) ~ .lang-code { background: var(--border-h); }
     .lang-row input:not(:checked) ~ .lang-name { color: var(--muted); }
-    .preview-sep { flex-basis: 100%; border: none; border-top: 1px solid var(--border-h); margin: 6px 0 2px; }
-    .preview-lang { flex-basis: 100%; display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; color: var(--text); }
-    .preview-lang-count { font-size: 11px; font-weight: 400; color: var(--subtle); }
 
     .step-num { cursor: help; }
     #step-tip {
@@ -129,21 +178,46 @@
       width: 18px; height: 1px; background: var(--border); flex-shrink: 0;
     }
 
+    /* ── THUMBNAIL TIMELINE ── replaces the numbered circles; same .step-btn element */
+    #steps-wrap { height: 124px; }
+    #steps-nav { padding: 0 10px; gap: 2px; }
+    #steps-nav .step-arrow { width: 8px; }
+    #steps-nav .step-btn { min-width: 0; padding: 6px 6px 4px; gap: 5px; border-radius: 7px; }
+    #steps-nav .step-btn:hover { background: var(--surface2); }
+    #steps-nav .step-btn:focus-visible { outline: 2px solid var(--accent-lt); outline-offset: -2px; }
+    .step-thumb-wrap { position: relative; width: 48px; height: 85px; flex-shrink: 0; }
+    .step-thumb {
+      width: 48px; height: 85px; display: block; border-radius: 4px; background: #000;
+      border: 2px solid var(--border); transition: border-color .15s, box-shadow .15s;
+    }
+    .step-btn:hover .step-thumb { border-color: var(--border-h); }
+    .step-btn.active .step-thumb { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-glow); }
+    .step-cap { font-size: 10px; line-height: 1.2; white-space: nowrap; max-width: 76px; overflow: hidden; text-overflow: ellipsis; }
+    .step-cap b { font-variant-numeric: tabular-nums; color: var(--subtle); font-weight: 700; }
+    .step-btn.active .step-cap, .step-btn.active .step-cap b { color: var(--accent-lt); }
+    .step-btn.done .step-thumb-wrap::after {
+      content: '✓'; position: absolute; top: -4px; right: -5px; width: 13px; height: 13px; border-radius: 50%;
+      background: var(--green); color: #fff; font-size: 8px; font-weight: 700; display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 0 0 2px var(--surface);
+    }
+
     /* ── MAIN ── */
+    #work-row { display: flex; flex: 1; min-height: 0; }
+    #work-col { display: flex; flex-direction: column; flex: 1; min-width: 0; }
     #main {
       display: flex; flex: 1; overflow: hidden;
     }
 
     /* ── TOOLBAR ── */
     #toolbar {
-      width: 92px; background: var(--surface); border-right: 1px solid var(--border);
+      width: 52px; background: var(--surface); border-right: 1px solid var(--border);
       display: flex; flex-direction: column; align-items: center; padding: 8px 0; flex-shrink: 0;
       overflow-y: auto;
     }
-    /* Two columns so the tool strip stays short instead of a tall single file.
+    /* Single column tool strip.
        .tool-bottom is pushed to the foot of the rail by margin-top:auto. */
     .tool-grid, .tool-bottom {
-      display: grid; grid-template-columns: repeat(2, 38px);
+      display: grid; grid-template-columns: 38px;
       gap: 4px; justify-content: center; width: 100%;
     }
     .tool-bottom { margin-top: auto; padding-top: 8px; }
@@ -173,13 +247,41 @@
     .rp-btn .ic, .nav-btn .ic { margin: 0 2px; }
 
     /* ── CANVAS AREA ── */
+    /* The wrapper is the VIEWPORT: zoom = the canvas' CSS size, pan = its scroll
+       offset. margin:auto (not justify-content) centres the canvas when it is
+       smaller than the viewport without clipping it when it is larger. */
+    #canvas-area { flex: 1; min-width: 0; position: relative; display: flex; }
     #canvas-wrapper {
       flex: 1; overflow: auto; background: #3b4a63;
-      display: flex; align-items: flex-start; justify-content: center; padding: 16px;
+      display: flex; padding: 32px 32px 72px;
     }
+    #canvas-wrapper.pan-ready, #canvas-wrapper.pan-ready #display-canvas { cursor: grab !important; }
+    #canvas-wrapper.panning,   #canvas-wrapper.panning #display-canvas   { cursor: grabbing !important; }
     /* The raster canvas holds pencil/shape/text pixels. Buttons live as objects
        on the overlay above it, so they stay movable instead of being baked in. */
-    #canvas-stack { position: relative; flex-shrink: 0; }
+    #canvas-stack { position: relative; flex-shrink: 0; margin: auto; }
+
+    /* ── ZOOM BAR ── floats over the bottom of the editing area */
+    #zoom-bar {
+      position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 5;
+      display: flex; align-items: center; gap: 2px; padding: 4px;
+      background: rgba(33,37,41,.94); border: 1px solid var(--border-h); border-radius: 9px;
+      box-shadow: 0 6px 20px rgba(0,0,0,.45); backdrop-filter: blur(4px);
+    }
+    .zb-btn {
+      height: 28px; min-width: 28px; padding: 0 9px; border: none; border-radius: 6px; background: none;
+      color: var(--text-2, #dee2e6); font-size: 12px; cursor: pointer; display: inline-flex; align-items: center; gap: 5px;
+    }
+    .zb-btn:hover:not(:disabled) { background: var(--border); color: var(--text); }
+    .zb-btn:disabled { opacity: .35; cursor: default; }
+    .zb-btn.on { background: rgba(227,93,106,.18); color: var(--accent-lt); }
+    .zb-btn:focus-visible, #zoom-pick:focus-visible { outline: 2px solid var(--accent-lt); outline-offset: 1px; }
+    .zb-sep { width: 1px; height: 18px; background: var(--border-h); margin: 0 4px; }
+    #zoom-pick {
+      width: 74px; height: 28px; margin: 0; padding: 0 6px; border-radius: 6px; font-size: 12px; font-weight: 600;
+      background: var(--bg); border: 1px solid var(--border); color: var(--text); font-variant-numeric: tabular-nums;
+    }
+    .zb-dim { font-size: 11px; color: var(--subtle); padding: 0 8px 0 4px; font-variant-numeric: tabular-nums; white-space: nowrap; }
     #display-canvas {
       cursor: crosshair; display: block;
       outline: 1px solid rgba(255,255,255,.35);
@@ -214,6 +316,87 @@
       width: 100%; accent-color: var(--accent); cursor: pointer; margin-bottom: 4px;
     }
     input[type=checkbox] { accent-color: var(--accent); cursor: pointer; width: 14px; height: 14px; }
+
+    /* ── EXPORT CHECK ── */
+    #xc-overlay {
+      position: fixed; inset: 0; background: rgba(0,0,0,.82);
+      z-index: 400; display: none; align-items: center; justify-content: center; padding: 16px;
+    }
+    #xc-panel {
+      --xc-err: #f87171; --xc-warn: #fbbf24; --xc-ok: #4ade80; --xc-info: #93c5fd;
+      background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+      width: 760px; max-width: 100%; max-height: 90vh; display: flex; flex-direction: column; overflow: hidden;
+      box-shadow: 0 20px 60px rgba(0,0,0,.7);
+    }
+    #xc-header { padding: 14px 18px; border-bottom: 1px solid var(--border); display: flex; align-items: flex-start; gap: 12px; }
+    #xc-header > div { flex: 1; min-width: 0; }
+    #xc-header .hdr-btn { padding: 5px 8px; }
+    #xc-title { font-size: 15px; font-weight: 700; color: var(--text); display: flex; align-items: center; gap: 7px; }
+    #xc-sub { font-size: 12px; color: var(--muted); margin-top: 3px; }
+    #xc-langs { font-size: 11px; color: var(--subtle); margin-top: 3px; }
+    #xc-banner {
+      margin: 12px 18px 0; padding: 10px 12px; border-radius: 8px; display: flex; gap: 10px; align-items: flex-start;
+      border: 1px solid var(--border); background: var(--surface2);
+    }
+    #xc-banner .ic { font-size: 18px; flex-shrink: 0; margin-top: 1px; }
+    #xc-banner strong { display: block; font-size: 13px; }
+    #xc-banner span { display: block; font-size: 12px; color: var(--muted); margin-top: 2px; }
+    #xc-banner[data-sev="error"]   { border-color: rgba(248,113,113,.45); background: rgba(248,113,113,.08); }
+    #xc-banner[data-sev="error"]   .ic { color: var(--xc-err); }
+    #xc-banner[data-sev="warning"] { border-color: rgba(251,191,36,.45); background: rgba(251,191,36,.07); }
+    #xc-banner[data-sev="warning"] .ic { color: var(--xc-warn); }
+    #xc-banner[data-sev="ok"]      { border-color: rgba(74,222,128,.4); background: rgba(74,222,128,.07); }
+    #xc-banner[data-sev="ok"]      .ic { color: var(--xc-ok); }
+    #xc-banner[data-sev="info"]    .ic { color: var(--xc-info); }
+    #xc-progress { margin: 10px 18px 0; display: flex; flex-direction: column; gap: 5px; }
+    #xc-progress[hidden] { display: none; }
+    #xc-progress-track { height: 6px; border-radius: 3px; background: var(--border); overflow: hidden; }
+    #xc-progress-bar { height: 100%; width: 0; background: var(--accent); transition: width .15s; }
+    #xc-progress-txt { font-size: 11px; color: var(--muted); }
+    #xc-summary { margin: 12px 18px 0; }
+    #xc-summary[hidden] { display: none; }
+    .xc-stats { display: flex; flex-wrap: wrap; gap: 8px; }
+    .xc-stat {
+      display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border-radius: 20px;
+      font-size: 12px; font-weight: 600; border: 1px solid var(--border); background: var(--surface2);
+    }
+    .xc-stat[data-sev="error"]   .ic { color: var(--xc-err); }
+    .xc-stat[data-sev="warning"] .ic { color: var(--xc-warn); }
+    .xc-stat[data-sev="ok"]      .ic { color: var(--xc-ok); }
+    #xc-scope { font-size: 11px; color: var(--subtle); margin-top: 7px; }
+    #xc-list { list-style: none; margin: 12px 0 0; padding: 0 18px 12px; overflow-y: auto; flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
+    .xc-empty { font-size: 12px; color: var(--muted); padding: 10px 0; }
+    .xc-item {
+      display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border-radius: 8px;
+      background: var(--surface2); border: 1px solid var(--border); border-left: 3px solid var(--border-h);
+    }
+    .xc-item[data-sev="error"]   { border-left-color: var(--xc-err); }
+    .xc-item[data-sev="warning"] { border-left-color: var(--xc-warn); }
+    .xc-item[data-sev="info"]    { border-left-color: var(--xc-info); }
+    .xc-item[data-emphasis="1"]  { background: rgba(251,191,36,.08); border-color: rgba(251,191,36,.45); border-left-color: var(--xc-warn); }
+    .xc-ic { font-size: 16px; flex-shrink: 0; margin-top: 1px; }
+    .xc-item[data-sev="error"]   .xc-ic { color: var(--xc-err); }
+    .xc-item[data-sev="warning"] .xc-ic { color: var(--xc-warn); }
+    .xc-item[data-sev="info"]    .xc-ic { color: var(--xc-info); }
+    .xc-body { flex: 1; min-width: 0; }
+    .xc-where { font-size: 11px; color: var(--subtle); }
+    .xc-sev { font-weight: 700; text-transform: uppercase; letter-spacing: .5px; color: var(--text-2); }
+    .xc-msg { font-size: 12.5px; color: var(--text); margin-top: 3px; line-height: 1.4; }
+    .xc-det { font-size: 11.5px; color: var(--muted); margin-top: 3px; }
+    .xc-fix { font-size: 11.5px; color: var(--text-2); margin-top: 4px; }
+    .xc-go { flex-shrink: 0; align-self: center; white-space: nowrap; }
+    #xc-footer {
+      padding: 12px 18px; border-top: 1px solid var(--border);
+      display: flex; justify-content: flex-end; align-items: center; gap: 8px; flex-wrap: wrap;
+    }
+    #xc-why { margin-right: auto; font-size: 11.5px; color: var(--muted); }
+    #xc-panel[data-state="errors"] #xc-why { color: #fca5a5; }
+    @media (max-width: 600px) {
+      .xc-item { flex-wrap: wrap; }
+      .xc-go { margin-left: 26px; }
+      #xc-why { flex-basis: 100%; }
+    }
+    @media (prefers-reduced-motion: reduce) { #xc-progress-bar { transition: none; } }
 
     /* ── BUTTON MODAL ── */
     #btn-modal {
@@ -319,59 +502,125 @@
     .nav-btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
     .nav-btn.primary:hover:not(:disabled) { background: #dc3545; }
 
-    /* ── PREVIEW OVERLAY ── */
+    /* ── PREVIEW OVERLAY ── two tabs over one shared selection (pv): every screen
+       in a grid, and the kiosk simulator showing one of them on the machine ── */
     #preview-overlay {
       position: fixed; inset: 0; background: rgba(0,0,0,.85);
       z-index: 200; display: none; align-items: center; justify-content: center;
     }
     #preview-panel {
       background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
-      width: 92vw; height: 90vh; display: flex; flex-direction: column; overflow: hidden;
+      width: min(96vw, 1680px); height: 92vh; display: flex; flex-direction: column; overflow: hidden;
     }
     #preview-header {
-      display: flex; align-items: center; padding: 14px 18px;
+      display: flex; align-items: center; padding: 12px 18px;
       border-bottom: 1px solid var(--border); flex-shrink: 0; gap: 10px;
     }
-    #preview-header h2 { font-size: 15px; font-weight: 700; color: var(--accent-lt); flex: 1; }
-    /* Left: every screen as a thumbnail. Right: the real kiosk with the picked one on it */
-    #preview-body { flex: 1; display: flex; min-height: 0; }
-    #preview-grid {
-      display: flex; flex-wrap: wrap; gap: 16px; padding: 18px; overflow-y: auto; flex: 1;
-      align-content: flex-start;
-    }
-    .preview-item {
-      display: flex; flex-direction: column; align-items: center; gap: 6px; cursor: pointer;
-    }
-    .preview-item canvas {
-      border-radius: 5px; box-shadow: 0 2px 12px rgba(0,0,0,.5);
-      border: 2px solid var(--border); transition: border-color .15s;
-    }
-    .preview-item:hover canvas { border-color: var(--border-h); }
-    .preview-item.active canvas { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-glow), 0 2px 12px rgba(0,0,0,.5); }
-    .preview-item.active .preview-label { color: var(--accent-lt); }
+    #preview-header h2 { font-size: 15px; font-weight: 700; color: var(--accent-lt); flex: 1; display: flex; align-items: center; gap: 8px; }
 
+    /* Tab bar: tabs on the left, the shared language picker on the right */
+    #pv-tabbar { display: flex; align-items: flex-end; gap: 4px; padding: 0 18px; border-bottom: 1px solid var(--border); flex-shrink: 0; flex-wrap: wrap; }
+    .pv-tab {
+      position: relative; display: flex; align-items: center; gap: 7px; padding: 11px 14px 10px; margin-bottom: -1px;
+      background: none; border: none; border-bottom: 2px solid transparent; color: var(--muted);
+      font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; transition: color .15s, border-color .15s, background .15s;
+      border-radius: 6px 6px 0 0;
+    }
+    .pv-tab:hover { color: var(--text); background: var(--surface2); }
+    .pv-tab[aria-selected="true"] { color: var(--accent-lt); border-bottom-color: var(--accent); }
+    .pv-tab:focus-visible { outline: 2px solid var(--accent-lt); outline-offset: -2px; }
+    .pv-tab .ic { width: 15px; height: 15px; }
+    #pv-tabbar-right { margin-left: auto; display: flex; align-items: center; gap: 10px; padding: 6px 0; }
+    #pv-filled { font-size: 11px; color: var(--subtle); font-variant-numeric: tabular-nums; }
+    .pv-langs { display: flex; gap: 2px; padding: 2px; border: 1px solid var(--border); border-radius: 7px; background: var(--bg); }
+    .pv-lang {
+      display: flex; align-items: center; gap: 6px; padding: 4px 9px; border: none; border-radius: 5px; background: none;
+      color: var(--muted); font: inherit; font-size: 11px; font-weight: 700; letter-spacing: .4px; cursor: pointer; transition: background .12s, color .12s;
+    }
+    .pv-lang:hover { color: var(--text); background: var(--surface2); }
+    .pv-lang[aria-pressed="true"] { background: rgba(227,93,106,.18); color: var(--accent-lt); }
+    .pv-lang:focus-visible { outline: 2px solid var(--accent-lt); outline-offset: 1px; }
+    .pv-lang small { font-weight: 400; color: var(--subtle); letter-spacing: 0; font-variant-numeric: tabular-nums; }
+
+    .pv-panel { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+    .pv-panel[hidden] { display: none; }
+
+    /* Tab 1 — every screen, as many columns as the width allows */
+    #preview-grid {
+      flex: 1; min-height: 0; overflow-y: auto; padding: 18px;
+      display: grid; gap: 18px 16px; align-content: start;
+      grid-template-columns: repeat(auto-fill, minmax(clamp(120px, 11vw, 190px), 1fr));
+    }
+    .pv-card {
+      display: flex; flex-direction: column; gap: 7px; padding: 6px; border-radius: 9px; cursor: pointer;
+      background: none; border: 1px solid transparent; color: var(--text); font: inherit; text-align: left; min-width: 0;
+      transition: background .15s, border-color .15s;
+    }
+    .pv-card:hover { background: var(--surface2); }
+    .pv-card:focus-visible { outline: 2px solid var(--accent-lt); outline-offset: 2px; }
+    .pv-card canvas {
+      display: block; width: 100%; height: auto; aspect-ratio: 1080 / 1920; border-radius: 6px; background: #000;
+      border: 2px solid var(--border); box-shadow: 0 2px 12px rgba(0,0,0,.5); transition: border-color .15s, box-shadow .15s;
+    }
+    .pv-card:hover canvas { border-color: var(--border-h); }
+    .pv-card[aria-selected="true"] { background: rgba(227,93,106,.08); border-color: rgba(227,93,106,.35); }
+    .pv-card[aria-selected="true"] canvas { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-glow), 0 2px 12px rgba(0,0,0,.5); }
+    .pv-card-meta { display: flex; align-items: baseline; gap: 7px; min-width: 0; padding: 0 2px; }
+    .pv-num {
+      flex-shrink: 0; min-width: 22px; padding: 1px 5px; border-radius: 4px; background: var(--border); color: var(--muted);
+      font-size: 10px; font-weight: 700; text-align: center; font-variant-numeric: tabular-nums;
+    }
+    .pv-card[aria-selected="true"] .pv-num { background: var(--accent); color: #fff; }
+    .pv-name { font-size: 12px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+    .pv-card.empty .pv-name { color: var(--muted); font-weight: 400; }
+
+    /* Tab 2 — the kiosk is the whole tab; it is fitted (never cropped) to what is left */
     #preview-kiosk {
-      flex: 0 0 42%; max-width: 620px; border-left: 1px solid var(--border);
-      display: flex; flex-direction: column; align-items: center; padding: 14px 18px 12px; gap: 10px; min-height: 0;
+      flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 14px 18px 12px;
       background: radial-gradient(ellipse at 50% 40%, #3b4a63 0%, #1b2230 75%);
     }
-    #kiosk-stage { position: relative; flex: 1; min-height: 0; width: 100%; overflow: hidden; cursor: zoom-in; border-radius: 8px; }
-    #kiosk-stage.zoomed { cursor: grab; }
-    #kiosk-stage.panning { cursor: grabbing; }
+    #kiosk-stage { position: relative; flex: 1; min-height: 120px; width: 100%; overflow: hidden; cursor: grab; border-radius: 8px; touch-action: none; user-select: none; -webkit-user-select: none; }
+    #kiosk-stage.rotating, #kiosk-stage.panning { cursor: grabbing; }
     #kiosk-zoom { position: absolute; inset: 0; transform-origin: 0 0; will-change: transform; }
-    #kiosk-zoom-val { font-variant-numeric: tabular-nums; min-width: 38px; text-align: right; }
-    #kiosk-img { position: absolute; height: 100%; left: 50%; top: 0; transform: translateX(-50%); display: block;
+    /* The whole mock-up (photo + screen + glare) is one flat plane: rotating it as a unit keeps the screen glued to the bezel */
+    #kiosk-rot { position: absolute; inset: 0; will-change: transform; }
+    #kiosk-zoom-val, #kiosk-yaw-val { font-variant-numeric: tabular-nums; min-width: 38px; text-align: right; font-size: 11px; color: var(--muted); }
+    #kiosk-img { position: absolute; left: 0; top: 0; display: block; max-width: none; max-height: none;
                  filter: drop-shadow(0 18px 30px rgba(0,0,0,.55)); user-select: none; -webkit-user-drag: none; }
     #kiosk-screen { position: absolute; left: 0; top: 0; transform-origin: 0 0; pointer-events: none; max-width: none; max-height: none; }
     #kiosk-glare  { max-width: none; max-height: none; }
     #kiosk-glare { position: absolute; left: 0; top: 0; transform-origin: 0 0; pointer-events: none;
                    background: linear-gradient(115deg, rgba(255,255,255,.13) 0%, rgba(255,255,255,.04) 32%, rgba(255,255,255,0) 33%); }
-    #kiosk-caption { display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--muted); flex-shrink: 0; }
-    #kiosk-caption b { color: var(--text); }
-    .preview-label { font-size: 10px; color: var(--muted); text-align: center; max-width: 90px; line-height: 1.4; }
+    #sim-nav { display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap; flex-shrink: 0; width: 100%; }
+    #sim-step {
+      min-width: 0; max-width: min(340px, 70vw); padding: 6px 28px 6px 10px; border-radius: 6px; border: 1px solid var(--border-h);
+      background: var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23999' stroke-width='1.6'/%3E%3C/svg%3E") no-repeat right 10px center;
+      color: var(--text); font: inherit; font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums;
+      appearance: none; -webkit-appearance: none; cursor: pointer; text-overflow: ellipsis;
+    }
+    #sim-step:hover { border-color: var(--accent); }
+    #sim-step:focus-visible { outline: 2px solid var(--accent-lt); outline-offset: 1px; }
+    #sim-step option { background: var(--surface); color: var(--text); }
+    .sim-zoom { display: flex; align-items: center; gap: 6px; margin-left: 6px; padding-left: 12px; border-left: 1px solid rgba(255,255,255,.12); }
+
     #preview-footer {
-      display: flex; align-items: center; justify-content: flex-end; gap: 10px;
+      display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
       padding: 12px 18px; border-top: 1px solid var(--border); flex-shrink: 0;
+    }
+    #pv-hint { font-size: 11px; color: var(--subtle); margin-right: auto; }
+    #pv-hint kbd { font: inherit; font-size: 10px; padding: 0 4px; border: 1px solid var(--border-h); border-radius: 3px; color: var(--muted); }
+    .pv-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .pv-actions[hidden] { display: none; }
+
+    @media (max-width: 900px), (max-height: 640px) {
+      #preview-panel { width: 100vw; height: 100vh; border-radius: 0; }
+      #preview-header, #preview-footer { padding: 8px 12px; }
+      #pv-tabbar { padding: 0 12px; }
+      #preview-grid { padding: 12px; gap: 12px 10px; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); }
+      #pv-hint { display: none; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .pv-tab, .pv-card, .pv-card canvas, .pv-lang { transition: none; }
     }
     /* ── RIGHT PANEL ACCORDION ── every section title toggles its body ── */
     #right-panel > .rp-section > .rp-title { display: flex; align-items: center; gap: 6px; cursor: pointer; user-select: none; }
@@ -399,6 +648,96 @@
     #theme-report { font-size: 10px; line-height: 1.5; margin-top: 6px; color: var(--subtle); }
     #theme-report.ok { color: #4ade80; }
     #theme-report.warn { color: var(--orange, #fb923c); }
+
+    /* ── LEFT SIDE: tools + layers ── */
+    #left-side { display: flex; flex-shrink: 0; min-height: 0; }
+    #left-panel {
+      width: 196px; background: var(--surface); border-right: 1px solid var(--border);
+      display: flex; flex-direction: column; min-height: 0; padding: 12px;
+    }
+    #left-panel .rp-title { display: flex; align-items: center; gap: 6px; }
+    #left-panel #layer-list { max-height: none; flex: 1; min-height: 80px; }
+    .obj-item {
+      display: flex; align-items: center; gap: 6px; padding: 3px 5px 3px 22px; border-radius: 4px;
+      cursor: pointer; border: 1px solid transparent; font-size: 11px; color: var(--muted);
+    }
+    .obj-item:hover { background: var(--border); color: var(--text); }
+    .obj-item.active { background: rgba(227,93,106,.22); border-color: var(--accent); color: var(--text); }
+    .obj-item .obj-ic { width: 14px; text-align: center; flex-shrink: 0; font-size: 10px; color: var(--subtle); }
+    .obj-item .obj-nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .layer-caret { width: 10px; flex-shrink: 0; color: var(--subtle); font-size: 8px; text-align: center; display: inline-block; transition: transform .18s ease; }
+    .layer-caret.open { transform: rotate(90deg); }
+    #layer-list { user-select: none; -webkit-user-select: none; }
+    /* Trash can on every layer / object row: grey at rest, red on hover */
+    .row-trash {
+      margin-left: auto; flex-shrink: 0; width: 20px; height: 20px; padding: 0;
+      display: inline-flex; align-items: center; justify-content: center;
+      background: none; border: none; border-radius: 4px; cursor: pointer;
+      color: var(--subtle); font-size: 11px; transition: color .12s, background .12s;
+    }
+    .row-trash:hover, .row-trash:focus-visible { color: #f87171; background: rgba(248,113,113,.12); }
+    .row-trash:focus-visible { outline: 1px solid #f87171; outline-offset: 0; }
+    .layer-item .layer-badge + .row-trash { margin-left: 2px; }
+    .layer-ghost .row-trash { visibility: hidden; }
+    /* Fold: the wrapper's single grid row animates between its content height and 0 */
+    .layer-objs { display: grid; grid-template-rows: 1fr; transition: grid-template-rows .2s ease, opacity .2s ease; }
+    .layer-objs.collapsed { grid-template-rows: 0fr; opacity: 0; }
+    .layer-objs-in { overflow: hidden; min-height: 0; display: flex; flex-direction: column; gap: 2px; }
+    #layer-list.dragging-layers .layer-objs { display: none; }
+    /* Drag: the row left behind is the drop slot; the clone floats above the page */
+    .layer-item.layer-slot { background: rgba(227,93,106,.07); border: 1px dashed var(--accent); }
+    .layer-item.layer-slot > * { visibility: hidden; }
+    .layer-ghost {
+      position: fixed; z-index: 1000; pointer-events: none; margin: 0;
+      background: var(--surface2); border-color: var(--accent);
+      transition: transform .16s ease, box-shadow .16s ease, rotate .12s ease;
+    }
+    .layer-ghost.lifted {
+      transform: scale(1.05);
+      box-shadow: 0 14px 30px rgba(0,0,0,.6), 0 0 0 1px var(--accent);
+      animation: layer-bob 1.2s ease-in-out .16s infinite;          /* hovers while carried */
+    }
+    .layer-ghost.dropping { transition: top .17s ease, left .17s ease, transform .17s ease, box-shadow .17s ease, rotate .12s ease; }
+    @keyframes layer-bob { 0%, 100% { translate: 0 0; } 50% { translate: 0 -3px; } }
+    body.layer-grabbing, body.layer-grabbing * { cursor: grabbing !important; }
+    @media (prefers-reduced-motion: reduce) {
+      .layer-caret, .layer-objs, .layer-ghost, .layer-ghost.dropping { transition: none; }
+      .layer-ghost.lifted { animation: none; }
+    }
+
+    /* ── CONTEXTUAL PROPERTIES ── */
+    #right-panel { width: 252px; }
+    #ctx-head {
+      display: flex; align-items: center; gap: 10px; padding: 12px; border-bottom: 1px solid var(--border);
+      position: sticky; top: 0; background: var(--surface); z-index: 2;
+    }
+    #ctx-icon {
+      width: 30px; height: 30px; border-radius: 7px; display: flex; align-items: center; justify-content: center;
+      background: rgba(227,93,106,.15); color: var(--accent-lt); font-size: 15px; font-weight: 700; flex-shrink: 0;
+    }
+    #ctx-kind { font-size: 13px; font-weight: 700; color: var(--text); }
+    #ctx-sub  { font-size: 11px; color: var(--subtle); margin-top: 1px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 180px; }
+    .rp-k { font-size: 10px; color: var(--subtle); width: 14px; flex-shrink: 0; text-align: center; }
+    .rp-field { display: flex; align-items: center; gap: 4px; flex: 1; min-width: 0; }
+    .rp-field .bm-input { width: 100%; }
+    .rp-ta {
+      width: 100%; min-height: 54px; resize: vertical; background: var(--bg); border: 1px solid var(--border);
+      color: var(--text); border-radius: 4px; padding: 5px 7px; font: 12px system-ui, sans-serif; outline: none; margin-bottom: 7px;
+    }
+    .rp-ta:focus, .bm-input:focus, select:focus { border-color: var(--accent); }
+    .seg { display: flex; border: 1px solid var(--border); border-radius: 5px; overflow: hidden; flex-shrink: 0; }
+    .seg button {
+      background: var(--bg); border: none; color: var(--muted); font-size: 12px; min-width: 28px; height: 26px; cursor: pointer;
+      border-right: 1px solid var(--border); padding: 0 6px;
+    }
+    .seg button:last-child { border-right: none; }
+    .seg button:hover { color: var(--text); background: var(--border); }
+    .seg button.on { background: rgba(227,93,106,.2); color: var(--accent-lt); }
+    .rp-note { font-size: 10px; color: var(--subtle); line-height: 1.5; }
+    .rp-kv { display: flex; justify-content: space-between; font-size: 11px; margin-bottom: 5px; }
+    .rp-kv span:first-child { color: var(--muted); }
+    .rp-kv span:last-child { color: var(--text); font-variant-numeric: tabular-nums; text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 140px; }
+    .rp-btn:focus-visible, .seg button:focus-visible, .tool-btn:focus-visible, .hdr-btn:focus-visible { outline: 2px solid var(--accent-lt); outline-offset: 1px; }
   </style>
 </head>
 <body style="display:flex;flex-direction:column;height:100vh;">
@@ -423,6 +762,11 @@
     <g id="i-x"><path d="M6 6L18 18M18 6L6 18"/></g>
     <g id="i-left"><path d="M10 7L5 12L10 17M5 12H19"/></g>
     <g id="i-right"><path d="M14 17L19 12L14 7M19 12H5"/></g>
+    <g id="i-check"><path d="M3 12C3 16.97056 7.02944 21 12 21C16.97056 21 21 16.97056 21 12C21 7.02944 16.97056 3 12 3C7.02944 3 3 7.02944 3 12ZM8 12L11 15L16 9"/></g>
+    <g id="i-warn"><path d="M12 9V13M12 17H12.01M10.3 4.2L2.6 17.5C1.85 18.8 2.8 20.5 4.3 20.5H19.7C21.2 20.5 22.15 18.8 21.4 17.5L13.7 4.2C12.95 2.9 11.05 2.9 10.3 4.2Z"/></g>
+    <g id="i-xerr"><path d="M3 12C3 16.97056 7.02944 21 12 21C16.97056 21 21 16.97056 21 12C21 7.02944 16.97056 3 12 3C7.02944 3 3 7.02944 3 12ZM9 9L15 15M15 9L9 15"/></g>
+    <g id="i-info"><path d="M3 12C3 16.97056 7.02944 21 12 21C16.97056 21 21 16.97056 21 12C21 7.02944 16.97056 3 12 3C7.02944 3 3 7.02944 3 12ZM12 11V16M12 8H12.01"/></g>
+    <g id="i-refresh"><path d="M20 11A8 8 0 0 0 5.6 6.6L4 8M4 4V8H8M4 13A8 8 0 0 0 18.4 17.4L20 16M20 20V16H16"/></g>
   </defs>
 </svg>
 
@@ -432,30 +776,27 @@
   <a class="back-btn" href="index.html"><svg class="ic" viewBox="0 0 24 24"><use href="#i-left"/></svg> Menu</a>
   <span id="logo">🎨 Theme Builder</span>
   <span class="wip-badge">Under Construction</span>
+  <span class="hdr-div"></span>
+  <input id="proj-name" type="text" maxlength="60" spellcheck="false" value="Untitled theme" title="Project name — click to rename" aria-label="Project name">
+  <!-- Save status — reflects what the storage actually confirmed, never an assumption -->
+  <div id="save-status" data-state="loading" role="status" aria-live="polite">
+    <span class="ss-ic"></span><span class="ss-txt">Loading…</span>
+    <button type="button" class="ss-retry" id="save-retry" title="Try saving again — nothing has been discarded">Retry</button>
+  </div>
   <div class="hdr-right">
+    <div class="hist-btns">
+      <button class="hdr-icon-btn" id="btn-undo" onclick="undo()" title="Undo (Ctrl+Z)" aria-label="Undo"><svg class="ic" viewBox="0 0 24 24"><use href="#i-undo"/></svg></button>
+      <button class="hdr-icon-btn" id="btn-redo" onclick="redo()" title="Redo (Ctrl+Shift+Z or Ctrl+Y)" aria-label="Redo"><svg class="ic" viewBox="0 0 24 24"><use href="#i-redo"/></svg></button>
+    </div>
     <button class="hdr-btn hdr-btn-ghost" onclick="showPreview()"><svg class="ic" viewBox="0 0 24 24"><use href="#i-eye"/></svg> Preview</button>
     <button class="hdr-btn hdr-btn-green" onclick="exportZip()"><svg class="ic" viewBox="0 0 24 24"><use href="#i-download"/></svg> Download ZIP</button>
   </div>
 </div>
 
-<!-- STEPS NAV -->
-<div id="steps-bar">
-  <!-- Language being edited — the timeline and the canvas below belong to it -->
-  <div id="lang-switch">
-    <button id="lang-btn" onclick="toggleLangMenu(event)" title="Language being edited">
-      <span class="lang-btn-k">Language</span>
-      <span class="lang-btn-v"><span id="lang-cur" class="lang-code">EN</span><span class="lang-caret"></span></span>
-    </button>
-    <div id="lang-menu" onclick="event.stopPropagation()"></div>
-  </div>
-  <div id="steps-wrap">
-    <div id="steps-nav"></div>
-  </div>
-</div>
+<!-- WORK AREA: timeline + editor on the left, properties full-height on the right -->
+<div id="work-row">
 
-<!-- MAIN -->
-<div id="main">
-
+  <div id="left-side">
   <!-- TOOLBAR -->
   <div id="toolbar">
     <div class="tool-grid">
@@ -480,20 +821,284 @@
     </div>
   </div>
 
+  <!-- LAYERS: each layer, and under the active one the objects it holds.
+       Clicking an object selects it and opens its properties on the right. -->
+  <div id="left-panel">
+    <div class="rp-title">
+      <span>Layers</span>
+      <span id="layer-count" style="font-weight:600;letter-spacing:0;color:var(--muted);"></span>
+      <button class="layer-add-btn" id="layer-add" title="Add layer" style="margin-left:auto;">+</button>
+    </div>
+    <div id="layer-list"></div>
+    <!-- Language being edited — the timeline, the canvas and these layers belong to it -->
+    <div id="lang-switch">
+      <button id="lang-btn" onclick="toggleLangMenu(event)" title="Language being edited" aria-haspopup="true">
+        <span class="lang-btn-k">Language</span>
+        <span class="lang-btn-v"><span id="lang-cur" class="lang-code">EN</span><span class="lang-caret"></span></span>
+      </button>
+      <div id="lang-menu" onclick="event.stopPropagation()"></div>
+    </div>
+    <div class="rp-row" style="margin-top:8px;">
+      <span class="rp-label">Layer opacity</span>
+      <span class="rp-val" id="layer-opacity-val">100%</span>
+    </div>
+    <input type="range" id="layer-opacity" min="0" max="100" value="100">
+  </div>
+  </div>
+
+<div id="work-col">
+
+<!-- STEPS NAV -->
+<div id="steps-bar">
+  <div id="steps-wrap">
+    <div id="steps-nav"></div>
+  </div>
+</div>
+
+<!-- MAIN -->
+<div id="main">
+
+
   <!-- CANVAS AREA -->
-  <div id="canvas-wrapper">
-    <div id="canvas-stack">
-      <canvas id="display-canvas"></canvas>
-      <canvas id="overlay-canvas"></canvas>
+  <div id="canvas-area">
+    <div id="canvas-wrapper">
+      <div id="canvas-stack">
+        <canvas id="display-canvas"></canvas>
+        <canvas id="overlay-canvas"></canvas>
+      </div>
+    </div>
+    <!-- View only: zoom and pan never change the 1080×1920 document or the export -->
+    <div id="zoom-bar">
+      <button class="zb-btn" id="zb-out" title="Zoom out (Ctrl −)">−</button>
+      <select id="zoom-pick" title="Zoom level">
+        <option value="" hidden id="zoom-cur">100%</option>
+        <option value="fit">Fit to screen</option>
+        <option value="0.1">10%</option><option value="0.25">25%</option><option value="0.5">50%</option>
+        <option value="0.75">75%</option><option value="1">100%</option><option value="1.5">150%</option>
+        <option value="2">200%</option><option value="3">300%</option><option value="4">400%</option>
+      </select>
+      <button class="zb-btn" id="zb-in" title="Zoom in (Ctrl +)">+</button>
+      <span class="zb-sep"></span>
+      <button class="zb-btn" id="zb-fit" title="Fit the whole screen in view (Ctrl 0)">⤢ Fit</button>
+      <button class="zb-btn" id="zb-center" title="Re-centre the canvas without changing the zoom">⊕ Center</button>
+      <button class="zb-btn" id="zb-hand" title="Hand tool — drag to pan (H). Or hold Space and drag, or drag with the middle button">✋</button>
+      <span class="zb-sep"></span>
+      <span class="zb-dim" title="Document size — always the export size">1080 × 1920</span>
     </div>
   </div>
 
-  <!-- RIGHT PANEL -->
+</div>
+</div><!-- /work-col -->
+
+  <!-- RIGHT PANEL — contextual: what shows depends on what is selected.
+       data-ctx: object (something selected) · brush (a painting tool is on) ·
+       hint (Select tool, nothing picked) · screen (nothing selected).
+       data-kinds narrows an object section/row to the kinds it applies to. -->
   <div id="right-panel">
+    <div id="ctx-head">
+      <div id="ctx-icon">▣</div>
+      <div style="min-width:0;">
+        <div id="ctx-kind">Screen</div>
+        <div id="ctx-sub"></div>
+      </div>
+    </div>
+
+    <!-- ── OBJECT CONTEXT ── -->
+    <div class="rp-section" id="rp-transform" data-ctx="object">
+      <div class="rp-title">Transform</div>
+      <div class="rp-row">
+        <label class="rp-field"><span class="rp-k">X</span><input class="bm-input" type="number" id="p-x"></label>
+        <label class="rp-field"><span class="rp-k">Y</span><input class="bm-input" type="number" id="p-y"></label>
+      </div>
+      <div class="rp-row">
+        <label class="rp-field"><span class="rp-k">W</span><input class="bm-input" type="number" id="p-w" min="10"></label>
+        <label class="rp-field"><span class="rp-k">H</span><input class="bm-input" type="number" id="p-h" min="10"></label>
+      </div>
+      <div class="rp-row" data-kinds="image">
+        <span class="rp-label">Keep proportions</span>
+        <input type="checkbox" id="p-lock">
+      </div>
+      <div class="rp-note" data-kinds="text" style="margin:-2px 0 7px;">Height follows the text. Width sets where lines wrap.</div>
+      <div class="rp-btn-group">
+        <button class="rp-btn" onclick="centerSelected('h')" title="Centre horizontally on the 1080px width">⊹ Centre H</button>
+        <button class="rp-btn" onclick="centerSelected('v')" title="Centre vertically on the 1920px height">⊹ Centre V</button>
+      </div>
+    </div>
+
+    <div class="rp-section" id="rp-text" data-ctx="object" data-kinds="text,button">
+      <div class="rp-title">Text</div>
+      <textarea class="rp-ta" id="p-text" rows="2" placeholder="Text…"></textarea>
+      <div class="rp-row" data-kinds="text">
+        <span class="rp-label">Font</span>
+        <select class="bm-input sel-num" id="p-font" style="margin-bottom:0;max-width:150px;"></select>
+      </div>
+      <div class="rp-row">
+        <span class="rp-label">Size</span>
+        <input class="bm-input sel-num" type="number" id="p-fsize" min="8" max="400" style="max-width:64px;">
+        <select class="bm-input sel-num" id="p-fweight" data-kinds="button" style="margin-bottom:0;max-width:78px;">
+          <option value="400">Normal</option><option value="700">Bold</option><option value="800">Extra</option><option value="900">Black</option>
+        </select>
+        <div class="seg" data-kinds="text">
+          <button type="button" id="p-bold"   title="Bold"><b>B</b></button>
+          <button type="button" id="p-italic" title="Italic"><i>I</i></button>
+          <button type="button" id="p-under"  title="Underline"><u>U</u></button>
+        </div>
+      </div>
+      <div class="rp-row">
+        <span class="rp-label">Color</span>
+        <input type="color" id="p-tcolor">
+      </div>
+      <div class="rp-row">
+        <span class="rp-label">Align</span>
+        <div class="seg" id="p-align">
+          <button type="button" data-v="left"   title="Align left">⇤</button>
+          <button type="button" data-v="center" title="Centre">≡</button>
+          <button type="button" data-v="right"  title="Align right">⇥</button>
+        </div>
+      </div>
+      <div class="rp-row" data-kinds="button">
+        <span class="rp-label">Text shadow</span>
+        <input type="checkbox" id="p-tshadow">
+      </div>
+    </div>
+
+    <div class="rp-section" id="rp-appear" data-ctx="object">
+      <div class="rp-title">Appearance</div>
+      <div class="rp-row" data-kinds="rect,button">
+        <span class="rp-label">Fill</span>
+        <input type="checkbox" id="p-filled" title="Fill on / off">
+        <input type="color" id="p-fill">
+      </div>
+      <div class="rp-row" data-kinds="button">
+        <span class="rp-label">Gradient to</span>
+        <input type="checkbox" id="p-grad" title="Vertical gradient on / off">
+        <input type="color" id="p-fill2">
+      </div>
+      <div class="rp-row" data-kinds="button">
+        <span class="rp-label">Border</span>
+        <input type="checkbox" id="p-border-on" title="Border on / off">
+        <input type="color" id="p-border">
+      </div>
+      <div class="rp-row" data-kinds="rect,button">
+        <label class="rp-field"><span class="rp-label" style="flex:0 0 auto;">Radius</span><input class="bm-input" type="number" id="p-radius" min="0"></label>
+        <label class="rp-field"><span class="rp-label" style="flex:0 0 auto;">Border</span><input class="bm-input" type="number" id="p-lw" min="1" title="Border width (px)"></label>
+      </div>
+      <div class="rp-row" data-kinds="button">
+        <span class="rp-label">Drop shadow</span>
+        <input type="checkbox" id="p-shadow">
+        <span class="rp-label" style="flex:0 0 auto;">Gloss</span>
+        <input type="checkbox" id="p-gloss">
+      </div>
+      <div class="rp-row">
+        <span class="rp-label">Opacity</span>
+        <span class="rp-val" id="p-alpha-val">100%</span>
+      </div>
+      <input type="range" id="p-alpha" min="0" max="100" value="100">
+      <button class="rp-btn" id="rp-btn-edit" data-kinds="button" onclick="editSelectedButton()">✎ Open in Button Creator…</button>
+    </div>
+
+    <div class="rp-section" id="rp-image" data-ctx="object" data-kinds="image">
+      <div class="rp-title">Image</div>
+      <div class="rp-kv"><span>Name</span><span id="p-img-name"></span></div>
+      <div class="rp-kv"><span>Original size</span><span id="p-img-size"></span></div>
+      <label class="rp-btn" style="cursor:pointer;margin-top:4px;">
+        <svg class="ic" viewBox="0 0 24 24"><use href="#i-upload"/></svg> Replace image…
+        <input type="file" accept="image/*" id="p-img-replace" style="display:none">
+      </label>
+      <div class="rp-btn-group">
+        <button class="rp-btn" onclick="imageFit('contain')" title="Fit inside 1080×1920 keeping proportions">Fit screen</button>
+        <button class="rp-btn" onclick="imageFit('natural')" title="Back to the file's own pixel size">Original size</button>
+      </div>
+    </div>
+
+    <div class="rp-section" id="rp-arrange" data-ctx="object">
+      <div class="rp-title">Arrange</div>
+      <div class="rp-btn-group" style="margin-bottom:5px;">
+        <button class="rp-btn" onclick="raiseSelected(1)"  title="Bring forward within its layer">▲ Forward</button>
+        <button class="rp-btn" onclick="raiseSelected(-1)" title="Send backward within its layer">▼ Back</button>
+      </div>
+      <div class="rp-row">
+        <span class="rp-label">Layer</span>
+        <select class="bm-input sel-num" id="p-layer" style="margin-bottom:0;max-width:140px;"></select>
+      </div>
+      <button class="rp-btn" onclick="duplicateSelected()">⧉ Duplicate</button>
+      <button class="rp-btn danger" onclick="deleteSelected()"><svg class="ic" viewBox="0 0 24 24"><use href="#i-trash"/></svg> Delete</button>
+      <div class="rp-note" style="margin-top:2px;">
+        Drag to move, handles to resize.<br>
+        Arrows nudge 1px (Shift 10) and ignore snap. Del removes, Esc deselects.
+      </div>
+    </div>
+
+    <!-- ── TOOL CONTEXT ── -->
+    <div class="rp-section" id="rp-brush" data-ctx="brush">
+      <div class="rp-title">Brush</div>
+      <div class="rp-row">
+        <span class="rp-label">Color</span>
+        <input type="color" id="fg-color" value="#e35d6a">
+      </div>
+      <div class="rp-row">
+        <span class="rp-label">Size</span>
+        <span class="rp-val" id="size-val">8</span>
+      </div>
+      <input type="range" id="brush-size" min="1" max="120" value="8">
+      <div class="rp-row">
+        <span class="rp-label">Opacity</span>
+        <span class="rp-val" id="opacity-val">100%</span>
+      </div>
+      <input type="range" id="opacity-slider" min="1" max="100" value="100">
+      <div class="rp-row" style="margin-top:4px;">
+        <span class="rp-label">Filled shape</span>
+        <input type="checkbox" id="filled-check" checked>
+      </div>
+      <div class="rp-note" id="brush-note"></div>
+    </div>
+
+    <div class="rp-section" id="rp-selection-hint" data-ctx="hint">
+      <div class="rp-title">Select Tool</div>
+      <div style="font-size:11px;color:var(--muted);line-height:1.6;">
+        Click an object on the canvas — or in the Layers list — to edit its properties.<br>
+        Double-click a button to reopen the Button Creator.
+      </div>
+    </div>
+
+    <!-- ── SCREEN CONTEXT (nothing selected) ── -->
+    <div class="rp-section" id="rp-screen" data-ctx="screen">
+      <div class="rp-title">Screen</div>
+      <div class="rp-kv"><span>Screen</span><span id="scr-name"></span></div>
+      <div class="rp-kv"><span>Resolution</span><span>1080 × 1920 px</span></div>
+      <div class="rp-kv"><span>Language</span><span id="scr-lang"></span></div>
+      <div class="rp-kv"><span>Theme</span><span id="scr-theme"></span></div>
+      <div class="rp-kv"><span>Layers / objects</span><span id="scr-counts"></span></div>
+    </div>
+
+    <div class="rp-section" id="rp-background" data-ctx="screen">
+      <div class="rp-title">Background</div>
+      <div class="rp-row">
+        <input type="color" id="grad-c1" value="#000000" style="flex:1;">
+        <span id="grad-arrow" style="color:var(--muted);font-size:11px;">→</span>
+        <input type="color" id="grad-c2" value="#6a1a24" style="flex:1;">
+      </div>
+      <select id="grad-dir">
+        <option value="solid">Solid color</option>
+        <option value="tb" selected>Gradient · Top → Bottom</option>
+        <option value="bt">Gradient · Bottom → Top</option>
+        <option value="lr">Gradient · Left → Right</option>
+        <option value="diag">Gradient · Diagonal ↘</option>
+        <option value="radial">Gradient · Radial (center)</option>
+      </select>
+      <div class="rp-row">
+        <span class="rp-label">Paint on</span>
+        <select class="bm-input sel-num" id="grad-target" style="margin-bottom:0;max-width:130px;">
+          <option value="bottom">Bottom layer</option>
+          <option value="active">Active layer</option>
+        </select>
+      </div>
+      <button class="rp-btn" onclick="applyGradient()"><svg class="ic" viewBox="0 0 24 24"><use href="#i-square"/></svg> Apply</button>
+    </div>
 
     <!-- Themes: ready-made looks. Applying one builds Background + "Theme UI" layers
          whose pieces are all ordinary editable objects. -->
-    <div class="rp-section" id="rp-themes">
+    <div class="rp-section" id="rp-themes" data-ctx="screen">
       <div class="rp-title">Themes</div>
       <div id="theme-list"></div>
       <div class="rp-row" style="margin-top:6px;">
@@ -517,7 +1122,7 @@
     </div>
 
     <!-- Languages the kiosk will ship with. Each one keeps its own screens. -->
-    <div class="rp-section" id="rp-langs">
+    <div class="rp-section" id="rp-langs" data-ctx="screen">
       <div class="rp-title">Languages</div>
       <div id="lang-list"></div>
       <div style="font-size:10px;color:var(--subtle);line-height:1.5;margin-top:4px;">
@@ -526,127 +1131,18 @@
       </div>
     </div>
 
-    <!-- Layers: everything else in this panel acts on the ACTIVE layer -->
-    <div class="rp-section">
-      <div class="rp-title" style="display:flex;align-items:center;gap:6px;">
-        <span>Layers</span>
-        <span id="layer-count" style="font-weight:600;letter-spacing:0;color:var(--muted);"></span>
-        <button class="layer-add-btn" id="layer-add" title="Add layer" style="margin-left:auto;">+</button>
-      </div>
-      <div id="layer-list"></div>
-      <div class="rp-btn-group" style="margin-top:6px;">
-        <button class="rp-btn" id="layer-up"   title="Move layer up">▲</button>
-        <button class="rp-btn" id="layer-down" title="Move layer down">▼</button>
-        <button class="rp-btn danger" id="layer-del" title="Delete layer"><svg class="ic" viewBox="0 0 24 24"><use href="#i-trash"/></svg></button>
-      </div>
-      <div class="rp-row" style="margin-top:8px;">
-        <span class="rp-label">Opacity</span>
-        <span class="rp-val" id="layer-opacity-val">100%</span>
-      </div>
-      <input type="range" id="layer-opacity" min="0" max="100" value="100">
-    </div>
-
-    <div class="rp-section">
-      <div class="rp-title">Brush</div>
-      <div class="rp-row">
-        <span class="rp-label">Color</span>
-        <input type="color" id="fg-color" value="#e35d6a">
-      </div>
-      <div class="rp-row">
-        <span class="rp-label">Size</span>
-        <span class="rp-val" id="size-val">8</span>
-      </div>
-      <input type="range" id="brush-size" min="1" max="120" value="8">
-      <div class="rp-row">
-        <span class="rp-label">Opacity</span>
-        <span class="rp-val" id="opacity-val">100%</span>
-      </div>
-      <input type="range" id="opacity-slider" min="1" max="100" value="100">
-      <div class="rp-row" style="margin-top:4px;">
-        <span class="rp-label">Filled shape</span>
-        <input type="checkbox" id="filled-check" checked>
-      </div>
-    </div>
-
-    <!-- Shown only while the Select tool has a button picked up -->
-    <div class="rp-section" id="rp-selection" style="display:none;">
-      <div class="rp-title" id="rp-sel-title">Selected Button</div>
-      <div class="rp-row">
-        <span class="rp-label">X</span><input class="bm-input sel-num" type="number" id="sel-x">
-        <span class="rp-label" style="flex:0 0 auto;">Y</span><input class="bm-input sel-num" type="number" id="sel-y">
-      </div>
-      <div class="rp-row">
-        <span class="rp-label">W</span><input class="bm-input sel-num" type="number" id="sel-w" min="10">
-        <span class="rp-label" style="flex:0 0 auto;">H</span><input class="bm-input sel-num" type="number" id="sel-h" min="10">
-      </div>
-      <div class="rp-btn-group">
-        <button class="rp-btn" onclick="centerSelected('h')" title="Centre horizontally on the 1080px width">⊹ Centre H</button>
-        <button class="rp-btn" onclick="centerSelected('v')" title="Centre vertically on the 1920px height">⊹ Centre V</button>
-      </div>
-      <!-- Rectangles have no modal — their look is edited right here -->
-      <div id="rp-rect-props" style="display:none;">
-        <div class="rp-row">
-          <span class="rp-label">Fill</span>
-          <input type="color" id="rect-fill">
-          <span class="rp-label" style="flex:0 0 auto;">Filled</span>
-          <input type="checkbox" id="rect-filled">
-        </div>
-        <div class="rp-row">
-          <span class="rp-label">Radius</span><input class="bm-input sel-num" type="number" id="rect-radius" min="0">
-          <span class="rp-label" style="flex:0 0 auto;">Border</span><input class="bm-input sel-num" type="number" id="rect-lw" min="1">
-        </div>
-      </div>
-      <button class="rp-btn" id="rp-btn-edit" onclick="editSelectedButton()">✎ Edit appearance…</button>
-      <div class="rp-btn-group">
-        <button class="rp-btn" onclick="raiseSelected(1)"  title="Bring forward">▲ Forward</button>
-        <button class="rp-btn" onclick="raiseSelected(-1)" title="Send backward">▼ Back</button>
-      </div>
-      <button class="rp-btn" onclick="duplicateSelected()">⧉ Duplicate</button>
-      <button class="rp-btn danger" onclick="deleteSelected()"><svg class="ic" viewBox="0 0 24 24"><use href="#i-trash"/></svg> Delete</button>
-      <div style="font-size:10px;color:var(--subtle);line-height:1.5;margin-top:2px;">
-        Drag to move, corners to resize.<br>
-        Arrows nudge 1px (Shift 10) and ignore snap.<br>Del removes.
-      </div>
-    </div>
-
-    <!-- Replaces the panel above when Select is on but nothing is picked -->
-    <div class="rp-section" id="rp-selection-hint" style="display:none;">
-      <div class="rp-title">Select Tool</div>
-      <div style="font-size:11px;color:var(--muted);line-height:1.6;">
-        Click a button to move, resize or edit it.<br>
-        Double-click one to reopen the Button Creator.
-      </div>
-    </div>
-
-    <div class="rp-section">
-      <div class="rp-title">Gradient Background</div>
-      <div class="rp-row">
-        <input type="color" id="grad-c1" value="#000000" style="flex:1;">
-        <span style="color:var(--muted);font-size:11px;">→</span>
-        <input type="color" id="grad-c2" value="#6a1a24" style="flex:1;">
-      </div>
-      <select id="grad-dir">
-        <option value="tb">Top → Bottom</option>
-        <option value="bt">Bottom → Top</option>
-        <option value="lr">Left → Right</option>
-        <option value="diag">Diagonal ↘</option>
-        <option value="radial">Radial (center)</option>
-      </select>
-      <button class="rp-btn" onclick="applyGradient()"><svg class="ic" viewBox="0 0 24 24"><use href="#i-square"/></svg> Apply Gradient</button>
-    </div>
-
-    <div class="rp-section">
+    <div class="rp-section" id="rp-insert" data-ctx="screen">
       <div class="rp-title">Image</div>
       <label class="rp-btn" style="cursor:pointer;">
         <svg class="ic" viewBox="0 0 24 24"><use href="#i-upload"/></svg> Upload Image
         <input type="file" accept="image/*" id="img-upload" style="display:none">
       </label>
-      <div style="font-size:10px;color:var(--subtle);line-height:1.5;">
-        The image is stretched to 1080×1920
+      <div class="rp-note">
+        Added to the active layer as a movable object, fitted to 1080×1920 without distortion.
       </div>
     </div>
 
-    <div class="rp-section">
+    <div class="rp-section" id="rp-grid" data-ctx="screen">
       <div class="rp-title">Grid</div>
       <div class="rp-row">
         <span class="rp-label">Cell size</span>
@@ -658,27 +1154,19 @@
           <option value="120">120 px</option>
         </select>
       </div>
-      <div style="font-size:10px;color:var(--subtle);line-height:1.5;">
+      <div class="rp-note">
         Turn on the grid (#) and snap (🧲) in the left toolbar.
         The grid is only a guide — it never appears in the exported PNG.
       </div>
     </div>
 
-    <div class="rp-section">
-      <div class="rp-title">Undo / Redo</div>
-      <div class="rp-btn-group">
-        <button class="rp-btn" id="btn-undo" onclick="undo()"><svg class="ic" viewBox="0 0 24 24"><use href="#i-undo"/></svg> Undo</button>
-        <button class="rp-btn" id="btn-redo" onclick="redo()"><svg class="ic" viewBox="0 0 24 24"><use href="#i-redo"/></svg> Redo</button>
-      </div>
-    </div>
-
-    <div class="rp-section">
+    <div class="rp-section" id="rp-canvas" data-ctx="screen">
       <div class="rp-title">Canvas</div>
-      <button class="rp-btn danger" onclick="clearCanvas()"><svg class="ic" viewBox="0 0 24 24"><use href="#i-trash"/></svg> Clear Screen</button>
+      <button class="rp-btn danger" onclick="clearCanvas()"><svg class="ic" viewBox="0 0 24 24"><use href="#i-trash"/></svg> Clear Active Layer</button>
     </div>
 
   </div>
-</div>
+</div><!-- /work-row -->
 
 <!-- BOTTOM BAR -->
 <div id="bottom-bar">
@@ -687,34 +1175,101 @@
   <button class="nav-btn primary" id="btn-next" onclick="nextStep()">Next <svg class="ic" viewBox="0 0 24 24"><use href="#i-right"/></svg></button>
 </div>
 
-<!-- PREVIEW OVERLAY -->
+<!-- PREVIEW OVERLAY — one modal, two tabs over the same selection (see PREVIEW) -->
 <div id="preview-overlay">
-  <div id="preview-panel">
+  <div id="preview-panel" role="dialog" aria-modal="true" aria-labelledby="pv-title">
     <div id="preview-header">
-      <h2>👁 Preview — All Screens</h2>
-      <button class="hdr-btn hdr-btn-ghost" onclick="closePreview()" style="margin-left:auto;"><svg class="ic" viewBox="0 0 24 24"><use href="#i-x"/></svg> Close</button>
+      <h2 id="pv-title"><svg class="ic" viewBox="0 0 24 24"><use href="#i-eye"/></svg> Preview — Theme Builder</h2>
+      <button class="hdr-btn hdr-btn-ghost" onclick="closePreview()" title="Close preview (Esc)" aria-label="Close preview"><svg class="ic" viewBox="0 0 24 24"><use href="#i-x"/></svg> Close</button>
     </div>
-    <div id="preview-body">
-      <div id="preview-grid"></div>
+    <div id="pv-tabbar">
+      <div role="tablist" aria-label="Preview mode" style="display:flex;gap:4px;">
+        <button class="pv-tab" role="tab" id="pv-tab-grid" aria-controls="pv-panel-grid" aria-selected="true" tabindex="0" data-tab="grid">
+          <svg class="ic" viewBox="0 0 24 24"><use href="#i-square"/></svg> <span>All screens (13)</span>
+        </button>
+        <button class="pv-tab" role="tab" id="pv-tab-sim" aria-controls="pv-panel-sim" aria-selected="false" tabindex="-1" data-tab="sim">
+          <svg class="ic" viewBox="0 0 24 24"><use href="#i-eye"/></svg> <span>Kiosk Simulator</span>
+        </button>
+      </div>
+      <div id="pv-tabbar-right">
+        <span id="pv-filled"></span>
+        <div class="pv-langs" id="pv-langs" role="group" aria-label="Preview language"></div>
+      </div>
+    </div>
+
+    <div class="pv-panel" id="pv-panel-grid" role="tabpanel" aria-labelledby="pv-tab-grid">
+      <div id="preview-grid" role="listbox" aria-label="Kiosk screens"></div>
+    </div>
+
+    <div class="pv-panel" id="pv-panel-sim" role="tabpanel" aria-labelledby="pv-tab-sim" hidden>
       <div id="preview-kiosk">
-        <div id="kiosk-stage" title="Scroll to zoom · drag to move · double-click returns to 100%">
+        <div id="kiosk-stage" title="Drag to rotate (±30°) · scroll to zoom · Shift+drag to pan · double-click resets the view">
           <div id="kiosk-zoom">
-            <img id="kiosk-img" src="assets/kiosk-frame.png" alt="Sacoa kiosk">
-            <canvas id="kiosk-screen" width="1080" height="1920"></canvas>
-            <div id="kiosk-glare"></div>
+            <div id="kiosk-rot">
+              <img id="kiosk-img" src="assets/kiosk-frame.png" alt="Sacoa kiosk" draggable="false">
+              <canvas id="kiosk-screen" width="1080" height="1920" role="img" aria-label="Selected screen on the kiosk"></canvas>
+              <div id="kiosk-glare"></div>
+            </div>
           </div>
         </div>
-        <div id="kiosk-caption">
-          <span id="kiosk-step-name"></span>
-          <span id="kiosk-zoom-val">100%</span>
-          <button class="hdr-btn hdr-btn-ghost" onclick="resetKioskZoom()" title="Back to 100%">100%</button>
-          <button class="hdr-btn hdr-btn-ghost" onclick="editPreviewStep()"><svg class="ic" viewBox="0 0 24 24"><use href="#i-pencil"/></svg> Edit this screen</button>
+        <div id="sim-nav">
+          <button class="hdr-btn hdr-btn-ghost" id="sim-prev" onclick="pvStep(-1)" title="Previous screen (←)"><svg class="ic" viewBox="0 0 24 24"><use href="#i-left"/></svg> Previous</button>
+          <select id="sim-step" aria-label="Go to screen" title="Jump straight to a screen"></select>
+          <button class="hdr-btn hdr-btn-ghost" id="sim-next" onclick="pvStep(1)" title="Next screen (→)">Next <svg class="ic" viewBox="0 0 24 24"><use href="#i-right"/></svg></button>
+          <span class="sim-zoom">
+            <span id="kiosk-yaw-val" title="Rotation">0°</span>
+            <span id="kiosk-zoom-val" title="Zoom">100%</span>
+            <button class="hdr-btn hdr-btn-ghost" onclick="resetKioskView()" title="Back to 0° and 100% (double-click the kiosk)">Reset view</button>
+          </span>
         </div>
       </div>
     </div>
+
     <div id="preview-footer">
-      <button class="hdr-btn hdr-btn-ghost" onclick="closePreview()"><svg class="ic" viewBox="0 0 24 24"><use href="#i-left"/></svg> Back to Editing</button>
-      <button class="hdr-btn hdr-btn-green" onclick="exportZip()"><svg class="ic" viewBox="0 0 24 24"><use href="#i-download"/></svg> Download ZIP</button>
+      <span id="pv-hint"></span>
+      <div class="pv-actions" id="pv-actions-grid">
+        <button class="hdr-btn hdr-btn-ghost" onclick="editPreviewStep()" title="Close the preview and open this screen in the editor"><svg class="ic" viewBox="0 0 24 24"><use href="#i-pencil"/></svg> Edit selected screen</button>
+        <button class="hdr-btn hdr-btn-primary" onclick="setPreviewTab('sim', true)" title="Show the selected screen on the kiosk"><svg class="ic" viewBox="0 0 24 24"><use href="#i-eye"/></svg> Simulate selected screen</button>
+      </div>
+      <div class="pv-actions" id="pv-actions-sim" hidden>
+        <button class="hdr-btn hdr-btn-ghost" onclick="setPreviewTab('grid', true)"><svg class="ic" viewBox="0 0 24 24"><use href="#i-left"/></svg> Back to all screens</button>
+        <button class="hdr-btn hdr-btn-ghost" onclick="editPreviewStep()" title="Close the preview and open this screen in the editor"><svg class="ic" viewBox="0 0 24 24"><use href="#i-pencil"/></svg> Edit this screen</button>
+      </div>
+      <button class="hdr-btn hdr-btn-green" onclick="exportZip()" title="Every enabled language, one PNG per screen"><svg class="ic" viewBox="0 0 24 24"><use href="#i-download"/></svg> Download ZIP</button>
+    </div>
+  </div>
+</div>
+
+<!-- EXPORT CHECK — runs before every ZIP (see EXPORT CHECK in the script) -->
+<div id="xc-overlay">
+  <div id="xc-panel" role="dialog" aria-modal="true" aria-labelledby="xc-title" aria-describedby="xc-sub" data-state="checking">
+    <div id="xc-header">
+      <div>
+        <h2 id="xc-title"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-check"/></svg> Export check</h2>
+        <p id="xc-sub">Checking the screens before the ZIP is created</p>
+        <p id="xc-langs"></p>
+      </div>
+      <button class="hdr-btn hdr-btn-ghost" type="button" onclick="closeExportCheck()" title="Close (Esc)" aria-label="Close export check"><svg class="ic" viewBox="0 0 24 24"><use href="#i-x"/></svg></button>
+    </div>
+    <div id="xc-banner" role="status" aria-live="polite"></div>
+    <div id="xc-progress" hidden>
+      <div id="xc-progress-track"><div id="xc-progress-bar"></div></div>
+      <span id="xc-progress-txt">Starting…</span>
+    </div>
+    <div id="xc-summary" hidden>
+      <div class="xc-stats">
+        <span class="xc-stat" data-sev="error"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-xerr"/></svg><span id="xc-n-err"></span></span>
+        <span class="xc-stat" data-sev="warning"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-warn"/></svg><span id="xc-n-warn"></span></span>
+        <span class="xc-stat" data-sev="ok"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-check"/></svg><span id="xc-n-ok"></span></span>
+      </div>
+      <div id="xc-scope"></div>
+    </div>
+    <ul id="xc-list" aria-label="Issues found"></ul>
+    <div id="xc-footer">
+      <span id="xc-why"></span>
+      <button class="hdr-btn hdr-btn-ghost" type="button" id="xc-cancel" onclick="closeExportCheck()">Cancel</button>
+      <button class="hdr-btn hdr-btn-ghost" type="button" id="xc-recheck" onclick="runExportCheck()"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-refresh"/></svg> Check again</button>
+      <button class="hdr-btn hdr-btn-green" type="button" id="xc-export" onclick="xcExport()" disabled><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-download"/></svg> Export ZIP</button>
     </div>
   </div>
 </div>
@@ -797,19 +1352,19 @@
    STEPS DATA
 ═══════════════════════════════════════════ */
 const STEPS = [
-  { id:'start',       icon:'🏠', name:'Start Screen',          desc:'First screen shown when a customer walks up to the kiosk.' },
-  { id:'selection',   icon:'📋', name:'Selection Screen',       desc:'The customer chooses between Buy Card, Recharge or Check Balance.' },
-  { id:'new-card',    icon:'💳', name:'New Card Sale',          desc:'New card purchase flow.' },
-  { id:'card-amount', icon:'💰', name:'Select Card Amount',     desc:'Choosing the card or recharge amount.' },
-  { id:'product',     icon:'🎮', name:'Select Product',         desc:'Choosing from the available products or packages.' },
-  { id:'swipe',       icon:'📡', name:'Tap / Swipe Card',       desc:'Card reading screen (tap or swipe).' },
-  { id:'analysis',    icon:'📊', name:'Card Analysis',          desc:'Shows the card balance and history.' },
-  { id:'fulfillment', icon:'⚙️', name:'Fulfillment',            desc:'Processing and dispensing cards/tickets.' },
-  { id:'payment',     icon:'💳', name:'Payment Method',         desc:'Choose between credit card or cash.' },
-  { id:'credit-card', icon:'💳', name:'Credit Card Payment',    desc:'Screen for inserting/swiping the credit card.' },
-  { id:'cash',        icon:'💵', name:'Cash Payment',           desc:'Screen for inserting bank notes.' },
-  { id:'finishing',   icon:'✅', name:'Finishing Transaction',  desc:'Processing the final transaction.' },
-  { id:'thankyou',    icon:'🎉', name:'Thank You',              desc:'Transaction complete — take your card/ticket.' },
+  { id:'start',       icon:'🏠', name:'Start Screen', short:'Start',          desc:'First screen shown when a customer walks up to the kiosk.' },
+  { id:'selection',   icon:'📋', name:'Selection Screen', short:'Selection',       desc:'The customer chooses between Buy Card, Recharge or Check Balance.' },
+  { id:'new-card',    icon:'💳', name:'New Card Sale', short:'New Card',          desc:'New card purchase flow.' },
+  { id:'card-amount', icon:'💰', name:'Select Card Amount', short:'Card Amount',     desc:'Choosing the card or recharge amount.' },
+  { id:'product',     icon:'🎮', name:'Select Product', short:'Product',         desc:'Choosing from the available products or packages.' },
+  { id:'swipe',       icon:'📡', name:'Tap / Swipe Card', short:'Tap / Swipe',       desc:'Card reading screen (tap or swipe).' },
+  { id:'analysis',    icon:'📊', name:'Card Analysis', short:'Analysis',          desc:'Shows the card balance and history.' },
+  { id:'fulfillment', icon:'⚙️', name:'Fulfillment', short:'Fulfillment',            desc:'Processing and dispensing cards/tickets.' },
+  { id:'payment',     icon:'💳', name:'Payment Method', short:'Payment',         desc:'Choose between credit card or cash.' },
+  { id:'credit-card', icon:'💳', name:'Credit Card Payment', short:'Credit Card',    desc:'Screen for inserting/swiping the credit card.' },
+  { id:'cash',        icon:'💵', name:'Cash Payment', short:'Cash',           desc:'Screen for inserting bank notes.' },
+  { id:'finishing',   icon:'✅', name:'Finishing Transaction', short:'Finishing',  desc:'Processing the final transaction.' },
+  { id:'thankyou',    icon:'🎉', name:'Thank You', short:'Thank You',              desc:'Transaction complete — take your card/ticket.' },
 ];
 
 const CANVAS_W = 1080, CANVAS_H = 1920;
@@ -869,17 +1424,132 @@ const octx    = overlay.getContext('2d');
 overlay.width  = CANVAS_W;
 overlay.height = CANVAS_H;
 
-function resizeCanvas() {
-  const wrap    = document.getElementById('canvas-wrapper');
-  const availH  = wrap.clientHeight - 32;
-  const availW  = wrap.clientWidth  - 32;
-  const scale   = Math.min(availH / CANVAS_H, availW / CANVAS_W, 1);
-  canvas.style.width  = Math.round(CANVAS_W * scale) + 'px';
-  canvas.style.height = Math.round(CANVAS_H * scale) + 'px';
+/* ═══════════════════════════════════════════
+   VIEW — zoom & pan
+   Three separate things, never mixed:
+     1. the document: every layer canvas is always CANVAS_W × CANVAS_H;
+     2. the view: `view.zoom` is only the CSS size of #display-canvas, and pan
+        is only the scroll offset of #canvas-wrapper;
+     3. object coordinates: always document pixels. getCoords() turns a pointer
+        position into document pixels from the canvas' on-screen rect, so tools,
+        hit-testing, handles and snapping work the same at any zoom, and the
+        export (which renders the layers, not this canvas) never sees the view.
+═══════════════════════════════════════════ */
+const ZOOM_MIN = 0.1, ZOOM_MAX = 4;
+const ZOOM_STEPS = [0.1, 0.15, 0.25, 0.33, 0.5, 0.67, 0.75, 1, 1.25, 1.5, 2, 3, 4];
+const view = { zoom: 1, fit: true };     // fit: keep fitting when the window resizes
+const wrapEl = document.getElementById('canvas-wrapper');
+
+// Zooms keeping the document point under (ax, ay) — the viewport centre by
+// default — exactly where it is on screen.
+function setZoom(z, ax, ay) {
+  z = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, z));
+  const wr = wrapEl.getBoundingClientRect();
+  if (ax === undefined) { ax = wr.left + wrapEl.clientWidth / 2; ay = wr.top + wrapEl.clientHeight / 2; }
+  const r0 = canvas.getBoundingClientRect();
+  const fx = r0.width  ? (ax - r0.left) / r0.width  : .5;
+  const fy = r0.height ? (ay - r0.top)  / r0.height : .5;
+  view.zoom = z;
+  canvas.style.width  = (CANVAS_W * z) + 'px';
+  canvas.style.height = (CANVAS_H * z) + 'px';
+  // Pixels read better magnified as pixels, and smoothed when shrunk
+  canvas.style.imageRendering = z >= 1 ? 'pixelated' : 'auto';
+  const r1 = canvas.getBoundingClientRect();
+  wrapEl.scrollLeft += (r1.left + fx * r1.width)  - ax;
+  wrapEl.scrollTop  += (r1.top  + fy * r1.height) - ay;
   renderOverlay();   // handle size is derived from the on-screen scale
+  syncZoomUI();
 }
 
+function zoomBy(dir, ax, ay) {
+  view.fit = false;
+  const z = view.zoom;
+  const next = dir > 0 ? ZOOM_STEPS.find(s => s > z + 1e-3) : [...ZOOM_STEPS].reverse().find(s => s < z - 1e-3);
+  setZoom(next === undefined ? z : next, ax, ay);
+}
+
+// Whole document in view, proportions kept, with a comfortable margin
+// (the padding of the wrapper, which also leaves room for the zoom bar).
+function fitToScreen() {
+  const cs = getComputedStyle(wrapEl);
+  const availW = wrapEl.clientWidth  - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+  const availH = wrapEl.clientHeight - parseFloat(cs.paddingTop)  - parseFloat(cs.paddingBottom);
+  if (availW <= 0 || availH <= 0) return;
+  view.fit = true;
+  setZoom(Math.min(availW / CANVAS_W, availH / CANVAS_H));
+  centerView();
+}
+
+function centerView() {
+  wrapEl.scrollLeft = (wrapEl.scrollWidth  - wrapEl.clientWidth)  / 2;
+  wrapEl.scrollTop  = (wrapEl.scrollHeight - wrapEl.clientHeight) / 2;
+}
+
+function syncZoomUI() {
+  const pct = Math.round(view.zoom * 100) + '%';
+  const cur = document.getElementById('zoom-cur');
+  cur.textContent = view.fit ? `${pct}` : pct;
+  document.getElementById('zoom-pick').value = '';
+  document.getElementById('zoom-pick').title = `Zoom ${pct}${view.fit ? ' (fitted)' : ''}`;
+  document.getElementById('zb-out').disabled = view.zoom <= ZOOM_MIN + 1e-3;
+  document.getElementById('zb-in').disabled  = view.zoom >= ZOOM_MAX - 1e-3;
+  document.getElementById('zb-fit').classList.toggle('on', view.fit);
+}
+
+// Kept under its old name: init and the window resize both call it
+function resizeCanvas() {
+  if (view.fit) fitToScreen(); else { setZoom(view.zoom); }
+}
 window.addEventListener('resize', resizeCanvas);
+
+document.getElementById('zb-in').addEventListener('click',  () => zoomBy(1));
+document.getElementById('zb-out').addEventListener('click', () => zoomBy(-1));
+document.getElementById('zb-fit').addEventListener('click', fitToScreen);
+document.getElementById('zb-center').addEventListener('click', centerView);
+document.getElementById('zb-hand').addEventListener('click', () => setTool(tool === 'hand' ? 'select' : 'hand'));
+document.getElementById('zoom-pick').addEventListener('change', function () {
+  const v = this.value;
+  if (v === 'fit') fitToScreen();
+  else if (v) { view.fit = false; setZoom(parseFloat(v)); }
+  this.blur();
+});
+
+// Ctrl/Cmd + wheel (and trackpad pinch, which arrives as ctrl+wheel) zooms at
+// the cursor. A plain wheel keeps scrolling the view, i.e. panning.
+wrapEl.addEventListener('wheel', e => {
+  if (!e.ctrlKey && !e.metaKey) return;
+  e.preventDefault();
+  view.fit = false;
+  setZoom(view.zoom * Math.exp(-e.deltaY * 0.0015), e.clientX, e.clientY);
+}, { passive: false });
+
+/* ── PAN ── Hand tool (H), Space + drag, or middle-button drag. All three just
+   move the scroll offset, so they can never paint or move an object. */
+let _spaceDown = false, _pan = null;
+function panArmed() { return _spaceDown || tool === 'hand'; }
+function syncPanCursor() {
+  wrapEl.classList.toggle('pan-ready', panArmed() && !_pan);
+  wrapEl.classList.toggle('panning', !!_pan);
+}
+function startPan(e) {
+  _pan = { x: e.clientX, y: e.clientY, sl: wrapEl.scrollLeft, st: wrapEl.scrollTop };
+  e.preventDefault();
+  syncPanCursor();
+}
+function isTypingTarget(t) {
+  if (!t) return false;
+  if (t.isContentEditable || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT') return true;
+  return t.tagName === 'INPUT' && !['checkbox', 'radio', 'range', 'color', 'button', 'file'].includes(t.type);
+}
+document.addEventListener('keydown', e => {
+  if (e.code !== 'Space' || isTypingTarget(e.target) || e.ctrlKey || e.metaKey) return;
+  e.preventDefault();            // no page scroll, no "click" on a focused button
+  if (!_spaceDown) { _spaceDown = true; syncPanCursor(); }
+});
+document.addEventListener('keyup', e => {
+  if (e.code === 'Space' && _spaceDown) { _spaceDown = false; syncPanCursor(); }
+});
+window.addEventListener('blur', () => { _spaceDown = false; _pan = null; syncPanCursor(); });
 
 /* ═══════════════════════════════════════════
    LAYER MODEL
@@ -926,7 +1596,120 @@ function selectedObj()   { return selectedObjId ? findObj(selectedObjId) : null;
 // Shared by the display composite, the preview grid and the export, so what you
 // move on screen is exactly what gets written to the PNG.
 function drawObject(c, o, scale) {
-  return (o.kind === 'rect') ? drawRectObj(c, o, scale) : drawButtonObj(c, o, scale);
+  switch (o.kind) {
+    case 'rect':  return drawRectObj(c, o, scale);
+    case 'text':  return drawTextObj(c, o, scale);
+    case 'image': return drawImageObj(c, o, scale);
+    default:      return drawButtonObj(c, o, scale);
+  }
+}
+
+/* ── TEXT OBJECTS ──────────────────────────────────────────────────────────
+   Text used to be painted straight into the raster, which made it impossible to
+   edit afterwards. It is now an object: the box width sets where lines wrap and
+   the height always follows the content (fitTextBox).
+─────────────────────────────────────────────────────────────────────────── */
+const TEXT_LH = 1.22;
+const FONTS = [
+  ['Arial',           'Arial, Helvetica, sans-serif'],
+  ['Helvetica',       'Helvetica, Arial, sans-serif'],
+  ['Verdana',         'Verdana, Geneva, sans-serif'],
+  ['Tahoma',          'Tahoma, Verdana, sans-serif'],
+  ['Trebuchet MS',    '"Trebuchet MS", Helvetica, sans-serif'],
+  ['Impact',          'Impact, "Arial Black", sans-serif'],
+  ['Georgia',         'Georgia, serif'],
+  ['Times New Roman', '"Times New Roman", Times, serif'],
+  ['Courier New',     '"Courier New", Courier, monospace'],
+];
+const _mctx = document.createElement('canvas').getContext('2d');   // text measuring only
+function fontStack(name) { const f = FONTS.find(x => x[0] === name); return f ? f[1] : FONTS[0][1]; }
+function textFont(o, scale) {
+  return `${o.italic ? 'italic ' : ''}${o.bold ? 700 : 400} ${o.fsize * (scale || 1)}px ${fontStack(o.font)}`;
+}
+function textLines(o) {
+  _mctx.font = textFont(o, 1);
+  const out = [];
+  String(o.text || '').split('\n').forEach(par => {
+    let line = '';
+    par.split(' ').forEach(word => {
+      const t = line ? line + ' ' + word : word;
+      if (line && _mctx.measureText(t).width > o.w) { out.push(line); line = word; }
+      else line = t;
+    });
+    out.push(line);
+  });
+  return out;
+}
+function fitTextBox(o) {
+  if (o.kind !== 'text') return;
+  o.h = Math.max(10, Math.round(textLines(o).length * o.fsize * TEXT_LH));
+}
+function drawTextObj(c, o, scale) {
+  scale = scale || 1;
+  c.save();
+  c.globalCompositeOperation = 'source-over';
+  c.globalAlpha = c.globalAlpha * (o.alpha === undefined ? 1 : o.alpha);
+  c.font = textFont(o, scale);
+  c.fillStyle = o.color;
+  c.textBaseline = 'top';
+  const align = o.align || 'left';
+  c.textAlign = align;
+  const ax = align === 'center' ? o.x + o.w / 2 : align === 'right' ? o.x + o.w : o.x;
+  const lh = o.fsize * TEXT_LH, pad = (lh - o.fsize) / 2;
+  textLines(o).forEach((ln, i) => {
+    const y = o.y + i * lh + pad;
+    c.fillText(ln, ax * scale, y * scale);
+    if (o.underline && ln) {
+      const w  = c.measureText(ln).width / scale;
+      const x0 = align === 'center' ? ax - w / 2 : align === 'right' ? ax - w : ax;
+      c.fillRect(x0 * scale, (y + o.fsize * 1.02) * scale, w * scale, Math.max(1, o.fsize * .07 * scale));
+    }
+  });
+  c.restore();
+}
+
+/* ── IMAGE OBJECTS ─────────────────────────────────────────────────────────
+   The pixels live ONCE in imageAssets; objects (and every undo snapshot) only
+   carry the asset id, so duplicating an image or undoing 20 times never copies
+   the file. Assets are never dropped during a session because undo may need them.
+─────────────────────────────────────────────────────────────────────────── */
+const imageAssets = {};   // assetId → { src (data URL), name, w, h, img }
+function registerAsset(id, src, name, onReady) {
+  if (imageAssets[id]) { if (onReady) onReady(imageAssets[id]); return imageAssets[id]; }
+  const img = new Image();
+  const a = imageAssets[id] = { src, name, w: 0, h: 0, img };
+  img.onload = () => {
+    a.w = img.naturalWidth; a.h = img.naturalHeight;
+    composite();
+    if (typeof markAssetLoaded === 'function') markAssetLoaded(id);
+    if (onReady) onReady(a);
+  };
+  img.src = src;
+  return a;
+}
+function drawImageObj(c, o, scale) {
+  const a = imageAssets[o.asset];
+  if (!a || !a.img.complete || !a.img.naturalWidth) return;
+  scale = scale || 1;
+  c.save();
+  c.globalCompositeOperation = 'source-over';
+  c.globalAlpha = c.globalAlpha * (o.alpha === undefined ? 1 : o.alpha);
+  c.drawImage(a.img, o.x * scale, o.y * scale, o.w * scale, o.h * scale);
+  c.restore();
+}
+function readImageFile(file, cb) {
+  const fr = new FileReader();
+  fr.onload = () => {
+    const id = 'a' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+    registerAsset(id, fr.result, file.name.slice(0, 80), a => cb(id, a));
+  };
+  fr.readAsDataURL(file);
+}
+// Largest box with the image's proportions that fits inside the screen, centred
+function containBox(w, h) {
+  const s = Math.min(CANVAS_W / w, CANVAS_H / h);
+  const bw = Math.round(w * s), bh = Math.round(h * s);
+  return { x: Math.round((CANVAS_W - bw) / 2), y: Math.round((CANVAS_H - bh) / 2), w: bw, h: bh };
 }
 
 function drawRectObj(c, o, scale) {
@@ -952,6 +1735,7 @@ function drawButtonObj(c, b, scale) {
   scale = scale || 1;
   c.save();
   c.globalCompositeOperation = 'source-over';
+  c.globalAlpha = c.globalAlpha * (b.alpha === undefined ? 1 : b.alpha);
   if (b.shadow) {
     c.shadowColor   = 'rgba(0,0,0,.55)';
     c.shadowBlur    = 36 * scale;
@@ -998,6 +1782,9 @@ function drawButtonObj(c, b, scale) {
     if (b.align === 'left') {
       c.textAlign = 'left';
       c.fillText(b.text, b.x * scale, (b.y + b.h / 2) * scale, Math.max(1, b.w * scale));
+    } else if (b.align === 'right') {
+      c.textAlign = 'right';
+      c.fillText(b.text, (b.x + b.w) * scale, (b.y + b.h / 2) * scale, Math.max(1, b.w * scale));
     } else {
       c.textAlign = 'center';
       c.fillText(b.text, (b.x + b.w / 2) * scale, (b.y + b.h / 2) * scale,
@@ -1143,32 +1930,175 @@ function renderOverlay() {
 /* ═══════════════════════════════════════════
    SELECTION PANEL
 ═══════════════════════════════════════════ */
-function syncSelectionPanel() {
-  const sec  = document.getElementById('rp-selection');
-  const hint = document.getElementById('rp-selection-hint');
-  const b    = selectedObj();
-  const on   = tool === 'select';
-  sec.style.display  = (on && b)  ? '' : 'none';
-  hint.style.display = (on && !b) ? '' : 'none';
-  if (!b) return;
+/* The right panel is contextual. Every section/row is tagged in the HTML:
+     data-ctx="object" → something is selected (data-kinds narrows it by kind)
+     data-ctx="brush"  → a painting tool is active and nothing is selected
+     data-ctx="hint"   → Select tool, nothing picked
+     data-ctx="screen" → nothing selected: screen-wide settings
+   This one function decides what is visible and fills in the values, and is
+   called after every selection change, drag frame, undo and step switch. */
+const PAINT_TOOLS = ['pencil', 'eraser', 'fill', 'rect', 'ellipse', 'line', 'text'];
+const KIND_INFO = {
+  text:   { icon: 'T',  name: 'Text' },
+  button: { icon: '▭', name: 'Button' },
+  label:  { icon: 'A',  name: 'Text label' },
+  rect:   { icon: '■',  name: 'Rectangle' },
+  image:  { icon: '🖼', name: 'Image' },
+};
+function isClear(c) { return !c || c === 'transparent' || /^rgba\([^)]*,\s*0(\.0+)?\)$/.test(String(c).replace(/\s/g, ' ')); }
+function objKind(o) { return o.kind || 'button'; }
+// Theme titles are buttons with no fill and no border — they read as text, so they are named that way
+function objKindLabel(o) {
+  const k = objKind(o);
+  return (k === 'button' && isClear(o.fill) && !o.border) ? 'label' : k;
+}
+function objDisplayName(o) {
+  const k = objKind(o);
+  if (k === 'image') return o.name || 'Image';
+  if (k === 'rect')  return 'Rectangle';
+  const t = String(o.text || '').replace(/\s+/g, ' ').trim();
+  return t ? t.slice(0, 32) : KIND_INFO[objKindLabel(o)].name;
+}
+// Colour inputs only accept #rrggbb — normalise whatever the object stores
+function hexOf(c, fallback) {
+  if (isClear(c)) return fallback || '#000000';
+  _mctx.fillStyle = '#000000';
+  _mctx.fillStyle = c;
+  const v = _mctx.fillStyle;
+  if (v[0] === '#') return v;
+  const m = v.match(/\d+(\.\d+)?/g);
+  return m ? _r2h(m.slice(0, 3).map(Number)) : (fallback || '#000000');
+}
 
-  const isRect = b.kind === 'rect';
-  document.getElementById('rp-sel-title').textContent = isRect ? 'Selected Rectangle' : 'Selected Button';
-  document.getElementById('rp-rect-props').style.display = isRect ? '' : 'none';
-  document.getElementById('rp-btn-edit').style.display   = isRect ? 'none' : '';
+function syncSelectionPanel() {
+  const b    = tool === 'select' ? selectedObj() : null;
+  const kind = b ? objKind(b) : null;
+  document.querySelectorAll('#right-panel [data-ctx]').forEach(el => {
+    let show;
+    switch (el.dataset.ctx) {
+      case 'object': show = !!b && (!el.dataset.kinds || el.dataset.kinds.split(',').includes(kind)); break;
+      case 'brush':  show = !b && PAINT_TOOLS.includes(tool); break;
+      case 'hint':   show = !b && tool === 'select'; break;
+      default:       show = !b;
+    }
+    el.style.display = show ? '' : 'none';
+  });
+  document.querySelectorAll('#right-panel [data-kinds]:not([data-ctx])').forEach(el => {
+    el.style.display = (b && el.dataset.kinds.split(',').includes(kind)) ? '' : 'none';
+  });
+  syncCtxHead(b);
+  syncLayerSelection();
+  if (!b) { syncScreenInfo(); syncBrushNote(); return; }
 
   // Skip the field being typed in, or the caret jumps on every keystroke
   const active = document.activeElement;
-  const set = (id, v) => { const el = document.getElementById(id); if (el && el !== active) el.value = v; };
-  set('sel-x', Math.round(b.x)); set('sel-y', Math.round(b.y));
-  set('sel-w', Math.round(b.w)); set('sel-h', Math.round(b.h));
-  if (isRect) {
-    set('rect-fill', b.fill);
-    set('rect-radius', Math.round(b.radius || 0));
-    set('rect-lw', Math.round(b.lineWidth || 2));
-    const f = document.getElementById('rect-filled');
-    if (f !== active) f.checked = !!b.filled;
+  const set   = (id, v) => { const el = document.getElementById(id); if (el && el !== active) el.value = v; };
+  const check = (id, v) => { const el = document.getElementById(id); if (el && el !== active) el.checked = !!v; };
+  const on    = (id, v) => document.getElementById(id).classList.toggle('on', !!v);
+
+  set('p-x', Math.round(b.x)); set('p-y', Math.round(b.y));
+  set('p-w', Math.round(b.w)); set('p-h', Math.round(b.h));
+  document.getElementById('p-h').disabled = kind === 'text';
+  check('p-lock', b.lockRatio);
+  const alpha = Math.round((b.alpha === undefined ? 1 : b.alpha) * 100);
+  set('p-alpha', alpha);
+  document.getElementById('p-alpha-val').textContent = alpha + '%';
+
+  if (kind === 'text' || kind === 'button') {
+    set('p-text', b.text || '');
+    set('p-fsize', Math.round(b.fsize || 40));
+    set('p-tcolor', hexOf(kind === 'text' ? b.color : b.tcolor, '#ffffff'));
+    const al = b.align || (kind === 'text' ? 'left' : 'center');
+    document.querySelectorAll('#p-align button').forEach(x => x.classList.toggle('on', x.dataset.v === al));
   }
+  if (kind === 'text') {
+    set('p-font', b.font || 'Arial');
+    on('p-bold', b.bold); on('p-italic', b.italic); on('p-under', b.underline);
+  }
+  if (kind === 'button') {
+    set('p-fweight', String(b.fweight || 700));
+    check('p-tshadow', b.tshadow);
+    check('p-filled', !isClear(b.fill));
+    set('p-fill', hexOf(b.fill, '#e35d6a'));
+    check('p-grad', !!b.fill2);
+    set('p-fill2', hexOf(b.fill2 || b.fill, '#000000'));
+    check('p-border-on', !!b.border);
+    set('p-border', hexOf(b.border, '#ffffff'));
+    set('p-radius', Math.round(b.radius || 0));
+    set('p-lw', Math.round(b.borderW || 4));
+    check('p-shadow', b.shadow); check('p-gloss', b.gloss);
+  }
+  if (kind === 'rect') {
+    check('p-filled', b.filled);
+    set('p-fill', hexOf(b.fill, '#e35d6a'));
+    set('p-radius', Math.round(b.radius || 0));
+    set('p-lw', Math.round(b.lineWidth || 2));
+  }
+  if (kind === 'image') {
+    const a = imageAssets[b.asset];
+    document.getElementById('p-img-name').textContent = b.name || (a && a.name) || '—';
+    document.getElementById('p-img-name').title = b.name || '';
+    document.getElementById('p-img-size').textContent = a && a.w ? `${a.w} × ${a.h}` : 'loading…';
+  }
+  // Which layer owns it — doubles as "move to layer"
+  const sel = document.getElementById('p-layer');
+  if (sel !== active) {
+    const layers = curLayers();
+    const want = layers.map((l, i) => i + ':' + l.name).reverse().join('|');
+    if (sel.dataset.sig !== want) {
+      sel.innerHTML = '';
+      for (let i = layers.length - 1; i >= 0; i--) sel.add(new Option(layers[i].name, i));
+      sel.dataset.sig = want;
+    }
+    sel.value = objLayerIdx(b.id);
+  }
+}
+
+function syncCtxHead(b) {
+  const step = STEPS[currentIdx];
+  let icon, kind, sub;
+  if (b) {
+    const k = KIND_INFO[objKindLabel(b)];
+    const li = objLayerIdx(b.id);
+    icon = k.icon; kind = k.name;
+    sub = `${objDisplayName(b)} · ${li >= 0 ? curLayers()[li].name : ''}`;
+  } else {
+    icon = step.icon; kind = 'Screen';
+    sub = `${String(currentIdx + 1).padStart(2, '0')} · ${step.name} · ${curLang}`;
+  }
+  document.getElementById('ctx-icon').textContent = icon;
+  document.getElementById('ctx-kind').textContent = kind;
+  document.getElementById('ctx-sub').textContent  = sub;
+  document.getElementById('ctx-sub').title        = sub;
+}
+
+function syncScreenInfo() {
+  const step = STEPS[currentIdx];
+  const p = THEME_PRESETS.find(t => t.id === themeSel);
+  document.getElementById('scr-name').textContent  = `${currentIdx + 1}. ${step.name}`;
+  document.getElementById('scr-lang').textContent  = `${curLang} · ${langName(curLang)}`;
+  document.getElementById('scr-theme').textContent = p ? p.name + (Object.keys(themeOver).length ? ' (customised)' : '') : 'None';
+  const ls = curLayers();
+  document.getElementById('scr-counts').textContent = `${ls.length} / ${ls.reduce((n, l) => n + l.objects.length, 0)}`;
+}
+
+function syncBrushNote() {
+  const notes = {
+    text:  'Click the canvas to type. Size × 4 = font size. The text becomes an editable object.',
+    rect:  'Drag to draw. The rectangle stays an editable object.',
+    fill:  'Fills the clicked area of the active layer.',
+    eraser:'Erases pixels on the active layer (objects are not affected).',
+  };
+  document.getElementById('brush-note').textContent = notes[tool] || 'Paints into the active layer.';
+}
+
+// Called after a property field changes the selected object
+function afterPropEdit(o, immediate) {
+  fitTextBox(o);
+  renderOverlay(); composite();
+  touchStep();              // live thumbnail (debounced)
+  syncSelectionPanel();
+  if (immediate) pushUndo(); else scheduleUndo();
 }
 
 // Objects belong to a layer, so these all act on the layer that owns the
@@ -1179,6 +2109,7 @@ function ownerObjects(id) {
 }
 
 function deleteSelected() {
+  flushUndo();
   const b = selectedObj();
   if (!b) return;
   const arr = ownerObjects(b.id);
@@ -1188,6 +2119,7 @@ function deleteSelected() {
 }
 
 function duplicateSelected() {
+  flushUndo();
   const b = selectedObj();
   if (!b) return;
   const arr = ownerObjects(b.id);
@@ -1199,6 +2131,7 @@ function duplicateSelected() {
 }
 
 function raiseSelected(dir) {
+  flushUndo();
   const b = selectedObj();
   if (!b) return;
   const arr = ownerObjects(b.id);
@@ -1216,32 +2149,143 @@ function scheduleUndo() {
   clearTimeout(_undoTimer);
   _undoTimer = setTimeout(() => { _undoTimer = null; pushUndo(); }, 400);
 }
+// Commits a still-debouncing edit as its own entry. Called before any discrete
+// action (a click, a drag, undo, switching screen or language) so two logical
+// operations never share one history entry — or land on the wrong screen.
+function flushUndo() { if (_undoTimer) pushUndo(); }
 
-['x','y','w','h'].forEach(k => {
-  document.getElementById('sel-' + k).addEventListener('input', function () {
-    const b = selectedObj();
+/* ── property bindings ── each control writes straight into the selected object;
+   rapid edits (typing, dragging a colour) collapse into one undo entry. */
+let _propField = null;   // field whose edit is still debouncing
+function bindProp(id, apply, evt) {
+  document.getElementById(id).addEventListener(evt || 'input', function () {
+    const b = tool === 'select' ? selectedObj() : null;
     if (!b) return;
-    const v = parseInt(this.value, 10);
-    if (isNaN(v)) return;
-    b[k] = (k === 'w' || k === 'h') ? Math.max(10, v) : v;
-    renderOverlay(); composite();
-    scheduleUndo();
+    // Typing in one field collapses into one entry; moving to another field
+    // (or another object) starts a new one
+    const field = id + ':' + b.id;
+    if (_propField !== field) { flushUndo(); _propField = field; }
+    if (apply.call(this, b, objKind(b)) === false) return;
+    afterPropEdit(b);
   });
+}
+const intOf = el => { const v = parseInt(el.value, 10); return isNaN(v) ? null : v; };
+
+bindProp('p-x', function (b) { const v = intOf(this); if (v === null) return false; b.x = v; });
+bindProp('p-y', function (b) { const v = intOf(this); if (v === null) return false; b.y = v; });
+bindProp('p-w', function (b) {
+  const v = intOf(this); if (v === null) return false;
+  const nw = Math.max(10, v);
+  if (b.lockRatio && b.w) b.h = Math.max(10, Math.round(b.h * nw / b.w));
+  b.w = nw;
+});
+bindProp('p-h', function (b, k) {
+  const v = intOf(this); if (v === null || k === 'text') return false;
+  const nh = Math.max(10, v);
+  if (b.lockRatio && b.h) b.w = Math.max(10, Math.round(b.w * nh / b.h));
+  b.h = nh;
+});
+bindProp('p-lock', function (b) { b.lockRatio = this.checked; });
+bindProp('p-alpha', function (b) { b.alpha = Math.max(0, Math.min(100, intOf(this) || 0)) / 100; });
+
+bindProp('p-text', function (b, k) { b.text = k === 'button' ? this.value.replace(/\n/g, ' ') : this.value; });
+bindProp('p-font', function (b) { b.font = this.value; });
+bindProp('p-fsize', function (b) { const v = intOf(this); if (v === null) return false; b.fsize = Math.max(8, Math.min(400, v)); });
+bindProp('p-fweight', function (b) { b.fweight = this.value; });
+bindProp('p-tcolor', function (b, k) { if (k === 'text') b.color = this.value; else b.tcolor = this.value; });
+bindProp('p-tshadow', function (b) { b.tshadow = this.checked; });
+
+bindProp('p-filled', function (b, k) {
+  if (k === 'rect') b.filled = this.checked;
+  else b.fill = this.checked ? document.getElementById('p-fill').value : 'rgba(0,0,0,0)';
+});
+bindProp('p-fill', function (b, k) {
+  b.fill = this.value;
+  if (k === 'button') document.getElementById('p-filled').checked = true;
+});
+bindProp('p-grad', function (b) { b.fill2 = this.checked ? document.getElementById('p-fill2').value : undefined; });
+bindProp('p-fill2', function (b) { b.fill2 = this.value; document.getElementById('p-grad').checked = true; });
+bindProp('p-border-on', function (b) { b.border = this.checked ? document.getElementById('p-border').value : undefined; });
+bindProp('p-border', function (b) { b.border = this.value; document.getElementById('p-border-on').checked = true; });
+bindProp('p-radius', function (b) { const v = intOf(this); if (v === null) return false; b.radius = Math.max(0, v); });
+bindProp('p-lw', function (b, k) {
+  const v = intOf(this); if (v === null) return false;
+  if (k === 'rect') b.lineWidth = Math.max(1, v); else b.borderW = Math.max(1, v);
+});
+bindProp('p-shadow', function (b) { b.shadow = this.checked; });
+bindProp('p-gloss', function (b) { b.gloss = this.checked; });
+
+// Toggle buttons are single clicks, so each one is its own undo entry
+function bindToggle(id, key) {
+  document.getElementById(id).addEventListener('click', () => {
+    const b = tool === 'select' ? selectedObj() : null;
+    if (!b || b.kind !== 'text') return;
+    flushUndo();
+    b[key] = !b[key];
+    afterPropEdit(b, true);
+  });
+}
+bindToggle('p-bold', 'bold'); bindToggle('p-italic', 'italic'); bindToggle('p-under', 'underline');
+document.querySelectorAll('#p-align button').forEach(btn => btn.addEventListener('click', () => {
+  const b = tool === 'select' ? selectedObj() : null;
+  if (!b) return;
+  flushUndo();
+  b.align = btn.dataset.v;
+  afterPropEdit(b, true);
+}));
+
+// Move the selected object into another layer (keeps it on top there)
+document.getElementById('p-layer').addEventListener('change', function () {
+  const b = selectedObj();
+  if (!b) return;
+  const from = ownerObjects(b.id), to = curLayers()[+this.value];
+  if (!from || !to || to.objects === from) return;
+  flushUndo();
+  from.splice(from.indexOf(b), 1);
+  to.objects.push(b);
+  setActiveLayer(+this.value);
+  syncSelectionPanel(); renderOverlay(); composite(); pushUndo();
 });
 
-// Rectangle appearance is edited inline — a rect has no modal of its own
-[['rect-fill','fill','value'], ['rect-radius','radius','int'],
- ['rect-lw','lineWidth','int'], ['rect-filled','filled','check']].forEach(([id, key, type]) => {
-  document.getElementById(id).addEventListener('input', function () {
-    const b = selectedObj();
-    if (!b || b.kind !== 'rect') return;
-    if (type === 'check')     b[key] = this.checked;
-    else if (type === 'int')  { const v = parseInt(this.value, 10); if (isNaN(v)) return; b[key] = Math.max(0, v); }
-    else                      b[key] = this.value;
-    renderOverlay(); composite();
-    scheduleUndo();
+// Image: swap the file, keep the box (and the proportions if they are locked)
+document.getElementById('p-img-replace').addEventListener('change', function () {
+  const file = this.files[0];
+  this.value = '';
+  const b = selectedObj();
+  if (!file || !b || b.kind !== 'image') return;
+  flushUndo();
+  readImageFile(file, (id, a) => {
+    b.asset = id; b.name = a.name;
+    if (b.lockRatio && a.w) b.h = Math.max(10, Math.round(b.w * a.h / a.w));
+    afterPropEdit(b, true);
   });
 });
+function imageFit(mode) {
+  flushUndo();
+  const b = selectedObj();
+  const a = b && imageAssets[b.asset];
+  if (!a || !a.w) return;
+  Object.assign(b, mode === 'natural'
+    ? { x: Math.round((CANVAS_W - a.w) / 2), y: Math.round((CANVAS_H - a.h) / 2), w: a.w, h: a.h }
+    : containBox(a.w, a.h));
+  afterPropEdit(b, true);
+}
+
+FONTS.forEach(([n]) => document.getElementById('p-font').add(new Option(n, n)));
+
+// Selecting from the layers list goes through here, so it behaves like a canvas click
+function selectObject(id) {
+  const li = objLayerIdx(id);
+  if (li < 0) return;
+  if (tool !== 'select') setTool('select');
+  selectedObjId = id;
+  // an object picked on the canvas unfolds its layer, so its row can be highlighted
+  const lid = curLayers()[li].id;
+  if (_layerCollapsed.has(lid)) { _layerCollapsed.delete(lid); setActiveLayer(li); renderLayersPanel(); }
+  else setActiveLayer(li);
+  syncSelectionPanel();
+  renderOverlay();
+}
 
 /* ═══════════════════════════════════════════
    LAYERS PANEL
@@ -1283,15 +2327,52 @@ function renderLayersPanel() {
     badge.textContent = l.objects.length ? l.objects.length : '';
     badge.title = l.objects.length ? `${l.objects.length} object(s)` : '';
 
-    row.appendChild(eye); row.appendChild(nm); row.appendChild(badge);
-    row.addEventListener('click', () => setActiveLayer(i));
+    const open  = i === st.activeIdx && !_layerCollapsed.has(l.id);
+    const caret = document.createElement('span');
+    caret.className = 'layer-caret' + (open ? ' open' : '');
+    caret.textContent = l.objects.length ? '▶' : '';      // rotated 90° by CSS when open
+
+    row.appendChild(caret); row.appendChild(eye); row.appendChild(nm); row.appendChild(badge);
+    // A screen always keeps at least one layer, so the last one has no trash can
+    if (st.layers.length > 1) row.appendChild(trashBtn('Delete layer', () => deleteLayerAt(i)));
+    row.dataset.li = i;
+    row.addEventListener('click', () => {
+      if (_layerDragJustEnded) return;                    // the press was a drag, not a click
+      // Clicking a layer row selects the layer, not an object
+      if (selectedObjId) { selectedObjId = null; renderOverlay(); }
+      if (i === st.activeIdx) toggleLayerCollapse(l, row);   // second click on the selected layer folds it
+      else { _layerCollapsed.delete(l.id); setActiveLayer(i); }
+      syncSelectionPanel();
+    });
+    row.addEventListener('pointerdown', e => startLayerDrag(e, row, i));
     list.appendChild(row);
+
+    // The active layer lists its objects, top-most first, like a layers palette.
+    // They sit in a wrapper so folding can animate its height.
+    if (i === st.activeIdx && l.objects.length) {
+      const wrap = document.createElement('div');
+      wrap.className = 'layer-objs' + (open ? '' : ' collapsed');
+      const inner = document.createElement('div');
+      inner.className = 'layer-objs-in';
+      wrap.appendChild(inner);
+      list.appendChild(wrap);
+      for (let k = l.objects.length - 1; k >= 0; k--) {
+        const o = l.objects[k];
+        const it = document.createElement('div');
+        it.className = 'obj-item';
+        it.dataset.oid = o.id;
+        it.innerHTML = `<span class="obj-ic">${KIND_INFO[objKindLabel(o)].icon}</span><span class="obj-nm"></span>`;
+        it.querySelector('.obj-nm').textContent = objDisplayName(o);
+        it.title = `${KIND_INFO[objKindLabel(o)].name} — click to edit its properties`;
+        it.addEventListener('click', e => { e.stopPropagation(); selectObject(o.id); });
+        it.appendChild(trashBtn('Delete this object', () => deleteObjectById(o.id)));
+        inner.appendChild(it);
+      }
+    }
   }
+  syncLayerSelection();
 
   document.getElementById('layer-add').disabled = st.layers.length >= MAX_LAYERS;
-  document.getElementById('layer-del').disabled = st.layers.length <= 1;
-  document.getElementById('layer-up').disabled   = st.activeIdx >= st.layers.length - 1;
-  document.getElementById('layer-down').disabled = st.activeIdx <= 0;
   document.getElementById('layer-count').textContent = `${st.layers.length}/${MAX_LAYERS}`;
 
   const op = Math.round(activeLayer().opacity * 100);
@@ -1300,12 +2381,149 @@ function renderLayersPanel() {
   document.getElementById('layer-opacity-val').textContent = op + '%';
 }
 
+/* ── Fold + drag-to-reorder ────────────────────────────────────────────────
+   Clicking the already-selected layer folds/unfolds its object list (session
+   only, it is not part of the project). Press and drag a layer row to move it
+   up or down: the row lifts off the list and follows the pointer, the others
+   slide out of its way, and on release it settles into the gap. The new order
+   is one undo step. A press that moves less than LAYER_DRAG_START_PX is a click. */
+const _layerCollapsed = new Set();          // layer ids the user folded
+const LAYER_DRAG_START_PX = 4;
+let _layerDrag = null, _layerDragJustEnded = false;
+
+function toggleLayerCollapse(l, row) {
+  if (_layerCollapsed.has(l.id)) _layerCollapsed.delete(l.id); else _layerCollapsed.add(l.id);
+  const open = !_layerCollapsed.has(l.id);
+  const wrap = row.nextElementSibling;
+  if (wrap && wrap.classList.contains('layer-objs')) wrap.classList.toggle('collapsed', !open);
+  row.querySelector('.layer-caret').classList.toggle('open', open);
+}
+
+function startLayerDrag(e, row, li) {
+  if (e.button !== 0 || e.target.closest('.layer-eye, .row-trash') || curLayerState().layers.length < 2) return;
+  _layerDrag = { row, li, sx: e.clientX, sy: e.clientY, lastY: e.clientY, live: false };
+}
+
+function liftLayer(d, e) {
+  d.live = true;
+  const list = document.getElementById('layer-list');
+  list.classList.add('dragging-layers');            // object lists step aside while layers move
+  const r = d.row.getBoundingClientRect();
+  d.offY = d.sy - r.top;                            // where the row was grabbed, not where the pointer is now
+  d.left = r.left;
+  const g = d.ghost = d.row.cloneNode(true);
+  g.classList.add('layer-ghost');
+  Object.assign(g.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' });
+  document.body.appendChild(g);
+  g.offsetWidth;                                     // commit the resting style so the lift animates
+  g.classList.add('lifted');
+  d.row.classList.add('layer-slot');                // the gap it will drop into
+  d.rows = [...list.querySelectorAll('.layer-item')];
+  document.body.classList.add('layer-grabbing');
+}
+
+function moveLayerGhost(d, e) {
+  const list = document.getElementById('layer-list');
+  const lr = list.getBoundingClientRect(), h = d.row.offsetHeight;
+  const top = Math.max(lr.top - h / 2, Math.min(lr.bottom - h / 2, e.clientY - d.offY));
+  d.ghost.style.top = top + 'px';
+  // a slight tilt in the direction of travel, easing back when it stops
+  const tilt = Math.max(-4, Math.min(4, (e.clientY - d.lastY) * 0.5));
+  d.lastY = e.clientY;
+  d.ghost.style.rotate = tilt + 'deg';
+  clearTimeout(d.tiltT); d.tiltT = setTimeout(() => { if (d.ghost) d.ghost.style.rotate = '0deg'; }, 90);
+
+  // Slot = how many other rows have their centre above the ghost's centre
+  const mid = top + h / 2;
+  const others = d.rows.filter(r => r !== d.row);
+  const at = others.filter(r => { const b = r.getBoundingClientRect(); return b.top + b.height / 2 < mid; }).length;
+  const cur = [...list.querySelectorAll('.layer-item')].filter(r => r !== d.row);
+  const nowAt = [...list.querySelectorAll('.layer-item')].indexOf(d.row);
+  if (nowAt === at) return;
+  // FLIP: remember where the others are, move the slot, animate them to their new place
+  const before = new Map(others.map(r => [r, r.getBoundingClientRect().top]));
+  if (at >= cur.length) cur[cur.length - 1].after(d.row); else cur[at].before(d.row);
+  others.forEach(r => {
+    const dy = before.get(r) - r.getBoundingClientRect().top;
+    if (!dy) return;
+    r.style.transition = 'none';
+    r.style.transform = `translateY(${dy}px)`;
+    r.offsetHeight;                                  // commit the start position
+    r.style.transition = 'transform .16s ease';
+    r.style.transform = '';
+  });
+}
+
+function dropLayer(d, cancel) {
+  const g = d.ghost, list = document.getElementById('layer-list');
+  const st = curLayerState();
+  const order = [...list.querySelectorAll('.layer-item')].map(r => +r.dataset.li);   // top-first
+  const finish = () => {
+    g.remove();
+    document.body.classList.remove('layer-grabbing');
+    list.classList.remove('dragging-layers');
+    const changed = !cancel && order.some((li, k) => li !== st.layers.length - 1 - k);
+    if (!changed) { renderLayersPanel(); return; }
+    const moved = st.layers[d.li];
+    st.layers = order.slice().reverse().map(li => st.layers[li]);
+    st.activeIdx = st.layers.indexOf(moved);          // the layer you dragged becomes the active one
+    syncCtx();
+    renderLayersPanel(); syncSelectionPanel(); composite(); pushUndo();
+  };
+  if (cancel) { finish(); return; }
+  // settle into the slot, then commit
+  const r = d.row.getBoundingClientRect();
+  g.classList.remove('lifted');
+  g.classList.add('dropping');
+  g.style.rotate = '0deg';
+  g.style.top = r.top + 'px'; g.style.left = r.left + 'px';
+  setTimeout(finish, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 170);
+}
+
+window.addEventListener('pointermove', e => {
+  const d = _layerDrag;
+  if (!d) return;
+  if (!d.live) {
+    if (Math.hypot(e.clientX - d.sx, e.clientY - d.sy) < LAYER_DRAG_START_PX) return;
+    liftLayer(d, e);
+  }
+  e.preventDefault();
+  moveLayerGhost(d, e);
+});
+function endLayerDrag(cancel) {
+  const d = _layerDrag;
+  _layerDrag = null;
+  if (!d || !d.live) return;
+  clearTimeout(d.tiltT);
+  _layerDragJustEnded = true;                        // swallow the click that follows the release
+  setTimeout(() => { _layerDragJustEnded = false; }, 0);
+  dropLayer(d, cancel);
+}
+window.addEventListener('pointerup',     () => endLayerDrag(false));
+window.addEventListener('pointercancel', () => endLayerDrag(true));
+window.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && _layerDrag && _layerDrag.live) { e.stopImmediatePropagation(); endLayerDrag(true); }
+}, true);
+
 function setActiveLayer(i) {
   const st = curLayerState();
   if (i < 0 || i >= st.layers.length) return;
+  const changed = st.activeIdx !== i;
   st.activeIdx = i;
   syncCtx();
-  renderLayersPanel();
+  if (changed || !document.querySelector('#layer-list .layer-item')) renderLayersPanel();
+}
+
+// Cheap highlight refresh — runs on every drag frame, so it never rebuilds the list
+function syncLayerSelection() {
+  const id = tool === 'select' ? selectedObjId : null;
+  document.querySelectorAll('#layer-list .obj-item').forEach(el => {
+    const on = el.dataset.oid === id;
+    if (el.classList.contains('active') !== on) {
+      el.classList.toggle('active', on);
+      if (on) el.scrollIntoView({ block: 'nearest' });
+    }
+  });
 }
 
 function addLayer() {
@@ -1317,33 +2535,47 @@ function addLayer() {
   renderLayersPanel(); composite(); pushUndo();
 }
 
-function deleteLayer() {
+// The grey trash can at the end of every layer and object row (red on hover).
+// It never starts a drag and never selects the row it sits in.
+function trashBtn(title, onClick) {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'row-trash';
+  b.title = title;
+  b.setAttribute('aria-label', title);
+  b.innerHTML = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-trash"/></svg>';
+  b.addEventListener('click', e => { e.stopPropagation(); onClick(); });
+  return b;
+}
+
+// Deletes the layer at index i (not necessarily the active one). One undo step.
+function deleteLayerAt(i) {
   const st = curLayerState();
-  if (st.layers.length <= 1) return;
-  const l = activeLayer();
-  if (!confirm(`Delete layer "${l.name}"? Everything on it is lost.`)) return;
-  st.layers.splice(st.activeIdx, 1);
-  st.activeIdx = Math.max(0, st.activeIdx - 1);
-  selectedObjId = null;
+  if (st.layers.length <= 1 || i < 0 || i >= st.layers.length) return;
+  const l = st.layers[i];
+  if (!confirm(`Delete layer "${l.name}" and everything on it? (Ctrl+Z brings it back.)`)) return;
+  flushUndo();
+  if (selectedObjId && objLayerIdx(selectedObjId) === i) selectedObjId = null;
+  const active = st.layers[st.activeIdx];
+  st.layers.splice(i, 1);
+  _layerCollapsed.delete(l.id);
+  // the active layer stays active; if it was the one deleted, the one below takes over
+  st.activeIdx = l === active ? Math.max(0, i - 1) : st.layers.indexOf(active);
   syncCtx();
   renderLayersPanel(); syncSelectionPanel(); renderOverlay(); composite(); pushUndo();
 }
 
-function moveLayer(dir) {
-  const st = curLayerState();
-  const i  = st.activeIdx;
-  const j  = i + dir;
-  if (j < 0 || j >= st.layers.length) return;
-  const t = st.layers[i]; st.layers[i] = st.layers[j]; st.layers[j] = t;
-  st.activeIdx = j;
-  syncCtx();
-  renderLayersPanel(); composite(); pushUndo();
+// Deletes one object straight from its row in the list. One undo step.
+function deleteObjectById(id) {
+  flushUndo();
+  const arr = ownerObjects(id);
+  if (!arr) return;
+  arr.splice(arr.findIndex(o => o.id === id), 1);
+  if (selectedObjId === id) selectedObjId = null;
+  renderLayersPanel(); syncSelectionPanel(); renderOverlay(); composite(); pushUndo();
 }
 
 document.getElementById('layer-add').addEventListener('click', addLayer);
-document.getElementById('layer-del').addEventListener('click', deleteLayer);
-document.getElementById('layer-up').addEventListener('click',   () => moveLayer(1));
-document.getElementById('layer-down').addEventListener('click', () => moveLayer(-1));
 document.getElementById('layer-opacity').addEventListener('input', function () {
   activeLayer().opacity = parseInt(this.value, 10) / 100;
   document.getElementById('layer-opacity-val').textContent = this.value + '%';
@@ -1357,15 +2589,15 @@ document.getElementById('layer-opacity').addEventListener('input', function () {
 // Layers ARE the state and live per step, so switching steps is just a repaint —
 // there is nothing to flush back first.
 function loadStep(idx) {
+  flushUndo();               // a pending edit belongs to the screen being left
   currentIdx    = idx;
   selectedObjId = null;
   _pendingRect  = null;
   const step = STEPS[idx];
 
-  const fresh = !layersByStep[step.id];
   stepLayers(step.id);        // creates the Background layer on first visit
   syncCtx();
-  if (fresh) pushUndo();
+  ensureBaseline();           // first visit, or a screen restored from storage
 
   renderLayersPanel();
   composite();
@@ -1395,16 +2627,24 @@ function snapshot() {
   };
 }
 
+const HISTORY_LIMIT = 30;   // entries per screen per language — snapshots hold PNG data, so this bounds memory
 function pushUndo() {
+  // A snapshot taken now already includes any edit still waiting in the
+  // debounce, so that pending entry is absorbed instead of landing later as a
+  // duplicate (which made the next Ctrl+Z look like it did nothing).
+  if (_undoTimer) { clearTimeout(_undoTimer); _undoTimer = null; }
   const id = STEPS[currentIdx].id;
   undoStacks[id].push(snapshot());
-  if (undoStacks[id].length > 20) undoStacks[id].shift();
+  if (undoStacks[id].length > HISTORY_LIMIT) undoStacks[id].shift();
   redoStacks[id] = [];
+  touchStep(id);
   updateUndoButtons();
   updateStepNav();
+  renderLayersPanel();     // object names/counts follow every committed change
 }
 
 function undo() {
+  flushUndo();
   const id = STEPS[currentIdx].id;
   if (undoStacks[id].length <= 1) return;
   redoStacks[id].push(undoStacks[id].pop());
@@ -1413,6 +2653,7 @@ function undo() {
 }
 
 function redo() {
+  flushUndo();
   const id = STEPS[currentIdx].id;
   if (!redoStacks[id].length) return;
   const entry = redoStacks[id].pop();
@@ -1427,7 +2668,8 @@ function restoreState(entry) {
   // land would blank the canvas, so the previous frame is left on screen until
   // the last one arrives — otherwise every undo flashes empty.
   let pending = entry.layers.length;
-  const done  = () => { if (--pending <= 0) composite(); };
+  const stepId = STEPS[currentIdx].id;
+  const done  = () => { if (--pending <= 0) { composite(); touchStep(stepId); } };
 
   st.layers = entry.layers.map(le => {
     const l = makeLayer(le.name, false);
@@ -1450,24 +2692,43 @@ function restoreState(entry) {
 
 function updateUndoButtons() {
   const id = STEPS[currentIdx].id;
-  document.getElementById('btn-undo').disabled = undoStacks[id].length <= 1;
-  document.getElementById('btn-redo').disabled = !redoStacks[id].length;
+  const u = Math.max(0, undoStacks[id].length - 1), r = redoStacks[id].length;
+  const where = `${STEPS[currentIdx].name} · ${curLang}`;
+  const bu = document.getElementById('btn-undo'), br = document.getElementById('btn-redo');
+  bu.disabled = !u; br.disabled = !r;
+  // History is kept per screen and per language — the tooltip says which
+  bu.title = u ? `Undo (Ctrl+Z) — ${u} step${u > 1 ? 's' : ''} on ${where}` : `Nothing to undo on ${where}`;
+  br.title = r ? `Redo (Ctrl+Shift+Z or Ctrl+Y) — ${r} step${r > 1 ? 's' : ''} on ${where}` : `Nothing to redo on ${where}`;
+}
+
+// The state a screen's history starts from (first visit, or as restored from
+// storage). It is not a change, so it neither marks the project unsaved nor
+// counts as content.
+function ensureBaseline() {
+  const id = STEPS[currentIdx].id;
+  if (undoStacks[id].length) return;
+  undoStacks[id].push(snapshot());
+  redoStacks[id] = [];
 }
 
 /* ═══════════════════════════════════════════
    COORDINATE TRANSFORM
 ═══════════════════════════════════════════ */
-function getCoords(e) {
+// Screen → document pixels, from the canvas' current on-screen rect, so it is
+// correct at any zoom and scroll position.
+function getCoords(e, unclamped) {
   const rect = canvas.getBoundingClientRect();
   const sx = CANVAS_W / rect.width;
   const sy = CANVAS_H / rect.height;
   const cx = e.clientX ?? e.touches?.[0]?.clientX ?? 0;
   const cy = e.clientY ?? e.touches?.[0]?.clientY ?? 0;
+  const x = Math.round((cx - rect.left) * sx), y = Math.round((cy - rect.top) * sy);
+  // The Select tool needs real coordinates: an object pushed past the edge must
+  // still be grabbable by its off-canvas handles.
+  if (unclamped) return { x, y };
   // Clamp so starting a shape from outside the canvas boundary
   // snaps to the nearest edge instead of producing invalid coords.
-  const x = Math.max(0, Math.min(CANVAS_W, Math.round((cx - rect.left) * sx)));
-  const y = Math.max(0, Math.min(CANVAS_H, Math.round((cy - rect.top)  * sy)));
-  return { x, y };
+  return { x: Math.max(0, Math.min(CANVAS_W, x)), y: Math.max(0, Math.min(CANVAS_H, y)) };
 }
 
 /* ═══════════════════════════════════════════
@@ -1492,8 +2753,14 @@ function applyStyle() {
 }
 
 function onDown(e) {
+  // Panning comes first and never reaches the tools: middle button, Hand tool, or Space held
+  if (e.button === 1 || (e.button === 0 && panArmed())) {
+    if (e.target.closest('#zoom-bar')) return;
+    startPan(e); return;
+  }
   if (e.button !== 0) return;
-  const {x,y} = getCoords(e);
+  flushUndo();
+  const {x,y} = getCoords(e, tool === 'select');
 
   // Select tool never paints — it picks up, moves or resizes an object
   if (tool === 'select') {
@@ -1571,8 +2838,16 @@ function resizeByHandle(b, handle, o, dx, dy) {
   if (handle.includes('n')) { y = snapVal(o.y + dy); h = o.y + o.h - y; }
   if (w < MIN) { if (handle.includes('w')) x = o.x + o.w - MIN; w = MIN; }
   if (h < MIN) { if (handle.includes('n')) y = o.y + o.h - MIN; h = MIN; }
+  // Locked proportions (images): the dragged side leads, the other follows
+  if (b.lockRatio && o.w && o.h) {
+    const r = o.w / o.h;
+    const horiz = handle === 'e' || handle === 'w' || (handle.length === 2 && Math.abs(w - o.w) / o.w >= Math.abs(h - o.h) / o.h);
+    if (horiz) { const nh = Math.max(MIN, w / r); if (handle.includes('n')) y = o.y + o.h - nh; h = nh; }
+    else       { const nw = Math.max(MIN, h * r); if (handle.includes('w')) x = o.x + o.w - nw; w = nw; }
+  }
   b.x = Math.round(x); b.y = Math.round(y);
   b.w = Math.round(w); b.h = Math.round(h);
+  fitTextBox(b);   // text: width wraps, height always follows the content
 }
 
 const HANDLE_CURSOR = {
@@ -1581,9 +2856,17 @@ const HANDLE_CURSOR = {
 };
 
 function onMove(e) {
+  if (_pan) {
+    wrapEl.scrollLeft = _pan.sl - (e.clientX - _pan.x);
+    wrapEl.scrollTop  = _pan.st - (e.clientY - _pan.y);
+    return;
+  }
+  // Idle hover while panning is armed keeps the grab cursor — but a stroke or
+  // drag already under way finishes normally even if Space is pressed mid-way
+  if (panArmed() && !isDrawing && !_drag && !_pendingRect) return;
   // Select-tool dragging happens before the isDrawing gate — it is not painting
   if (tool === 'select') {
-    const {x,y} = getCoords(e);
+    const {x,y} = getCoords(e, true);
     if (_drag) {
       const b = selectedObj();
       if (!b) return;
@@ -1649,6 +2932,7 @@ function onMove(e) {
 }
 
 function onUp() {
+  if (_pan) { _pan = null; syncPanCursor(); return; }
   if (_drag) {
     const b = selectedObj();
     const o = _drag.orig;
@@ -1733,15 +3017,21 @@ function openTextInput(cx, cy) {
     const text = input.value.trim();
     if (document.body.contains(input)) document.body.removeChild(input);
     if (!text) return;
-    ctx.save();
-    ctx.globalCompositeOperation = 'source-over';
-    ctx.globalAlpha  = opacity;
-    ctx.font         = `${fontSize}px Arial`;
-    ctx.fillStyle    = document.getElementById('fg-color').value;
-    ctx.textAlign    = 'left';
-    ctx.textBaseline = 'top';
-    ctx.fillText(text, cx, cy);
-    ctx.restore();
+    // An editable text object, placed so the glyphs land where the input was
+    const o = {
+      id: 'o' + (++_objSeq), kind: 'text', text,
+      x: cx, y: Math.round(cy - fontSize * (TEXT_LH - 1) / 2), w: 0, h: 0,
+      font: 'Arial', fsize: fontSize, bold: false, italic: false, underline: false,
+      color: document.getElementById('fg-color').value, align: 'left', alpha: opacity
+    };
+    _mctx.font = textFont(o, 1);
+    o.w = Math.max(40, Math.min(Math.ceil(_mctx.measureText(text).width) + 4, CANVAS_W - cx));
+    fitTextBox(o);
+    curObjects().push(o);
+    selectedObjId = o.id;
+    setTool('select');          // hand it over, so its properties show at once
+    syncSelectionPanel();
+    renderOverlay();
     composite();
     pushUndo();
   };
@@ -1782,7 +3072,14 @@ function openButtonModal(cx, cy) {
 // Reopens the same modal against an existing button instead of a new one
 function editSelectedButton() {
   const b = selectedObj();
-  if (!b || b.kind === 'rect') return;
+  if (!b || b.kind === 'rect' || b.kind === 'image') return;
+  // Text objects are edited in the panel — jump to the content field
+  if (b.kind === 'text') {
+    const ta = document.getElementById('p-text');
+    document.getElementById('rp-text').classList.remove('collapsed');
+    ta.focus(); ta.select();
+    return;
+  }
   _btnEditingId = b.id;
   document.getElementById('bm-w').value       = b.w;
   document.getElementById('bm-h').value       = b.h;
@@ -1940,18 +3237,21 @@ function floodFill(fx, fy) {
 /* ═══════════════════════════════════════════
    GRADIENT BACKGROUND
 ═══════════════════════════════════════════ */
+// Paints the bottom (Background) layer by default; "Active layer" keeps the
+// original behaviour of painting whichever layer is selected.
 function applyGradient() {
   const c1  = document.getElementById('grad-c1').value;
   const c2  = document.getElementById('grad-c2').value;
   const dir = document.getElementById('grad-dir').value;
+  const ctx = document.getElementById('grad-target').value === 'active' ? activeLayer().ctx : curLayers()[0].ctx;
   let grad;
-  if      (dir === 'tb')    grad = ctx.createLinearGradient(0,0,0,CANVAS_H);
+  if      (dir === 'solid') grad = c1;
+  else if (dir === 'tb')    grad = ctx.createLinearGradient(0,0,0,CANVAS_H);
   else if (dir === 'bt')    grad = ctx.createLinearGradient(0,CANVAS_H,0,0);
   else if (dir === 'lr')    grad = ctx.createLinearGradient(0,0,CANVAS_W,0);
   else if (dir === 'diag')  grad = ctx.createLinearGradient(0,0,CANVAS_W,CANVAS_H);
   else                      grad = ctx.createRadialGradient(CANVAS_W/2,CANVAS_H/2,0,CANVAS_W/2,CANVAS_H/2,CANVAS_W*.8);
-  grad.addColorStop(0, c1);
-  grad.addColorStop(1, c2);
+  if (typeof grad !== 'string') { grad.addColorStop(0, c1); grad.addColorStop(1, c2); }
   ctx.globalAlpha = 1;
   ctx.globalCompositeOperation = 'source-over';
   ctx.fillStyle = grad;
@@ -1960,24 +3260,30 @@ function applyGradient() {
   pushUndo();
 }
 
+document.getElementById('grad-dir').addEventListener('change', function () {
+  const solid = this.value === 'solid';
+  document.getElementById('grad-c2').style.display    = solid ? 'none' : '';
+  document.getElementById('grad-arrow').style.display = solid ? 'none' : '';
+});
+
 /* ═══════════════════════════════════════════
    UPLOAD IMAGE
 ═══════════════════════════════════════════ */
 document.getElementById('img-upload').addEventListener('change', function() {
   const file = this.files[0];
-  if (!file) return;
-  const url = URL.createObjectURL(file);
-  const img = new Image();
-  img.onload = () => {
-    ctx.globalAlpha = 1;
-    ctx.globalCompositeOperation = 'source-over';
-    ctx.drawImage(img, 0, 0, CANVAS_W, CANVAS_H);
-    URL.revokeObjectURL(url);
-    composite();
-    pushUndo();
-  };
-  img.src = url;
   this.value = '';
+  if (!file) return;
+  // An image object on the active layer — movable, resizable, replaceable.
+  // A file already shaped like the screen (9:16) fills it exactly, as before.
+  readImageFile(file, (id, a) => {
+    const nineSixteen = Math.abs(a.w / a.h - CANVAS_W / CANVAS_H) < 0.02;
+    const box = nineSixteen ? { x: 0, y: 0, w: CANVAS_W, h: CANVAS_H } : containBox(a.w, a.h);
+    const o = Object.assign({ id: 'o' + (++_objSeq), kind: 'image', asset: id, name: a.name, alpha: 1, lockRatio: true }, box);
+    curObjects().push(o);
+    selectedObjId = o.id;
+    setTool('select');
+    syncSelectionPanel(); renderOverlay(); composite(); pushUndo();
+  });
 });
 
 /* ═══════════════════════════════════════════
@@ -2038,14 +3344,104 @@ function renderStepNav() {
     }
     const btn = document.createElement('button');
     btn.className = buildStepClass(i);
-    btn.innerHTML = `<span class="step-num">${i+1}</span><span>${step.name}</span>`;
+    btn.dataset.idx = i;
+    btn.setAttribute('aria-label', `Screen ${i + 1}: ${step.name}`);
+    const num = String(i + 1).padStart(2, '0');
+    btn.innerHTML = `<span class="step-thumb-wrap"><canvas class="step-thumb" width="${THUMB_W}" height="${THUMB_H}"></canvas></span>` +
+                    `<span class="step-cap"><b>${num}</b> · ${step.short}</span>`;
     btn.onclick = () => loadStep(i);
-    // Step info lives in a hover card on the numbered icon (was a panel section)
-    const num = btn.querySelector('.step-num');
-    num.addEventListener('mouseenter', () => showStepTip(i, num));
-    num.addEventListener('mouseleave', hideStepTip);
+    // Step info lives in a hover card on the thumbnail
+    const th = btn.querySelector('.step-thumb-wrap');
+    th.addEventListener('mouseenter', () => showStepTip(i, th));
+    th.addEventListener('mouseleave', hideStepTip);
     nav.appendChild(btn);
   });
+  // Keyboard: ←/→ walk the screens, Home/End jump. Stopped here so the global
+  // shortcuts (nudging a selected object) never see these keys.
+  nav.onkeydown = e => {
+    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return;
+    e.preventDefault(); e.stopPropagation();
+    const n = e.key === 'Home' ? 0 : e.key === 'End' ? STEPS.length - 1
+            : Math.max(0, Math.min(STEPS.length - 1, currentIdx + (e.key === 'ArrowRight' ? 1 : -1)));
+    loadStep(n);
+    nav.querySelector(`.step-btn[data-idx="${n}"]`)?.focus();
+  };
+  refreshThumbs(true);
+}
+
+/* ── THUMBNAIL CACHE ───────────────────────────────────────────────────────
+   Each screen state carries a revision number (st.rev) that is bumped whenever
+   it changes (touchStep). The cache remembers which revision each thumbnail was
+   drawn from, per language, so a refresh pass only redraws the stale ones — an
+   edit to one screen never re-renders the other twelve, and switching language
+   re-renders only what changed since that language was last shown.
+   Thumbnails live in memory only; nothing is persisted twice.
+─────────────────────────────────────────────────────────────────────────── */
+const THUMB_W = 96, THUMB_H = 170;           // 2× the CSS size, crisp on HiDPI; 1080:1920 ≈ 96:170.7
+const thumbCache = {};                       // lang → stepId → { canvas, rev }
+let _thumbTimer = null;
+
+function touchStep(stepId) {
+  stepId = stepId || STEPS[currentIdx].id;
+  const st = layersByStep[stepId];
+  if (st) st.rev = (st.rev || 0) + 1;
+  refreshThumbs();
+  markDirty(curLang, stepId);   // autosave (debounced) — see PERSISTENCE
+}
+
+function refreshThumbs(now) {
+  clearTimeout(_thumbTimer);
+  if (now) { _thumbTimer = null; drawStaleThumbs(); return; }
+  _thumbTimer = setTimeout(() => { _thumbTimer = null; drawStaleThumbs(); }, 300);
+}
+
+function drawStaleThumbs() {
+  const cache = thumbCache[curLang] || (thumbCache[curLang] = {});
+  const doms  = document.querySelectorAll('#steps-nav .step-thumb');
+  STEPS.forEach((s, i) => {
+    const st  = layersByStep[s.id];
+    const rev = st ? (st.rev || 0) + (stepHasContent(s) ? 0.5 : 0) : -1;
+    let e = cache[s.id];
+    if (!e) e = cache[s.id] = { canvas: Object.assign(document.createElement('canvas'), { width: THUMB_W, height: THUMB_H }), rev: null };
+    if (e.rev !== rev) { renderThumb(e.canvas, s); e.rev = rev; e.shown = null; }
+    const dom = doms[i];
+    // The visible canvases are shared by all languages: repaint when the source differs
+    if (dom && (dom._src !== e.canvas || e.shown !== e.rev)) {
+      const c = dom.getContext('2d');
+      c.clearRect(0, 0, THUMB_W, THUMB_H);
+      c.drawImage(e.canvas, 0, 0);
+      dom._src = e.canvas; e.shown = e.rev;
+    }
+  });
+}
+
+function renderThumb(cv, step) {
+  const c = cv.getContext('2d');
+  c.setTransform(1, 0, 0, 1, 0, 0);
+  c.fillStyle = '#000000';
+  c.fillRect(0, 0, THUMB_W, THUMB_H);
+  if (stepHasContent(step)) {
+    renderStepInto(c, step.id, THUMB_W / CANVAS_W);
+  } else {
+    // Empty placeholder: dashed frame + label, clearly not real content
+    c.strokeStyle = 'rgba(255,255,255,.18)';
+    c.setLineDash([5, 4]); c.lineWidth = 2;
+    c.strokeRect(8, 8, THUMB_W - 16, THUMB_H - 16);
+    c.setLineDash([]);
+    c.fillStyle = 'rgba(255,255,255,.35)';
+    c.font = '600 15px system-ui, sans-serif';
+    c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.fillText('Empty', THUMB_W / 2, THUMB_H / 2);
+  }
+}
+
+// Asset files decode asynchronously; screens that use one are redrawn when it lands
+function markAssetLoaded(assetId) {
+  const uses = st => st && st.layers.some(l => l.objects.some(o => o.asset === assetId));
+  Object.keys(layersByStep).forEach(id => { if (uses(layersByStep[id])) layersByStep[id].rev = (layersByStep[id].rev || 0) + 1; });
+  Object.values(langStores).forEach(s => Object.values(s.layersByStep).forEach(st => { if (uses(st)) st.rev = (st.rev || 0) + 1; }));
+  refreshThumbs();
+  if (pvIsOpen()) { pvRefresh(); if (pv.tab === "sim") drawKiosk(); }
 }
 
 // One floating card for all steps. It lives on <body> because #steps-wrap
@@ -2087,8 +3483,9 @@ function updateStepNav() {
     btn.className = buildStepClass(i);
   });
   if (document.getElementById('lang-list')) renderLangUI();   // keeps the "n/13" counts live
-  document.querySelector('.step-btn.active')
-    ?.scrollIntoView({ behavior:'smooth', inline:'center', block:'nearest' });
+  refreshThumbs();
+  // (scrolling the active step into view happens in loadStep only, so an edit
+  //  never yanks the timeline away from where the user scrolled it)
 }
 
 /* ═══════════════════════════════════════════
@@ -2102,7 +3499,9 @@ function setTool(name) {
   document.querySelectorAll('.tool-btn[data-tool]').forEach(b => b.classList.remove('active'));
   document.querySelector(`.tool-btn[data-tool="${name}"]`)?.classList.add('active');
   canvas.style.cursor = (name === 'select') ? 'default' : 'crosshair';
+  document.getElementById('zb-hand').classList.toggle('on', name === 'hand');
   if (name !== 'select') selectedObjId = null;
+  syncPanCursor();
   syncSelectionPanel();
   renderOverlay();
 }
@@ -2137,6 +3536,7 @@ document.getElementById('grid-size').addEventListener('change', function () {
 
 // Centres the selected object on the 1080×1920 screen — the reason the grid exists
 function centerSelected(axis) {
+  flushUndo();
   const b = selectedObj();
   if (!b) return;
   if (axis === 'h' || axis === 'both') b.x = Math.round((CANVAS_W - b.w) / 2);
@@ -2147,7 +3547,7 @@ function centerSelected(axis) {
 // Double-click a button with the Select tool → reopen the Button Creator on it
 document.getElementById('canvas-wrapper').addEventListener('dblclick', e => {
   if (tool !== 'select') return;
-  const {x, y} = getCoords(e);
+  const {x, y} = getCoords(e, true);
   const hit = hitObject(x, y);
   if (!hit) return;
   selectedObjId = hit.obj.id;
@@ -2175,7 +3575,22 @@ document.getElementById('filled-check').addEventListener('change', function() {
 
 // Keyboard shortcuts
 document.addEventListener('keydown', e => {
-  if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+  // Text fields keep their own editing and their own Ctrl+Z history
+  if (isTypingTarget(e.target)) return;
+  if (document.getElementById('btn-modal').style.display === 'flex') return;
+  const mod = e.ctrlKey || e.metaKey;           // Cmd on macOS
+  const k   = e.key.toLowerCase();               // Shift turns 'z' into 'Z'
+
+  // History — Ctrl/Cmd+Z undo · Ctrl/Cmd+Shift+Z or Ctrl+Y redo
+  if (mod && !e.altKey && k === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); return; }
+  if (mod && !e.altKey && k === 'y') { e.preventDefault(); redo(); return; }
+
+  // View — Ctrl/Cmd + / − zoom, 0 fits, 1 is 100%
+  if (mod && (e.key === '=' || e.key === '+')) { e.preventDefault(); zoomBy(1);  return; }
+  if (mod && (e.key === '-' || e.key === '_')) { e.preventDefault(); zoomBy(-1); return; }
+  if (mod && e.key === '0') { e.preventDefault(); fitToScreen(); return; }
+  if (mod && e.key === '1') { e.preventDefault(); view.fit = false; setZoom(1); return; }
+  if (mod || e.altKey) return;                   // never let Ctrl+B / Ctrl+P switch tools
 
   // Selection editing takes priority over the single-letter tool shortcuts
   if (tool === 'select' && selectedObjId) {
@@ -2199,74 +3614,201 @@ document.addEventListener('keydown', e => {
     selectedObjId = null; syncSelectionPanel(); renderOverlay(); return;
   }
 
-  if (e.key.toLowerCase() === 'g' && !e.ctrlKey && !e.metaKey) { toggleGrid(); return; }
+  if (k === 'g') { toggleGrid(); return; }
 
-  const map = { v:'select', p:'pencil', e:'eraser', f:'fill', r:'rect', o:'ellipse', l:'line', t:'text', b:'button' };
-  if (map[e.key.toLowerCase()]) setTool(map[e.key.toLowerCase()]);
-  if ((e.ctrlKey || e.metaKey) && e.key === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); }
+  const map = { v:'select', p:'pencil', e:'eraser', f:'fill', r:'rect', o:'ellipse', l:'line', t:'text', b:'button', h:'hand' };
+  if (map[k]) setTool(map[k]);
 });
 
 /* ═══════════════════════════════════════════
    PREVIEW
 ═══════════════════════════════════════════ */
+/* One modal, two tabs — "All screens" (grid) and "Kiosk Simulator" (sim) — that
+   share a single selection: pv.idx (screen) and pv.lang (language). Both tabs
+   read from the same editor stores (storeOf / renderStepInto), so nothing is
+   copied between languages and nothing in the project changes while browsing.
+   The editor's own currentIdx / curLang move only on "Edit". The DOM is built
+   once and kept; switching tabs just hides a panel, so nothing restarts. */
+const pv = { tab: 'grid', idx: 0, lang: 'EN', opener: null, built: false, kioskKey: null };
+const PV_THUMB_W = 270, PV_THUMB_H = 480;    // ¼ of 1080×1920 — preview only, the PNG export is untouched
+const pvThumbCache = {};                     // lang → stepId → { canvas, st, rev }
+
+function pvIsOpen() { return document.getElementById('preview-overlay').style.display === 'flex'; }
+
 function showPreview() {
-  const grid = document.getElementById('preview-grid');
-  grid.innerHTML = '';
-
-  // One block per enabled language, separated by a horizontal rule
-  langEnabled.forEach((lang, li) => {
-    const store = storeOf(lang);
-    if (li > 0) { const hr = document.createElement('hr'); hr.className = 'preview-sep'; grid.appendChild(hr); }
-    const head = document.createElement('div');
-    head.className = 'preview-lang';
-    const n = STEPS.filter(s => stepHasContent(s, store)).length;
-    head.innerHTML = `<span class="lang-code">${lang}</span>${langName(lang)}<span class="preview-lang-count">${n}/${STEPS.length} screens</span>`;
-    grid.appendChild(head);
-
-    STEPS.forEach((step, idx) => {
-      const wrap  = document.createElement('div');
-      wrap.className = 'preview-item';
-      wrap.title = `${step.name} — ${langName(lang)}`;
-
-      const c = document.createElement('canvas');
-      c.width = 108; c.height = 192;
-      const cctx = c.getContext('2d');
-
-      // Same layer walk as the export, just scaled down — the thumbnail cannot
-      // drift from the PNG because both go through renderStepInto.
-      if (stepHasContent(step, store)) {
-        renderStepInto(cctx, step.id, 108 / CANVAS_W, store);
-      } else {
-        cctx.fillStyle = '#000000';
-        cctx.fillRect(0, 0, 108, 192);
-        cctx.fillStyle = 'rgba(255,255,255,.1)';
-        cctx.font = '11px Arial';
-        cctx.textAlign = 'center';
-        cctx.fillText('Empty', 54, 100);
-      }
-
-      // Click → show it on the kiosk; double-click → open it in the editor
-      wrap.onclick    = () => showOnKiosk(idx, lang);
-      wrap.ondblclick = () => { closePreview(); switchLang(lang); loadStep(idx); };
-      wrap.dataset.idx  = idx;
-      wrap.dataset.lang = lang;
-
-      const label = document.createElement('div');
-      label.className = 'preview-label';
-      label.textContent = `${step.icon} ${step.name}`;
-
-      wrap.appendChild(c);
-      wrap.appendChild(label);
-      grid.appendChild(wrap);
-    });
-  });
-
+  pv.opener = document.activeElement;
+  pv.idx  = currentIdx;
+  pv.lang = langEnabled.includes(curLang) ? curLang : langEnabled[0];
+  pv.kioskKey = null;
+  if (typeof hideStepTip === 'function') hideStepTip();
+  buildPreviewOnce();
   document.getElementById('preview-overlay').style.display = 'flex';
-  showOnKiosk(currentIdx, curLang);
+  setPreviewTab('grid');                     // the grid is always what opens first
+  pvRefresh();
+  const sel = document.querySelector(`.pv-card[data-idx="${pv.idx}"]`);
+  if (sel) { sel.focus({ preventScroll: true }); sel.scrollIntoView({ block: 'nearest' }); }
 }
 
 function closePreview() {
   document.getElementById('preview-overlay').style.display = 'none';
+  // Drop the cached thumbnails of languages that are no longer enabled
+  Object.keys(pvThumbCache).forEach(l => { if (!langEnabled.includes(l)) delete pvThumbCache[l]; });
+  if (pv.opener && document.contains(pv.opener)) pv.opener.focus({ preventScroll: true });
+  pv.opener = null;
+}
+
+function buildPreviewOnce() {
+  if (pv.built) return;
+  pv.built = true;
+  const grid = document.getElementById('preview-grid');
+  const sel  = document.getElementById('sim-step');
+  STEPS.forEach((step, i) => {
+    const card = document.createElement('button');
+    card.type = 'button';
+    card.className = 'pv-card';
+    card.dataset.idx = i;
+    card.setAttribute('role', 'option');
+    card.title = `${i + 1}. ${step.name} — ${step.desc}\nClick to select · double-click to edit`;
+    card.innerHTML = `<span class="pv-shot"></span>` +
+      `<span class="pv-card-meta"><span class="pv-num">${i + 1}</span><span class="pv-name">${step.name}</span></span>`;
+    card.addEventListener('click', () => pvSelect(i));
+    card.addEventListener('dblclick', () => { pvSelect(i); editPreviewStep(); });
+    grid.appendChild(card);
+
+    const o = document.createElement('option');
+    o.value = i;
+    o.textContent = `Screen ${i + 1} / ${STEPS.length} — ${step.name}`;
+    sel.appendChild(o);
+  });
+  sel.addEventListener('change', () => pvSelect(+sel.value));
+  document.querySelector('#pv-tab-grid span').textContent = `All screens (${STEPS.length})`;
+  document.querySelectorAll('.pv-tab').forEach(t => t.addEventListener('click', () => setPreviewTab(t.dataset.tab)));
+  // The stage is 0×0 while its tab is hidden; this re-fits the kiosk whenever it gets a size
+  if ('ResizeObserver' in window) new ResizeObserver(layoutKiosk).observe(document.getElementById('kiosk-stage'));
+}
+
+function setPreviewTab(tab, focusTab) {
+  pv.tab = tab;
+  const sim = tab === 'sim';
+  document.querySelectorAll('.pv-tab').forEach(t => {
+    const on = t.dataset.tab === tab;
+    t.setAttribute('aria-selected', on);
+    t.tabIndex = on ? 0 : -1;
+  });
+  document.getElementById('pv-panel-grid').hidden = sim;
+  document.getElementById('pv-panel-sim').hidden  = !sim;
+  document.getElementById('pv-actions-grid').hidden = sim;
+  document.getElementById('pv-actions-sim').hidden  = !sim;
+  document.getElementById('pv-hint').innerHTML = sim
+    ? '<kbd>←</kbd> <kbd>→</kbd> previous / next · drag to rotate · scroll to zoom · <kbd>Shift</kbd>+drag to pan'
+    : 'Click to select · double-click to edit · <kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>↓</kbd> move';
+  if (sim) { drawKiosk(); layoutKiosk(); }
+  else {
+    const c = document.querySelector(`.pv-card[data-idx="${pv.idx}"]`);
+    if (c) c.scrollIntoView({ block: 'nearest' });
+  }
+  if (focusTab) document.getElementById(sim ? 'pv-tab-sim' : 'pv-tab-grid').focus();
+}
+
+// Re-reads the project for the current language: stale thumbnails only, plus counts and selection
+function pvRefresh() {
+  const store = storeOf(pv.lang);
+  let filled = 0;
+  document.querySelectorAll('.pv-card').forEach(card => {
+    const step = STEPS[+card.dataset.idx];
+    const t = pvThumb(step, pv.lang, store);
+    const slot = card.querySelector('.pv-shot');
+    if (slot.firstChild !== t.canvas) slot.replaceChildren(t.canvas);   // cached canvas moves in, no copy
+    card.classList.toggle('empty', !t.has);
+    if (t.has) filled++;
+  });
+  document.getElementById('pv-filled').textContent = `${filled} of ${STEPS.length} designed`;
+  renderPvLangs();
+  pvSelect(pv.idx);
+}
+
+function pvThumb(step, lang, store) {
+  const st  = store.layersByStep[step.id];
+  const has = stepHasContent(step, store);
+  const rev = st ? (st.rev || 0) + (has ? 0.5 : 0) : -1;
+  const cache = pvThumbCache[lang] || (pvThumbCache[lang] = {});
+  let e = cache[step.id];
+  if (!e) {
+    const canvas = Object.assign(document.createElement('canvas'), { width: PV_THUMB_W, height: PV_THUMB_H });
+    canvas.setAttribute('aria-hidden', 'true');
+    e = cache[step.id] = { canvas, st: undefined, rev: null };
+  }
+  if (e.st !== st || e.rev !== rev) {           // only what changed since the last look is redrawn
+    paintScreen(e.canvas, step, store, has, lang);
+    e.st = st; e.rev = rev;
+  }
+  return { canvas: e.canvas, has };
+}
+
+// Same layer walk as the export (renderStepInto), so the preview cannot drift from the PNG
+function paintScreen(cv, step, store, has, lang) {
+  const c = cv.getContext('2d'), W = cv.width, H = cv.height;
+  c.setTransform(1, 0, 0, 1, 0, 0);
+  c.fillStyle = '#000000';
+  c.fillRect(0, 0, W, H);
+  if (has) { renderStepInto(c, step.id, W / CANVAS_W, store); return; }
+  const u = W / 270;                            // placeholder scales with the canvas
+  c.strokeStyle = 'rgba(255,255,255,.18)';
+  c.setLineDash([10 * u, 8 * u]); c.lineWidth = 3 * u;
+  c.strokeRect(16 * u, 16 * u, W - 32 * u, H - 32 * u);
+  c.setLineDash([]);
+  c.textAlign = 'center'; c.textBaseline = 'middle';
+  c.fillStyle = 'rgba(255,255,255,.4)';
+  c.font = `600 ${Math.round(22 * u)}px system-ui, sans-serif`;
+  c.fillText('Empty screen', W / 2, H / 2 - 12 * u);
+  c.fillStyle = 'rgba(255,255,255,.25)';
+  c.font = `${Math.round(15 * u)}px system-ui, sans-serif`;
+  c.fillText(`Not designed in ${lang}`, W / 2, H / 2 + 18 * u);
+}
+
+function renderPvLangs() {
+  const box = document.getElementById('pv-langs');
+  box.innerHTML = '';
+  langEnabled.forEach(id => {
+    const n = STEPS.filter(s => stepHasContent(s, storeOf(id))).length;
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'pv-lang';
+    b.setAttribute('aria-pressed', id === pv.lang);
+    b.title = `${langName(id)} — ${n}/${STEPS.length} screens designed`;
+    b.innerHTML = `${id}<small>${n}/${STEPS.length}</small>`;
+    b.addEventListener('click', () => {
+      if (pv.lang === id) return;
+      pv.lang = id;
+      pvRefresh();
+      document.querySelector('.pv-lang[aria-pressed="true"]')?.focus();
+    });
+    box.appendChild(b);
+  });
+  box.hidden = langEnabled.length < 1;
+}
+
+// The single place the selection changes — both tabs follow it
+function pvSelect(idx) {
+  pv.idx = Math.max(0, Math.min(STEPS.length - 1, idx));
+  document.querySelectorAll('.pv-card').forEach(card => {
+    const on = +card.dataset.idx === pv.idx;
+    card.setAttribute('aria-selected', on);
+    card.tabIndex = on ? 0 : -1;               // roving tab stop
+  });
+  document.getElementById('sim-step').value = pv.idx;
+  document.getElementById('sim-prev').disabled = pv.idx === 0;
+  document.getElementById('sim-next').disabled = pv.idx === STEPS.length - 1;
+  if (pv.tab === 'sim') drawKiosk();
+}
+
+function pvStep(d) { pvSelect(pv.idx + d); }
+
+function editPreviewStep() {
+  const { idx, lang } = pv;
+  closePreview();
+  if (lang !== curLang) { switchLang(lang, { quiet: true }); loadStep(idx); renderLangUI(); }
+  else loadStep(idx);
 }
 
 /* ── Kiosk mock-up ─────────────────────────────────────────────────────────
@@ -2276,8 +3818,10 @@ function closePreview() {
    plain rectangle. Corners are in the photo's own pixels.
 ─────────────────────────────────────────────────────────────────────────── */
 const KIOSK_IMG_W = 1000;
+const KY_MAX   = 30;     // the kiosk can swing this many degrees left or right of the front view
+const KY_PERSP = 2.4;    // perspective distance, in image heights (bigger = flatter)
+const KY_DEG_PER_STAGE = 60;   // dragging across the whole stage turns the kiosk this much
 const KIOSK_SCREEN = [[329.5, 383], [585, 377], [584, 883.5], [329.5, 879.5]];   // TL, TR, BR, BL
-let _kioskIdx = 0;
 
 // Solves the 8 unknowns of the projective map from the 4 src points to the 4 dst points
 function _homography(src, dst) {
@@ -2302,53 +3846,75 @@ function _homography(src, dst) {
   return `matrix3d(${h[0]},${h[3]},0,${h[6]},${h[1]},${h[4]},0,${h[7]},0,0,1,0,${h[2]},${h[5]},0,1)`;
 }
 
+// Fits the whole photo inside the stage (contain), then maps the screen onto it
 function layoutKiosk() {
   const img = document.getElementById('kiosk-img');
   const stage = document.getElementById('kiosk-stage');
-  if (!img.complete || !img.naturalWidth || !stage.clientHeight) return;
-  const s  = img.clientWidth / KIOSK_IMG_W;
-  const ox = img.offsetLeft - img.clientWidth / 2;   // left:50% + translateX(-50%)
-  const oy = img.offsetTop;
+  const W = stage.clientWidth, H = stage.clientHeight;
+  if (!img.complete || !img.naturalWidth || !W || !H) return;
+  const ar = img.naturalHeight / img.naturalWidth;
+  let iw = H / ar, ih = H;
+  if (iw > W) { iw = W; ih = W * ar; }
+  // Shrink just enough that the photo still fits the stage at the widest swing (±KY_MAX):
+  // its near edge grows with perspective, so compare the projected half-size with the stage.
+  // Perspective distance scales with the image, so this factor is scale-invariant.
+  const kNear = 1 / (1 - (0.5 / KY_PERSP) * Math.sin(KY_MAX * Math.PI / 180));
+  const g = Math.min(1, (W / 2) / ((iw / 2) * Math.cos(KY_MAX * Math.PI / 180) * kNear), (H / 2) / ((ih / 2) * kNear));
+  iw *= g; ih *= g;
+  const ox = (W - iw) / 2, oy = (H - ih) / 2;
+  document.getElementById('kiosk-zoom').style.perspective = (ih * KY_PERSP) + 'px';
+  document.getElementById('kiosk-rot').style.transformOrigin = `${W / 2}px ${H / 2}px`;   // vertical axis through the kiosk centre
+  Object.assign(img.style, { width: iw + 'px', height: ih + 'px', left: ox + 'px', top: oy + 'px' });
+  const s = iw / KIOSK_IMG_W;
   const dst = KIOSK_SCREEN.map(([x, y]) => [ox + x * s, oy + y * s]);
   const scr = document.getElementById('kiosk-screen');
-  const W = scr.width, H = scr.height;
-  const m = _homography([[0, 0], [W, 0], [W, H], [0, H]], dst);
-  scr.style.width = W + 'px'; scr.style.height = H + 'px'; scr.style.transform = m;
+  const SW = scr.width, SH = scr.height;
+  const m = _homography([[0, 0], [SW, 0], [SW, SH], [0, SH]], dst);
+  scr.style.width = SW + 'px'; scr.style.height = SH + 'px'; scr.style.transform = m;
   const gl = document.getElementById('kiosk-glare');
-  gl.style.width = W + 'px'; gl.style.height = H + 'px'; gl.style.transform = m;
+  gl.style.width = SW + 'px'; gl.style.height = SH + 'px'; gl.style.transform = m;
+  applyKioskYaw();
+  applyKioskZoom();
 }
 
-function showOnKiosk(idx, lang) {
-  _kioskIdx  = idx;
-  _kioskLang = lang || _kioskLang || curLang;
-  const store = storeOf(_kioskLang);
-  const step = STEPS[idx];
-  const scr  = document.getElementById('kiosk-screen');
-  const c    = scr.getContext('2d');
-  c.setTransform(1, 0, 0, 1, 0, 0);
-  c.fillStyle = '#000000';
-  c.fillRect(0, 0, scr.width, scr.height);
-  if (stepHasContent(step, store)) {
-    renderStepInto(c, step.id, scr.width / CANVAS_W, store);
-  } else {
-    c.fillStyle = 'rgba(255,255,255,.25)';
-    c.font = `600 ${Math.round(scr.width * .063)}px Arial`;
-    c.textAlign = 'center';
-    c.fillText('Empty screen', scr.width / 2, scr.height / 2);
-  }
-  document.querySelectorAll('#preview-grid .preview-item').forEach(el =>
-    el.classList.toggle('active', +el.dataset.idx === idx && el.dataset.lang === _kioskLang));
-  document.getElementById('kiosk-step-name').innerHTML =
-    `<span class="lang-code">${_kioskLang}</span> ${step.icon} <b>${step.name}</b> &nbsp;·&nbsp; ${idx + 1}/${STEPS.length}`;
-  layoutKiosk();
+// Paints pv.idx / pv.lang on the kiosk screen at full resolution. The frame,
+// the homography and the zoom are untouched; an unchanged screen is not repainted.
+function drawKiosk() {
+  const step  = STEPS[pv.idx];
+  const store = storeOf(pv.lang);
+  const st    = store.layersByStep[step.id];
+  const has   = stepHasContent(step, store);
+  const key   = `${pv.lang}|${step.id}|${st ? st.rev || 0 : -1}|${has}`;
+  if (key === pv.kioskKey && pv.kioskSt === st) return;
+  pv.kioskKey = key; pv.kioskSt = st;
+  const scr = document.getElementById('kiosk-screen');
+  paintScreen(scr, step, store, has, pv.lang);
 }
 
-let _kioskLang = null;
-function editPreviewStep() { closePreview(); switchLang(_kioskLang); loadStep(_kioskIdx); }
-
-/* ── Kiosk zoom: wheel zooms around the cursor, drag pans, double-click resets ── */
+/* ── Kiosk view: drag turns it (horizontal only, ±KY_MAX), wheel zooms around the
+      cursor, Shift+drag pans while zoomed, double-click resets. The angle stays
+      where it was left. ── */
 const KZ_MAX = 8;
 let _kz = { s: 1, x: 0, y: 0 }, _kpan = null;
+let _ky = { cur: 0, target: 0, raf: 0 }, _krot = null;
+
+function applyKioskYaw() {
+  document.getElementById('kiosk-rot').style.transform = `rotateY(${_ky.cur}deg)`;
+  document.getElementById('kiosk-yaw-val').textContent = Math.round(_ky.cur) + '°';
+}
+
+// Eases the displayed angle toward the target so the turn feels smooth
+function _kyTick() {
+  _ky.raf = 0;
+  const d = _ky.target - _ky.cur;
+  _ky.cur = Math.abs(d) < 0.02 ? _ky.target : _ky.cur + d * 0.3;
+  applyKioskYaw();
+  if (_ky.cur !== _ky.target) _ky.raf = requestAnimationFrame(_kyTick);
+}
+function setKioskYaw(deg) {
+  _ky.target = Math.max(-KY_MAX, Math.min(KY_MAX, deg));
+  if (!_ky.raf) _ky.raf = requestAnimationFrame(_kyTick);
+}
 
 function applyKioskZoom() {
   const st = document.getElementById('kiosk-stage');
@@ -2361,7 +3927,7 @@ function applyKioskZoom() {
   document.getElementById('kiosk-zoom-val').textContent = Math.round(_kz.s * 100) + '%';
 }
 
-function resetKioskZoom() { _kz = { s: 1, x: 0, y: 0 }; applyKioskZoom(); }
+function resetKioskView() { _kz = { s: 1, x: 0, y: 0 }; applyKioskZoom(); setKioskYaw(0); }
 
 (function () {
   const st = document.getElementById('kiosk-stage');
@@ -2376,34 +3942,99 @@ function resetKioskZoom() { _kz = { s: 1, x: 0, y: 0 }; applyKioskZoom(); }
     _kz.s = ns;
     applyKioskZoom();
   }, { passive: false });
-  st.addEventListener('mousedown', e => {
-    if (e.button !== 0 || _kz.s <= 1.001) return;
+  st.addEventListener('pointerdown', e => {
+    if (e.button !== 0) return;
     e.preventDefault();
-    _kpan = { sx: e.clientX, sy: e.clientY, x: _kz.x, y: _kz.y };
-    st.classList.add('panning');
+    st.setPointerCapture(e.pointerId);
+    if (e.shiftKey && _kz.s > 1.001) {
+      _kpan = { id: e.pointerId, sx: e.clientX, sy: e.clientY, x: _kz.x, y: _kz.y };
+      st.classList.add('panning');
+    } else {
+      _krot = { id: e.pointerId, lastX: e.clientX };
+      st.classList.add('rotating');
+    }
   });
-  window.addEventListener('mousemove', e => {
-    if (!_kpan) return;
-    _kz.x = _kpan.x + e.clientX - _kpan.sx;
-    _kz.y = _kpan.y + e.clientY - _kpan.sy;
-    applyKioskZoom();
+  st.addEventListener('pointermove', e => {
+    if (_kpan && e.pointerId === _kpan.id) {
+      _kz.x = _kpan.x + e.clientX - _kpan.sx;
+      _kz.y = _kpan.y + e.clientY - _kpan.sy;
+      applyKioskZoom();
+    } else if (_krot && e.pointerId === _krot.id) {
+      // horizontal movement only; the vertical part of the drag is ignored
+      const dx = e.clientX - _krot.lastX;
+      _krot.lastX = e.clientX;
+      setKioskYaw(_ky.target + dx * KY_DEG_PER_STAGE / Math.max(1, st.clientWidth));
+    }
   });
-  window.addEventListener('mouseup', () => { _kpan = null; st.classList.remove('panning'); });
-  st.addEventListener('dblclick', resetKioskZoom);
+  const endDrag = e => {
+    if ((_kpan && e.pointerId === _kpan.id) || (_krot && e.pointerId === _krot.id)) {
+      _kpan = null; _krot = null;
+      st.classList.remove('panning', 'rotating');
+    }
+  };
+  st.addEventListener('pointerup', endDrag);
+  st.addEventListener('pointercancel', endDrag);
+  st.addEventListener('dblclick', resetKioskView);
 })();
 
 document.getElementById('kiosk-img').addEventListener('load', layoutKiosk);
-window.addEventListener('resize', () => {
-  if (document.getElementById('preview-overlay').style.display === 'flex') layoutKiosk();
-});
-// ← / → walk the screens while the preview is open
+window.addEventListener('resize', () => { if (pvIsOpen() && pv.tab === 'sim') layoutKiosk(); });
+
+// Columns the grid currently has, for ↑ / ↓
+function pvGridCols() {
+  const cols = getComputedStyle(document.getElementById('preview-grid')).gridTemplateColumns.split(' ').filter(Boolean).length;
+  return Math.max(1, cols);
+}
+
+/* Keyboard while the preview is open. Runs in the capture phase and swallows
+   every key, so the editor's own shortcuts (undo, tools, Space-pan…) can never
+   act on the project behind the modal. Native activation (Enter/Space on a
+   button, arrows inside the <select>) still happens — it is a default action. */
 document.addEventListener('keydown', e => {
-  if (document.getElementById('preview-overlay').style.display !== 'flex') return;
-  if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
-    e.preventDefault(); e.stopImmediatePropagation();
-    showOnKiosk((_kioskIdx + (e.key === 'ArrowRight' ? 1 : STEPS.length - 1)) % STEPS.length);
-  } else if (e.key === 'Escape') {
-    closePreview();
+  if (!pvIsOpen()) return;
+  e.stopImmediatePropagation();
+  const t = e.target;
+  const panel = document.getElementById('preview-panel');
+
+  if (e.key === 'Escape') { e.preventDefault(); closePreview(); return; }
+
+  if (e.key === 'Tab') {                         // keep focus inside the dialog
+    const f = [...panel.querySelectorAll('button, select, [tabindex]')]
+      .filter(el => !el.disabled && el.tabIndex >= 0 && el.offsetParent !== null);
+    if (!f.length) return;
+    const i = f.indexOf(t);
+    if (e.shiftKey && (i <= 0)) { e.preventDefault(); f[f.length - 1].focus(); }
+    else if (!e.shiftKey && (i === -1 || i === f.length - 1)) { e.preventDefault(); f[0].focus(); }
+    return;
+  }
+
+  if (t && t.tagName === 'SELECT') return;       // the screen picker uses its own arrows
+
+  // Tabs: ← → Home End move between them (ARIA tabs pattern)
+  if (t && t.getAttribute && t.getAttribute('role') === 'tab') {
+    if (['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) {
+      e.preventDefault();
+      const next = e.key === 'Home' ? 'grid' : e.key === 'End' ? 'sim' : (pv.tab === 'grid' ? 'sim' : 'grid');
+      setPreviewTab(next, true);
+    }
+    return;
+  }
+
+  let d = null;
+  if (e.key === 'ArrowLeft')  d = -1;
+  if (e.key === 'ArrowRight') d = 1;
+  if (pv.tab === 'grid' && e.key === 'ArrowUp')   d = -pvGridCols();
+  if (pv.tab === 'grid' && e.key === 'ArrowDown') d = pvGridCols();
+  if (e.key === 'Home') d = -STEPS.length;
+  if (e.key === 'End')  d = STEPS.length;
+  if (d === null) return;
+  e.preventDefault();
+  const target = pv.idx + d;
+  if (pv.tab === 'grid' && Math.abs(d) > 1 && Math.abs(d) < STEPS.length && (target < 0 || target >= STEPS.length)) return;
+  pvSelect(target);
+  if (pv.tab === 'grid') {
+    const c = document.querySelector(`.pv-card[data-idx="${pv.idx}"]`);
+    if (c) { c.focus({ preventScroll: true }); c.scrollIntoView({ block: 'nearest' }); }
   }
 }, true);
 
@@ -2446,6 +4077,7 @@ function langName(id) { return (LANGS.find(l => l.id === id) || {}).name || id; 
 
 function switchLang(lang, opts) {
   if (lang === curLang) return;
+  flushUndo();
   langStores[curLang] = { layersByStep: Object.assign({}, layersByStep),
                           undoStacks:   Object.assign({}, undoStacks),
                           redoStacks:   Object.assign({}, redoStacks) };
@@ -2497,6 +4129,7 @@ function toggleLang(id, on, input) {
                    : langEnabled.filter(x => x !== id);
   if (!langEnabled.includes(curLang)) switchLang(langEnabled[0]);
   renderLangUI();
+  markMetaDirty();          // which languages ship is part of the project
 }
 
 function toggleLangMenu(e) {
@@ -2510,16 +4143,21 @@ document.addEventListener('click', closeLangMenu);
    EXPORT ZIP
 ═══════════════════════════════════════════ */
 // Flattens every visible layer of a step — rasters and objects, in order —
-// into one 1080×1920 PNG. Synchronous: the layers are live canvases already.
-function compositeStep(stepId, store) {
+// into one 1080×1920 canvas. Synchronous: the layers are live canvases already.
+// The export check renders through this same function, so what it verifies is
+// exactly what goes into the ZIP.
+function renderStepCanvas(stepId, store) {
   const off  = document.createElement('canvas');
   off.width  = CANVAS_W;
   off.height = CANVAS_H;
-  const c = off.getContext('2d');
+  const c = off.getContext('2d', { willReadFrequently: true });
   c.fillStyle = '#000000';
   c.fillRect(0, 0, CANVAS_W, CANVAS_H);
   renderStepInto(c, stepId, 1, store);
-  return off.toDataURL('image/png');
+  return off;
+}
+function compositeStep(stepId, store) {
+  return renderStepCanvas(stepId, store).toDataURL('image/png');
 }
 
 // A step counts as worked on once it has been edited past its initial state,
@@ -2528,14 +4166,17 @@ function stepHasContent(s, store) {
   const st = (store ? store.layersByStep : layersByStep)[s.id];
   if (!st) return false;
   if (st.layers.some(l => l.objects.length)) return true;
+  if (st.restored) return true;            // saved with content in an earlier session
   return ((store ? store.undoStacks : undoStacks)[s.id] || []).length > 1;
 }
 
 // One folder per enabled language: sacoa-theme/EN/start.png, sacoa-theme/PT/…
-async function exportZip() {
-  const total = langEnabled.reduce((n, l) => n + STEPS.filter(s => stepHasContent(s, storeOf(l))).length, 0);
-  if (!total) { alert('No screens have been created yet.'); return; }
-
+// `pngs` (optional) = PNG blobs already rendered by the export check, keyed
+// 'EN/start'; any screen missing from it is rendered here. Same names, same
+// folders, same manifest as before — only the source of the PNG bytes differs.
+async function buildThemeZip(pngs) {
+  if (window.__tbFailZip) throw new Error('Simulated failure (window.__tbFailZip)');   // test hook
+  if (typeof JSZip === 'undefined') throw new Error('The ZIP library (JSZip) is not loaded');
   const zip    = new JSZip();
   const folder = zip.folder('sacoa-theme');
   const manifest = { languages: langEnabled.slice(), screens: {} };
@@ -2545,20 +4186,335 @@ async function exportZip() {
     const sub   = folder.folder(lang);
     manifest.screens[lang] = STEPS.map(s => {
       const has = stepHasContent(s, store);
-      if (has) sub.file(`${s.id}.png`, compositeStep(s.id, store).split(',')[1], { base64: true });
+      if (has) {
+        const pre = pngs && pngs[`${lang}/${s.id}`];
+        if (pre) sub.file(`${s.id}.png`, pre);
+        else     sub.file(`${s.id}.png`, compositeStep(s.id, store).split(',')[1], { base64: true });
+      }
       return { id: s.id, name: s.name, file: has ? `${lang}/${s.id}.png` : null };
     });
   }
   folder.file('manifest.json', JSON.stringify(manifest, null, 2));
 
-  const blob = await zip.generateAsync({ type:'blob', compression:'DEFLATE', compressionOptions:{ level:6 } });
+  return zip.generateAsync({ type:'blob', compression:'DEFLATE', compressionOptions:{ level:6 } });
+}
+
+function downloadBlob(blob, name) {
   const url  = URL.createObjectURL(blob);
   const a    = document.createElement('a');
   a.href     = url;
-  a.download = 'sacoa-theme.zip';
+  a.download = name;
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 2000);
 }
+
+// Both "Download ZIP" buttons land here: the export check runs first, and the
+// ZIP is only built when the user confirms in its dialog (see EXPORT CHECK).
+function exportZip() { openExportCheck(); }
+
+/* ═══════════════════════════════════════════
+   EXPORT CHECK — dialog + editor adapter
+   The rules live in export-check.js and only see a plain model. This section
+   builds that model from the editor state, shows the report, jumps to a
+   problem, and hands the already-rendered PNGs to buildThemeZip().
+   Nothing here edits the project: the only state it keeps is its own report.
+═══════════════════════════════════════════ */
+const xc = { open: false, running: false, token: 0, report: null, signature: null, opener: null, phase: 'idle', zipError: null };
+
+// Changes whenever anything that reaches the ZIP changes: a screen revision
+// (every edit, undo, layer change, image load bumps st.rev), whether a screen
+// counts as created, and the language set. Used to refuse stale results.
+function exportSignature() {
+  const parts = [langEnabled.join(',')];
+  langEnabled.forEach(lang => {
+    const store = storeOf(lang);
+    STEPS.forEach(s => {
+      const st = store.layersByStep[s.id];
+      parts.push(st ? `${st.rev || 0}${stepHasContent(s, store) ? 'h' : ''}` : '-');
+    });
+  });
+  return parts.join('|');
+}
+
+function buildExportModel() {
+  const screens = [];
+  langEnabled.forEach(lang => {
+    const store = storeOf(lang);
+    STEPS.forEach((s, i) => {
+      const st = store.layersByStep[s.id];
+      screens.push({ lang, stepIdx: i, stepId: s.id, stepName: s.name, store,
+                     included: stepHasContent(s, store), layers: st ? st.layers : [] });
+    });
+  });
+  return {
+    canvasW: CANVAS_W, canvasH: CANVAS_H,
+    languages: langEnabled.slice(),
+    steps: STEPS.map(s => ({ id: s.id, name: s.name })),
+    screens, assets: imageAssets,
+    zipAvailable: typeof JSZip !== 'undefined',
+    env: {
+      renderScreen: sc => renderStepCanvas(sc.stepId, sc.store),
+      textLines, textFont: o => textFont(o, 1), fontStack, lineHeight: TEXT_LH,
+      knownFonts: FONTS.map(f => f[0]),
+      objName: objDisplayName,
+      objKind: o => (KIND_INFO[objKindLabel(o)] || {}).name || 'Element',
+    },
+  };
+}
+
+const XC_ICON = { error: '#i-xerr', warning: '#i-warn', info: '#i-info', ok: '#i-check' };
+const XC_SEV_LABEL = { error: 'Error', warning: 'Warning', info: 'Info' };
+function xcEsc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' })[c]); }
+
+function openExportCheck() {
+  if (xc.open) return;
+  flushUndo();                       // a debounced edit becomes part of what is checked
+  if (typeof hideStepTip === 'function') hideStepTip();
+  xc.open = true;
+  xc.opener = document.activeElement;
+  document.getElementById('xc-langs').textContent =
+    'Languages: ' + langEnabled.map(l => `${l} (${langName(l)})`).join(', ');
+  document.getElementById('xc-overlay').style.display = 'flex';
+  document.getElementById('xc-cancel').focus({ preventScroll: true });
+  runExportCheck();
+}
+
+function closeExportCheck() {
+  xc.token++;                        // a check or ZIP still running is abandoned
+  xc.running = false; xc.open = false; xc.phase = 'idle'; xc.report = null;
+  document.getElementById('xc-overlay').style.display = 'none';
+  if (xc.opener && document.contains(xc.opener)) xc.opener.focus({ preventScroll: true });
+  xc.opener = null;
+}
+
+async function runExportCheck() {
+  const token = ++xc.token;
+  xc.running = true; xc.report = null; xc.phase = 'checking'; xc.zipError = null;
+  xcRender();
+  const signature = exportSignature();
+  let report;
+  try {
+    if (!window.ExportCheck) throw new Error('export-check.js did not load');
+    report = await ExportCheck.run(buildExportModel(), {
+      isCancelled: () => token !== xc.token,
+      onProgress: p => { if (token === xc.token) xcProgress(p); },
+    });
+  } catch (err) {
+    report = { failure: err, issues: [], counts: { error: 0, warning: 0, info: 0 }, stats: {}, outputs: {} };
+  }
+  if (token !== xc.token) return;    // closed or restarted meanwhile
+  // An image that finished loading mid-check changed the screens: check again
+  if (!report.failure && exportSignature() !== signature) { runExportCheck(); return; }
+  xc.running = false; xc.report = report; xc.signature = signature; xc.phase = 'result';
+  xcRender();
+}
+
+function xcProgress(p) {
+  const bar = document.getElementById('xc-progress-bar'), txt = document.getElementById('xc-progress-txt');
+  if (p.phase === 'resources') { txt.textContent = 'Checking images and fonts…'; bar.style.width = '2%'; return; }
+  const pct = p.total ? Math.round(p.done / p.total * 100) : 0;
+  bar.style.width = Math.max(2, pct) + '%';
+  txt.textContent = p.screen ? `Checking ${p.screen.lang} · screen ${p.screen.stepIdx + 1} of ${STEPS.length}: ${p.screen.stepName}`
+                             : 'Checking…';
+}
+
+function xcState() {
+  const r = xc.report;
+  if (xc.phase === 'checking') return 'checking';
+  if (xc.phase === 'zipping')  return 'zipping';
+  if (xc.phase === 'zipfail')  return 'zipfail';
+  if (!r) return 'checking';
+  if (r.failure) return 'failure';
+  if (r.counts.error) return 'errors';
+  if (r.counts.warning) return 'warnings';
+  return 'clean';
+}
+
+function xcRender() {
+  const r = xc.report, state = xcState();
+  const panel = document.getElementById('xc-panel');
+  panel.dataset.state = state;
+  const busy = state === 'checking' || state === 'zipping';
+  panel.setAttribute('aria-busy', busy);
+  document.getElementById('xc-progress').hidden = !busy;
+  document.getElementById('xc-recheck').disabled = busy;
+  if (state === 'checking') {
+    document.getElementById('xc-progress-txt').textContent = 'Starting…';
+    document.getElementById('xc-progress-bar').style.width = '0%';
+  }
+  if (state === 'zipping') {
+    document.getElementById('xc-progress-txt').textContent = 'Building the ZIP…';
+    document.getElementById('xc-progress-bar').style.width = '100%';
+  }
+
+  // Status banner — words + icon, never colour alone
+  const banner = document.getElementById('xc-banner');
+  const B = {
+    checking: ['info',    'Checking…', 'Rendering every screen that will be exported. This can take a few seconds.'],
+    zipping:  ['info',    'Building the ZIP…', 'Packing the verified PNGs.'],
+    clean:    ['ok',      'Check passed — no problems found.', 'Verified on the same PNGs that will go into the ZIP.'],
+    warnings: ['warning', 'Check finished with warnings.', 'You can still export. Review the warnings to make sure the result is what you intend.'],
+    errors:   ['error',   'Check finished with errors — the ZIP cannot be created yet.', 'Fix the errors below (use “Go to screen”), then choose Check again.'],
+    failure:  ['error',   'The check itself failed.', 'This is a problem in the checker, not necessarily in your screens (' +
+                          (r && r.failure ? (r.failure.message || String(r.failure)) : '') + '). Try again, or export without the check.'],
+    zipfail:  ['error',   'The ZIP could not be created — nothing was downloaded.', (xc.zipError && (xc.zipError.message || String(xc.zipError))) +
+                          '. Your work is unchanged; choose “Try export again”.'],
+  }[state];
+  banner.dataset.sev = B[0];
+  banner.innerHTML = `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="${XC_ICON[B[0]] || XC_ICON.info}"/></svg>` +
+                     `<div><strong>${xcEsc(B[1])}</strong><span>${xcEsc(B[2])}</span></div>`;
+
+  // Summary counters
+  const c = r && r.counts ? r.counts : { error: 0, warning: 0, info: 0 };
+  const verified = r && r.stats ? (r.stats.verified || 0) : 0;
+  const showCounts = !!(r && !r.failure && state !== 'checking');
+  document.getElementById('xc-summary').hidden = !showCounts;
+  if (showCounts) {
+    document.getElementById('xc-n-err').textContent  = `${c.error} ${c.error === 1 ? 'error' : 'errors'}`;
+    document.getElementById('xc-n-warn').textContent = `${c.warning} ${c.warning === 1 ? 'warning' : 'warnings'}`;
+    document.getElementById('xc-n-ok').textContent   = `${verified} ${verified === 1 ? 'screen' : 'screens'} verified`;
+    const inc = r.stats.included || 0, tot = r.stats.screens || 0;
+    document.getElementById('xc-scope').textContent =
+      `${inc} of ${tot} screens will be exported (${langEnabled.length} language${langEnabled.length === 1 ? '' : 's'} × ${STEPS.length} screens)` +
+      (inc && verified === inc ? ` · every PNG confirmed at ${CANVAS_W} × ${CANVAS_H} px` : '') +
+      (c.info ? ` · ${c.info} note${c.info === 1 ? '' : 's'}` : '');
+  }
+
+  // Issue list
+  const list = document.getElementById('xc-list');
+  list.innerHTML = '';
+  if (r && !r.failure && state !== 'checking') {
+    if (!r.issues.length) {
+      list.innerHTML = '<li class="xc-empty">No issues. Every exported screen rendered at full size, every image and font loaded, and nothing is outside the screen.</li>';
+    }
+    r.issues.forEach(it => {
+      const li = document.createElement('li');
+      li.className = 'xc-item';
+      li.dataset.sev = it.severity;
+      if (it.emphasis) li.dataset.emphasis = '1';
+      const where = it.stepIdx !== undefined
+        ? `${it.language} · Screen ${it.stepIdx + 1}: ${it.screenName}` : 'Whole export';
+      li.innerHTML =
+        `<svg class="ic xc-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="${XC_ICON[it.severity]}"/></svg>` +
+        `<div class="xc-body">` +
+          `<div class="xc-where"><span class="xc-sev">${XC_SEV_LABEL[it.severity]}${it.emphasis ? ' — high attention' : ''}</span> · ${xcEsc(where)}</div>` +
+          `<div class="xc-msg">${xcEsc(it.message)}</div>` +
+          (it.details ? `<div class="xc-det">${xcEsc(it.details)}</div>` : '') +
+          (it.fix ? `<div class="xc-fix"><b>How to fix:</b> ${xcEsc(it.fix)}</div>` : '') +
+        `</div>`;
+      if (it.stepIdx !== undefined) {
+        const b = document.createElement('button');
+        b.className = 'hdr-btn hdr-btn-ghost xc-go';
+        b.type = 'button';
+        b.innerHTML = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-right"/></svg> Go to screen';
+        b.title = it.elementId ? 'Open this screen and select the element' : 'Open this screen in the editor';
+        b.addEventListener('click', () => xcGoTo(it));
+        li.appendChild(b);
+      }
+      list.appendChild(li);
+    });
+  }
+
+  // Footer
+  const ex = document.getElementById('xc-export');
+  const why = document.getElementById('xc-why');
+  const blocked = state === 'errors';
+  ex.disabled = busy || blocked;
+  ex.innerHTML = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-download"/></svg> ' +
+                 (state === 'failure' ? 'Export without check' : state === 'zipfail' ? 'Try export again' : 'Export ZIP');
+  why.textContent = blocked ? `Export is disabled: ${c.error} blocking error${c.error === 1 ? '' : 's'} would produce an invalid ZIP.`
+                  : state === 'warnings' ? 'Warnings do not block the export.'
+                  : '';
+}
+
+async function xcExport() {
+  const st = xcState();
+  if (xc.running || st === 'errors' || st === 'checking' || st === 'zipping') return;
+  // Results are only reused if nothing changed since they were produced
+  if (st !== 'failure' && exportSignature() !== xc.signature) { runExportCheck(); return; }
+  const pngs = xc.report && !xc.report.failure ? Object.fromEntries(
+    Object.entries(xc.report.outputs || {}).filter(([, o]) => o.blob).map(([k, o]) => [k, o.blob])) : null;
+  xc.phase = 'zipping'; xc.zipError = null;
+  xcRender();
+  const token = xc.token;
+  try {
+    const blob = await buildThemeZip(pngs);
+    if (!blob || !blob.size) throw new Error('The ZIP came out empty');
+    if (token !== xc.token) return;
+    downloadBlob(blob, 'sacoa-theme.zip');
+    closeExportCheck();
+  } catch (err) {
+    console.warn('[Theme Builder] ZIP failed:', err);
+    if (token !== xc.token) return;
+    xc.zipError = err; xc.phase = 'zipfail';
+    xcRender();
+  }
+}
+
+// Closes the dialog and puts the problem in front of the user: right
+// language, right screen, the element selected and flashed. Edits nothing.
+function xcGoTo(it) {
+  closeExportCheck();
+  if (pvIsOpen()) closePreview();
+  const idx = it.stepIdx;
+  if (it.language && it.language !== curLang) { switchLang(it.language, { quiet: true }); loadStep(idx); renderLangUI(); }
+  else if (idx !== currentIdx) loadStep(idx);
+  if (!it.elementId) return;
+  const o = findObj(it.elementId);
+  if (!o) return;
+  selectObject(it.elementId);
+  xcRevealObject(o);
+  xcFlash(o);
+}
+
+// Scrolls the canvas so the element (or the part of it that is on screen) is
+// in view, without touching the zoom level.
+function xcRevealObject(o) {
+  const r = canvas.getBoundingClientRect(), wr = wrapEl.getBoundingClientRect();
+  const s = r.width / CANVAS_W;
+  const cx = Math.max(0, Math.min(CANVAS_W, o.x + o.w / 2)), cy = Math.max(0, Math.min(CANVAS_H, o.y + o.h / 2));
+  wrapEl.scrollLeft += (r.left + cx * s) - (wr.left + wrapEl.clientWidth / 2);
+  wrapEl.scrollTop  += (r.top + cy * s) - (wr.top + wrapEl.clientHeight / 2);
+}
+
+// A pulsing outline on the overlay for ~2 s. The overlay is never exported.
+let _xcFlashRaf = 0;
+function xcFlash(o) {
+  cancelAnimationFrame(_xcFlashRaf);
+  const t0 = performance.now(), DUR = 2000;
+  const frame = now => {
+    renderOverlay();
+    const t = (now - t0) / DUR;
+    if (t >= 1) return;
+    const inv = 1 / displayScale();
+    const pad = (10 + 8 * Math.sin(t * Math.PI * 6)) * inv;
+    octx.save();
+    octx.strokeStyle = 'rgba(251,191,36,' + (1 - t * .6) + ')';
+    octx.lineWidth = 4 * inv;
+    const x0 = Math.min(o.x, o.x + o.w), y0 = Math.min(o.y, o.y + o.h);
+    octx.strokeRect(x0 - pad, y0 - pad, Math.abs(o.w) + pad * 2, Math.abs(o.h) + pad * 2);
+    octx.restore();
+    _xcFlashRaf = requestAnimationFrame(frame);
+  };
+  _xcFlashRaf = requestAnimationFrame(frame);
+}
+
+// While the dialog is open it owns the keyboard (window capture phase, so it
+// runs before the editor's shortcuts and the preview's handler): Esc closes,
+// Tab stays inside, nothing reaches the project behind it.
+window.addEventListener('keydown', e => {
+  if (!xc.open) return;
+  e.stopImmediatePropagation();
+  if (e.key === 'Escape') { e.preventDefault(); if (xcState() !== 'zipping') closeExportCheck(); return; }
+  if (e.key === 'Tab') {
+    const panel = document.getElementById('xc-panel');
+    const f = [...panel.querySelectorAll('button')].filter(el => !el.disabled && el.offsetParent !== null);
+    if (!f.length) return;
+    const i = f.indexOf(document.activeElement);
+    if (e.shiftKey && i <= 0) { e.preventDefault(); f[f.length - 1].focus(); }
+    else if (!e.shiftKey && (i === -1 || i === f.length - 1)) { e.preventDefault(); f[0].focus(); }
+  }
+}, true);
 
 /* ═══════════════════════════════════════════
    THEMES — ready-made looks, built from the default kiosk UI
@@ -2891,8 +4847,9 @@ function currentTheme() {
 function applyThemeToStep(T, idx) {
   const id   = STEPS[idx].id;
   const prev = currentIdx;
-  if (!layersByStep[id]) { stepLayers(id); currentIdx = idx; pushUndo(); }   // baseline to undo back to
+  stepLayers(id);
   currentIdx = idx;
+  ensureBaseline();          // so Ctrl+Z can go back to what was there before
   const spec = buildThemeStep(T, id);
   const bg   = makeLayer('Background', false);
   paintThemeShell(bg.ctx, T, spec.tall);
@@ -2931,6 +4888,7 @@ function applyTheme(opts) {
   loadStep(currentIdx);
   renderThemeReport(T);
   renderLangUI();
+  markMetaDirty();
   return true;
 }
 
@@ -3004,8 +4962,9 @@ function renderThemeReport(T) {
    Each section collapses to its title. Open/closed is remembered per browser;
    the first visit shows only what is used all the time.
 ═══════════════════════════════════════════ */
-const RP_DEFAULT_OPEN = ['rp-themes', 'rp-langs', 'Layers', 'Brush', 'rp-selection', 'rp-selection-hint'];
-const RP_KEY = 'tb_rp_collapsed_v1';
+const RP_DEFAULT_OPEN = ['rp-transform', 'rp-text', 'rp-appear', 'rp-image', 'rp-arrange', 'rp-brush',
+                         'rp-selection-hint', 'rp-screen', 'rp-background', 'rp-themes', 'rp-langs'];
+const RP_KEY = 'tb_rp_collapsed_v2';   // v2: the panel became contextual, section keys changed
 
 function initPanelAccordion() {
   let saved = null;
@@ -3039,27 +4998,281 @@ function initPanelAccordion() {
 }
 
 /* ═══════════════════════════════════════════
+   PERSISTENCE — autosave to this browser (IndexedDB)
+   The Theme Builder has no server side, so the project is kept locally, per
+   signed-in user, and the UI says so. Nothing is reported as saved until the
+   IndexedDB transaction has completed.
+
+   Stores:  meta    — one record: languages, theme, project name, position
+            screens — one record per language × screen: layers (raster PNG
+                      blob + objects). Only screens that changed are rewritten.
+            assets  — uploaded images, once each; objects reference them by id
+   Undo history is session-only (snapshots are large) and is not stored.
+═══════════════════════════════════════════ */
+const DB_VERSION = 1;
+const _dirtyScreens = new Set();     // 'EN/start', …
+let _dirtyMeta = false;
+let _saveTimer = null, _saving = false, _lastSaved = 0, _saveErr = null, _dbp = null;
+let _restoring = true;               // nothing counts as an edit while the project loads
+
+function dbName() {
+  let who = 'local';
+  try { const s = JSON.parse(localStorage.getItem('evo_session')); if (s && s.email) who = s.email; } catch (e) {}
+  return 'evo-theme-builder:' + who;
+}
+function openDB() {
+  if (_dbp) return _dbp;
+  _dbp = new Promise((res, rej) => {
+    if (!window.indexedDB) { rej(new Error('IndexedDB is not available in this browser')); return; }
+    const rq = indexedDB.open(dbName(), DB_VERSION);
+    rq.onupgradeneeded = () => {
+      const db = rq.result;
+      ['meta', 'screens', 'assets'].forEach(n => { if (!db.objectStoreNames.contains(n)) db.createObjectStore(n); });
+    };
+    rq.onsuccess = () => res(rq.result);
+    rq.onerror   = () => rej(rq.error || new Error('Could not open storage'));
+    rq.onblocked = () => rej(new Error('Storage is blocked by another tab'));
+  });
+  _dbp.catch(() => { _dbp = null; });
+  return _dbp;
+}
+const idbReq = rq => new Promise((res, rej) => { rq.onsuccess = () => res(rq.result); rq.onerror = () => rej(rq.error); });
+async function idbAll(store) {
+  const db = await openDB();
+  const tx = db.transaction(store, 'readonly');
+  const os = tx.objectStore(store);
+  const [keys, vals] = await Promise.all([idbReq(os.getAllKeys()), idbReq(os.getAll())]);
+  return keys.map((k, i) => [k, vals[i]]);
+}
+
+function markDirty(lang, stepId) {
+  if (_restoring) return;
+  _dirtyScreens.add(lang + '/' + stepId);
+  scheduleSave();
+}
+function markMetaDirty() {
+  if (_restoring) return;
+  _dirtyMeta = true;
+  scheduleSave();
+}
+function hasUnsaved() { return _dirtyScreens.size > 0 || _dirtyMeta || _saving || !!_saveErr; }
+
+function scheduleSave() {
+  clearTimeout(_saveTimer);
+  if (_saveErr) { setSaveState('error'); return; }   // after a failure, wait for Retry
+  if (!_saving) setSaveState('dirty');
+  _saveTimer = setTimeout(saveNow, 900);
+}
+
+function canvasBlob(c) {
+  return new Promise((res, rej) => c.toBlob(b => b ? res(b) : rej(new Error('Could not encode a layer')), 'image/png'));
+}
+
+function dataUrlBlob(url) {
+  const [head, b64] = url.split(',');
+  const bin = atob(b64), u8 = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+  return new Blob([u8], { type: (head.match(/data:([^;]+)/) || [])[1] || 'image/png' });
+}
+
+async function saveNow() {
+  clearTimeout(_saveTimer); _saveTimer = null;
+  flushUndo();          // an edit still debouncing becomes a history entry first, so it is saved too
+  if (_saving) { _saveTimer = setTimeout(saveNow, 300); return; }
+  if (!_dirtyScreens.size && !_dirtyMeta) { if (!_saveErr) setSaveState('saved'); return; }
+  _saving = true;
+  _saveErr = null;
+  setSaveState('saving');
+  // Take the work list now; edits made while this save runs re-mark themselves
+  const keys = [..._dirtyScreens]; _dirtyScreens.clear();
+  const meta = _dirtyMeta;         _dirtyMeta = false;
+  try {
+    if (window.__tbFailSaves) throw new Error('Simulated failure (window.__tbFailSaves)');   // test hook
+    // Encode first: an IndexedDB transaction closes itself across awaits
+    const puts = [], dels = [], usedAssets = new Set();
+    for (const key of keys) {
+      const [lang, stepId] = key.split('/');
+      const store = storeOf(lang);
+      const st = store.layersByStep[stepId];
+      const step = STEPS.find(s => s.id === stepId);
+      if (!st || !step || !stepHasContent(step, store)) { dels.push(key); continue; }
+      // The newest history entry IS the current state, already PNG-encoded —
+      // store that instead of encoding every layer a second time. (Any later
+      // change pushes a new entry and marks the screen dirty again.)
+      const stack = store.undoStacks[stepId] || [];
+      const snap  = stack[stack.length - 1];
+      let layers, activeIdx;
+      if (snap) {
+        activeIdx = snap.activeIdx;
+        layers = snap.layers.map(le => ({ id: le.id, name: le.name, visible: le.visible, opacity: le.opacity,
+                                          raster: dataUrlBlob(le.raster), objects: JSON.parse(JSON.stringify(le.objects)) }));
+      } else {
+        activeIdx = st.activeIdx; layers = [];
+        for (const l of st.layers) {
+          layers.push({ id: l.id, name: l.name, visible: l.visible, opacity: l.opacity,
+                        raster: await canvasBlob(l.canvas), objects: JSON.parse(JSON.stringify(l.objects)) });
+        }
+      }
+      layers.forEach(l => l.objects.forEach(o => { if (o.asset) usedAssets.add(o.asset); }));
+      puts.push([key, { lang, stepId, activeIdx, layers }]);
+    }
+    const assets = [...usedAssets].filter(id => imageAssets[id] && !imageAssets[id].saved)
+                                  .map(id => [id, { src: imageAssets[id].src, name: imageAssets[id].name }]);
+    const db = await openDB();
+    await new Promise((res, rej) => {
+      const tx = db.transaction(['meta', 'screens', 'assets'], 'readwrite');
+      puts.forEach(([k, v]) => tx.objectStore('screens').put(v, k));
+      dels.forEach(k => tx.objectStore('screens').delete(k));
+      assets.forEach(([k, v]) => tx.objectStore('assets').put(v, k));
+      tx.objectStore('meta').put(projectMeta(), 'project');   // tiny; always kept current
+      tx.oncomplete = res;                                      // ← the only "saved" signal
+      tx.onerror = tx.onabort = () => rej(tx.error || new Error('Save was aborted'));
+    });
+    assets.forEach(([k]) => { imageAssets[k].saved = true; });
+    _lastSaved = Date.now();
+  } catch (err) {
+    // Nothing is discarded: the work goes back on the list for Retry
+    keys.forEach(k => _dirtyScreens.add(k));
+    if (meta) _dirtyMeta = true;
+    _saveErr = err;
+    console.warn('[Theme Builder] save failed:', err);
+  }
+  _saving = false;
+  if (_saveErr) setSaveState('error');
+  else if (_dirtyScreens.size || _dirtyMeta) scheduleSave();
+  else setSaveState('saved');
+}
+
+function retrySave() { _saveErr = null; saveNow(); }
+document.getElementById('save-retry').addEventListener('click', retrySave);
+
+function projectMeta() {
+  return {
+    v: 1, name: document.getElementById('proj-name').value.trim() || 'Untitled theme',
+    langEnabled: langEnabled.slice(), curLang, currentIdx,
+    themeSel, themeOver: JSON.parse(JSON.stringify(themeOver)),
+    savedAt: Date.now()
+  };
+}
+
+function setSaveState(state) {
+  const el = document.getElementById('save-status');
+  const txt = el.querySelector('.ss-txt');
+  el.dataset.state = state;
+  const time = _lastSaved ? new Date(_lastSaved).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '';
+  const where = 'Stored in this browser on this computer (not uploaded). Clearing site data deletes it.';
+  switch (state) {
+    case 'loading':     txt.textContent = 'Loading…'; el.title = 'Restoring the last saved project'; break;
+    case 'fresh':       txt.textContent = 'No changes yet'; el.title = 'Edits are saved automatically. ' + where; break;
+    case 'dirty':       txt.textContent = 'Unsaved changes'; el.title = 'Saving automatically in a moment. ' + where; break;
+    case 'saving':      txt.textContent = 'Saving…'; el.title = where; break;
+    case 'saved':       txt.textContent = time ? `Saved locally · ${time}` : 'Saved locally'; el.title = (time ? `Last saved at ${time}. ` : '') + where; break;
+    case 'error':       txt.textContent = 'Save failed'; el.title = `Your changes are still here, but were not stored: ${_saveErr && _saveErr.message}. Click Retry.`; break;
+    case 'unavailable': txt.textContent = 'Not saved — storage unavailable'; el.title = 'This browser blocks local storage (private mode or site data disabled). Export a ZIP to keep your work.'; break;
+  }
+}
+
+// Leaving with work not yet confirmed by storage asks first
+window.addEventListener('beforeunload', e => {
+  if (!_restoring && hasUnsaved()) { saveNow(); e.preventDefault(); e.returnValue = ''; }
+});
+// Switching tab/app: flush now instead of waiting for the debounce
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden' && !_saveErr && (_dirtyScreens.size || _dirtyMeta)) saveNow();
+});
+
+let _nameTimer = null;
+document.getElementById('proj-name').addEventListener('input', () => {
+  clearTimeout(_nameTimer);
+  _nameTimer = setTimeout(markMetaDirty, 500);
+});
+document.getElementById('proj-name').addEventListener('keydown', e => {
+  if (e.key === 'Enter' || e.key === 'Escape') e.target.blur();
+});
+
+// Rebuilds the editor state from storage. Returns false when there is nothing saved.
+async function loadProject() {
+  const metaRows = await idbAll('meta');
+  const meta = (metaRows.find(r => r[0] === 'project') || [])[1];
+  if (!meta) return false;
+  const screens = await idbAll('screens');
+  const assets  = await idbAll('assets');
+
+  const refd = new Set();
+  screens.forEach(([, rec]) => rec.layers.forEach(l => (l.objects || []).forEach(o => { if (o.asset) refd.add(o.asset); })));
+  assets.forEach(([id, a]) => { if (refd.has(id)) registerAsset(id, a.src, a.name).saved = true; });
+
+  const valid = LANGS.map(l => l.id);
+  langEnabled = (meta.langEnabled || ['EN']).filter(l => valid.includes(l));
+  if (!langEnabled.length) langEnabled = ['EN'];
+  // Every language loads into a parked store; the edited one is swapped in below
+  const decodes = [];
+  let maxObj = 0, maxLayer = 0;
+  screens.forEach(([, rec]) => {
+    if (!valid.includes(rec.lang) || !STEPS.some(s => s.id === rec.stepId)) return;
+    const store = langStores[rec.lang] || (langStores[rec.lang] = _blankStore());
+    const st = { layers: [], activeIdx: rec.activeIdx || 0, restored: true, rev: 0 };
+    st.layers = rec.layers.map(le => {
+      const l = makeLayer(le.name, false);
+      l.id = le.id; l.visible = le.visible; l.opacity = le.opacity;
+      l.objects = le.objects || [];
+      maxLayer = Math.max(maxLayer, parseInt(String(le.id).slice(1), 10) || 0);
+      l.objects.forEach(o => { maxObj = Math.max(maxObj, parseInt(String(o.id).slice(1), 10) || 0); });
+      if (le.raster) decodes.push(createImageBitmap(le.raster).then(bmp => { l.ctx.drawImage(bmp, 0, 0); if (bmp.close) bmp.close(); }));
+      return l;
+    });
+    if (!st.layers.length) return;
+    st.activeIdx = Math.min(st.activeIdx, st.layers.length - 1);
+    store.layersByStep[rec.stepId] = st;
+  });
+  await Promise.all(decodes);
+  // New ids must never collide with restored ones
+  _objSeq   = Math.max(_objSeq, maxObj);
+  _layerSeq = Math.max(_layerSeq, maxLayer);
+
+  const want = langEnabled.includes(meta.curLang) ? meta.curLang : langEnabled[0];
+  const live = langStores[want] || _blankStore();
+  delete langStores[want];
+  _refill(layersByStep, live.layersByStep);
+  _refill(undoStacks, live.undoStacks);
+  _refill(redoStacks, live.redoStacks);
+  curLang = want;
+
+  themeSel   = meta.themeSel || null;
+  themeOver  = meta.themeOver || {};
+  currentIdx = Math.max(0, Math.min(STEPS.length - 1, meta.currentIdx || 0));
+  document.getElementById('proj-name').value = meta.name || 'Untitled theme';
+  _lastSaved = meta.savedAt || 0;
+  return true;
+}
+
+/* ═══════════════════════════════════════════
    INIT
 ═══════════════════════════════════════════ */
-function init() {
+async function init() {
   renderStepNav();
-  stepLayers(STEPS[0].id);   // Background layer, filled
-  syncCtx();
-  resizeCanvas();
-  pushUndo();
-  updateBottomBar();
   syncGuideButtons();
-  renderLayersPanel();
-  composite();
-  renderOverlay();
-  syncSelectionPanel();
   renderThemeList();
-  renderLangUI();
   initPanelAccordion();
+  setSaveState('loading');
+  let restored = false, storageOk = true;
+  try { restored = await loadProject(); }
+  catch (err) { storageOk = false; console.warn('[Theme Builder] could not restore:', err); }
+  stepLayers(STEPS[currentIdx].id);   // Background layer, filled, on a fresh start
+  syncCtx();
+  _restoring = false;
+  loadStep(currentIdx);
+  fitToScreen();
+  syncThemeControls();
+  if (themeSel) renderThemeReport(currentTheme());
+  renderLangUI();
+  if (!storageOk) setSaveState('unavailable');
+  else setSaveState(restored ? 'saved' : 'fresh');
 }
 
 init();
 </script>
+<script src="export-check.js"></script>
 <script src="session-guard.js"></script>
 <script src="version.js"></script>
 <script src="ux.js"></script>
