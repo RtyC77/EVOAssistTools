@@ -14,7 +14,7 @@
 
     /* Palette comes from theme.css — see the note at the top of that file */
 
-    html, body { height: 100%; font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; background: var(--bg); color: var(--text); overflow: hidden; }
+    html, body { height: 100%; font-family: var(--font); background: var(--bg); color: var(--text); overflow: hidden; }
 
     /* ── MAIN WRAP ── */
     #main-wrap { display: flex; flex-direction: column; height: 100vh; }
@@ -34,7 +34,7 @@
 
     #topbar-back {
       font-size: 12px; color: var(--muted); text-decoration: none;
-      padding: 4px 10px; border-radius: 6px; white-space: nowrap;
+      padding: 4px 10px; border-radius: var(--r-2); white-space: nowrap;
       transition: background .15s, color .15s;
     }
     #topbar-back:hover { background: var(--border); color: var(--text); }
@@ -46,11 +46,11 @@
       flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
     }
 
-    #save-status { font-size: 12px; color: #4ade80; opacity: 0; transition: opacity .4s; white-space: nowrap; }
+    #save-status { font-size: 12px; color: var(--green); opacity: 0; transition: opacity .4s; white-space: nowrap; }
     #save-status.show { opacity: 1; }
 
     .topbar-btn {
-      background: var(--accent); color: #fff; border: none; border-radius: 6px;
+      background: var(--accent); color: #fff; border: none; border-radius: var(--r-2);
       padding: 6px 18px; font-size: 13px; font-weight: 600; cursor: pointer;
       white-space: nowrap; transition: background .15s;
     }
@@ -63,7 +63,7 @@
 
     #topbar-logout {
       padding: 5px 12px; background: transparent; color: var(--subtle);
-      border: 1px solid var(--border); border-radius: 6px; font-size: 11px;
+      border: 1px solid var(--border); border-radius: var(--r-2); font-size: 11px;
       font-weight: 500; cursor: pointer; transition: color .15s, border-color .15s;
     }
     #topbar-logout:hover { color: var(--text); border-color: var(--border-h); }
@@ -97,31 +97,31 @@
 
     .form-input {
       width: 100%; background: var(--surface); border: 1px solid var(--border);
-      border-radius: 6px; padding: 7px 10px; font-size: 13px; color: var(--text);
+      border-radius: var(--r-2); padding: 7px 10px; font-size: 13px; color: var(--text);
       outline: none; transition: border-color .15s;
     }
     .form-input:focus { border-color: var(--accent); }
     .form-input::placeholder { color: var(--subtle); }
 
     .form-select {
-      background: var(--surface); border: 1px solid var(--border); border-radius: 6px;
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-2);
       padding: 7px 10px; font-size: 13px; color: var(--text);
       outline: none; cursor: pointer; transition: border-color .15s;
     }
     .form-select:focus { border-color: var(--accent); }
 
     .form-ini-zone {
-      border: 1.5px dashed var(--border-h); border-radius: 8px; padding: 12px;
+      border: 1.5px dashed var(--border-h); border-radius: var(--r-4); padding: 12px;
       text-align: center; cursor: pointer; transition: border-color .15s, background .15s;
       font-size: 12px; color: var(--muted); line-height: 1.5;
     }
-    .form-ini-zone:hover { border-color: var(--accent); background: rgba(220,53,69,.05); }
-    .form-ini-zone.has-file { border-color: #4ade80; color: #4ade80; }
+    .form-ini-zone:hover { border-color: var(--accent); background: rgba(51,122,183,0.05); }
+    .form-ini-zone.has-file { border-color: var(--green); color: var(--green); }
 
     .form-actions { display: flex; gap: 8px; justify-content: flex-end; }
 
     .btn-primary {
-      background: var(--accent); color: #fff; border: none; border-radius: 6px;
+      background: var(--accent); color: #fff; border: none; border-radius: var(--r-2);
       padding: 7px 16px; font-size: 13px; font-weight: 600; cursor: pointer;
       transition: background .15s;
     }
@@ -129,7 +129,7 @@
 
     .btn-ghost {
       background: transparent; color: var(--muted); border: 1px solid var(--border);
-      border-radius: 6px; padding: 7px 14px; font-size: 13px; cursor: pointer;
+      border-radius: var(--r-2); padding: 7px 14px; font-size: 13px; cursor: pointer;
       transition: color .15s, border-color .15s;
     }
     .btn-ghost:hover { color: var(--text); border-color: var(--border-h); }
@@ -137,7 +137,7 @@
     /* ── ADD COMPANY TOGGLE BUTTON ── */
     #btn-show-add-form {
       display: none; background: var(--accent); color: #fff; border: none;
-      border-radius: 6px; padding: 5px 12px; font-size: 11px; font-weight: 600;
+      border-radius: var(--r-2); padding: 5px 12px; font-size: 11px; font-weight: 600;
       cursor: pointer; transition: background .15s;
     }
     #btn-show-add-form:hover { background: var(--accent-h); }
@@ -152,15 +152,15 @@
     .filter-select {
       flex: 1; min-width: 0;
       background: var(--surface2); border: 1px solid var(--border);
-      border-radius: 6px; padding: 5px 8px;
+      border-radius: var(--r-2); padding: 5px 8px;
       font-size: 11px; color: var(--text);
       outline: none; cursor: pointer; transition: border-color .15s, color .15s;
     }
     .filter-select:focus { border-color: var(--accent); }
     .filter-select.filter-active {
-      border-color: rgba(220,53,69,.5);
+      border-color: rgba(51,122,183,0.5);
       color: var(--accent-h);
-      background: rgba(220,53,69,.06);
+      background: rgba(51,122,183,0.06);
     }
 
     /* ── COMPANY LIST ── */
@@ -168,12 +168,12 @@
 
     /* Card wrapper */
     .company-card {
-      background: var(--surface2); border: 1px solid var(--border); border-radius: 10px;
+      background: var(--surface2); border: 1px solid var(--border); border-radius: var(--r-4);
       margin-bottom: 6px; overflow: hidden;
       transition: border-color .2s;
     }
     .company-card:hover   { border-color: var(--border-h); }
-    .company-card.expanded { border-color: var(--border-h); box-shadow: 0 2px 12px rgba(0,0,0,.25); }
+    .company-card.expanded { border-color: var(--border-h); box-shadow: var(--sh-3); }
 
     /* Header row — always visible, click to expand */
     .company-card-header {
@@ -181,11 +181,11 @@
       padding: 10px 12px; cursor: pointer; user-select: none;
       transition: background .15s;
     }
-    .company-card-header:hover { background: rgba(255,255,255,.025); }
+    .company-card-header:hover { background: var(--hover-wash); }
 
     .company-type-badge {
-      font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 6px;
-      background: rgba(220,53,69,.2); color: #f5a3ab; letter-spacing: .5px;
+      font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: var(--r-2);
+      background: rgba(51,122,183,0.2); color: var(--accent-lt); letter-spacing: .5px;
       flex-shrink: 0;
     }
 
@@ -232,7 +232,7 @@
 
     .store-item {
       display: flex; align-items: center; gap: 7px;
-      padding: 5px 8px; border-radius: 6px;
+      padding: 5px 8px; border-radius: var(--r-2);
       background: var(--bg); border: 1px solid var(--border);
       transition: border-color .15s;
     }
@@ -241,7 +241,7 @@
     .store-dot {
       width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; background: var(--subtle);
     }
-    .store-dot.has-ini { background: #4ade80; }
+    .store-dot.has-ini { background: var(--green); }
 
     .store-id-label {
       font-size: 11px; font-weight: 600; color: var(--text);
@@ -257,18 +257,18 @@
       cursor: pointer; transition: color .15s, border-color .15s, background .15s;
     }
     .store-btn:hover { color: var(--text); border-color: var(--border-h); background: var(--surface); }
-    .store-btn.open-btn { border-color: rgba(220,53,69,.35); color: var(--accent-h); }
-    .store-btn.open-btn:hover { background: rgba(220,53,69,.15); border-color: var(--accent); }
-    .store-btn.danger-btn:hover { color: #f87171; border-color: rgba(239,68,68,.5); background: rgba(239,68,68,.08); }
+    .store-btn.open-btn { border-color: rgba(51,122,183,0.35); color: var(--accent-h); }
+    .store-btn.open-btn:hover { background: rgba(51,122,183,0.15); border-color: var(--accent); }
+    .store-btn.danger-btn:hover { color: var(--red); border-color: rgba(169,68,66,0.5); background: rgba(169,68,66,0.08); }
 
     .btn-add-store {
       display: flex; align-items: center; justify-content: center; gap: 5px;
       width: 100%; padding: 5px 8px; font-size: 11px; font-weight: 600;
-      border-radius: 6px; border: 1px dashed var(--border-h);
+      border-radius: var(--r-2); border: 1px dashed var(--border-h);
       background: transparent; color: var(--subtle); cursor: pointer; margin-top: 2px;
       transition: color .15s, border-color .15s, background .15s;
     }
-    .btn-add-store:hover { color: var(--accent-h); border-color: rgba(220,53,69,.4); background: rgba(220,53,69,.05); }
+    .btn-add-store:hover { color: var(--accent-h); border-color: rgba(51,122,183,0.4); background: rgba(51,122,183,0.05); }
 
     /* ── STORE > KIOSK TREE ── */
     .store-wrap { display: flex; flex-direction: column; }
@@ -281,13 +281,13 @@
       background: var(--surface); color: var(--subtle); border: 1px solid var(--border);
       flex-shrink: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; max-width: 160px;
     }
-    .conn-badge.connected { color: #4ade80; border-color: rgba(74,222,128,.35); background: rgba(74,222,128,.08); }
+    .conn-badge.connected { color: var(--green); border-color: var(--success-border); background: var(--success-bg); }
     .kiosk-count { font-size: 10px; color: var(--subtle); flex-shrink: 0; white-space: nowrap; }
     .store-item .store-btns { flex-shrink: 0; }
     .kiosk-list { display: none; flex-direction: column; gap: 3px; padding: 4px 0 4px 22px; }
     .store-wrap.expanded .kiosk-list { display: flex; }
     .kiosk-item {
-      display: flex; align-items: center; gap: 7px; padding: 5px 8px; border-radius: 6px;
+      display: flex; align-items: center; gap: 7px; padding: 5px 8px; border-radius: var(--r-2);
       background: var(--surface); border: 1px solid var(--border);
     }
     .kiosk-ico { font-size: 11px; flex-shrink: 0; line-height: 1; }
@@ -298,10 +298,10 @@
     .kiosk-type {
       font-size: 9px; font-weight: 700; letter-spacing: 0.4px; text-transform: uppercase;
       padding: 2px 5px; border-radius: 4px; flex-shrink: 0; line-height: 1.2;
-      background: rgba(220,53,69, 0.12); color: var(--accent-h); border: 1px solid rgba(220,53,69, 0.28);
+      background: rgba(51,122,183,0.12); color: var(--accent-h); border: 1px solid rgba(51,122,183,0.28);
     }
     .kiosk-type.analyzer {
-      background: rgba(34, 197, 94, 0.12); color: var(--success); border-color: var(--success-border);
+      background: rgba(60,118,61,0.12); color: var(--success); border-color: var(--success-border);
     }
     .kiosk-type.clickable { cursor: pointer; }
     .kiosk-type.clickable:hover { filter: brightness(1.4); }
@@ -320,10 +320,10 @@
     #fe-lang-wrap { margin-left: auto; font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
     #fe-body { flex: 1; overflow: auto; padding: 22px; }
     #fe-status { font-size: 13px; color: var(--muted); }
-    #fe-status.err { color: #f87171; }
+    #fe-status.err { color: var(--red); }
 
     .fe-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 22px; }
-    .fe-chip { font-size: 11px; font-weight: 600; padding: 3px 10px; border-radius: 12px; background: var(--surface); border: 1px solid var(--border); color: var(--muted); }
+    .fe-chip { font-size: 11px; font-weight: 600; padding: 3px 10px; border-radius: var(--r-4); background: var(--surface); border: 1px solid var(--border); color: var(--muted); }
     .fe-section-label { font-size: 11px; font-weight: 700; letter-spacing: 1px; color: var(--subtle); text-transform: uppercase; margin: 0 0 8px; }
 
     .fe-set { margin-bottom: 28px; }
@@ -335,28 +335,28 @@
     .fe-canvas-wrap { display: flex; gap: 22px; align-items: flex-start; flex-wrap: wrap; }
     .fe-canvas {
       position: relative; width: 420px; max-width: 100%; flex-shrink: 0;
-      background: #000000; border: 1px solid var(--border-h); border-radius: 8px;
-      overflow: hidden; box-shadow: 0 10px 40px rgba(0,0,0,.5);
+      background: #000000; border: 1px solid var(--border-h); border-radius: var(--r-4);
+      overflow: hidden; box-shadow: var(--sh-4);
     }
     .fe-canvas-dim { font-size: 10px; color: var(--subtle); margin: 6px 0 0; }
     .fe-el {
       position: absolute; box-sizing: border-box; overflow: hidden;
       display: flex; flex-direction: column; align-items: center; justify-content: center;
       font-size: 9px; font-weight: 700; text-align: center; line-height: 1.15; padding: 1px;
-      border-radius: 3px;
+      border-radius: var(--r-1);
     }
     .fe-el .dim { font-size: 8px; font-weight: 500; opacity: .8; }
-    .fe-el.k-prod  { background: rgba(220,53,69,.28);  border: 1.5px solid #e35d6a; color: #f8d7da; }
-    .fe-el.k-nav   { background: rgba(74,222,128,.12); border: 1px solid rgba(74,222,128,.55); color: #bbf7d0; }
-    .fe-el.k-kpad  { background: rgba(168,85,247,.14); border: 1px solid rgba(168,85,247,.5);  color: #e9d5ff; }
-    .fe-el.k-card  { background: rgba(234,179,8,.14);  border: 1px solid rgba(234,179,8,.5);   color: #fef08a; }
-    .fe-el.k-other { background: rgba(173,181,189,.10);border: 1px dashed rgba(173,181,189,.45); color: #dee2e6; }
-    .fe-el.oob     { border-color: #f87171 !important; border-style: dashed !important; }
+    .fe-el.k-prod  { background: rgba(51,122,183,0.28);  border: 1.5px solid var(--accent-h); color: var(--accent-lt); }
+    .fe-el.k-nav   { background: rgba(60,118,61,0.12); border: 1px solid rgba(60,118,61,0.55); color: var(--green); }
+    .fe-el.k-kpad  { background: rgba(168,85,247,.14); border: 1px solid rgba(168,85,247,.5);  color: var(--text-2); }
+    .fe-el.k-card  { background: rgba(240,173,78,0.14);  border: 1px solid rgba(240,173,78,0.5);   color: var(--warning); }
+    .fe-el.k-other { background: rgba(0,0,0,0.08);border: 1px dashed rgba(0,0,0,0.08); color: var(--text-2); }
+    .fe-el.oob     { border-color: var(--red) !important; border-style: dashed !important; }
 
     .fe-legend { display: flex; flex-direction: column; gap: 7px; font-size: 11px; min-width: 190px; }
     .fe-legend-row { display: flex; align-items: center; gap: 7px; color: var(--muted); }
-    .fe-sw { width: 13px; height: 13px; border-radius: 3px; flex-shrink: 0; }
-    .fe-warn { color: #f87171; font-size: 11px; margin-top: 6px; line-height: 1.5; }
+    .fe-sw { width: 13px; height: 13px; border-radius: var(--r-1); flex-shrink: 0; }
+    .fe-warn { color: var(--red); font-size: 11px; margin-top: 6px; line-height: 1.5; }
 
     .kiosk-bar { display: flex; align-items: center; gap: 6px; padding: 2px 0 4px; flex-wrap: wrap; }
     .kiosk-bar-label { font-size: 9px; font-weight: 700; letter-spacing: 1px; color: var(--subtle); margin-right: auto; }
@@ -368,14 +368,14 @@
 
     .company-btn {
       flex: 1; padding: 5px 8px; font-size: 11px; font-weight: 600;
-      border-radius: 6px; border: 1px solid var(--border); background: transparent;
+      border-radius: var(--r-2); border: 1px solid var(--border); background: transparent;
       color: var(--muted); cursor: pointer; transition: color .15s, border-color .15s, background .15s;
     }
     .company-btn:hover { color: var(--text); border-color: var(--border-h); background: var(--surface); }
-    .company-btn.open-btn { border-color: rgba(220,53,69,.35); color: var(--accent-h); }
-    .company-btn.open-btn:hover { background: rgba(220,53,69,.15); border-color: var(--accent); }
+    .company-btn.open-btn { border-color: rgba(51,122,183,0.35); color: var(--accent-h); }
+    .company-btn.open-btn:hover { background: rgba(51,122,183,0.15); border-color: var(--accent); }
     .company-btn.danger-btn { flex: 0; padding: 5px 10px; }
-    .company-btn.danger-btn:hover { color: #f87171; border-color: rgba(239,68,68,.5); background: rgba(239,68,68,.08); }
+    .company-btn.danger-btn:hover { color: var(--red); border-color: rgba(169,68,66,0.5); background: rgba(169,68,66,0.08); }
 
     .companies-empty {
       text-align: center; padding: 40px 20px; color: var(--subtle);
@@ -390,11 +390,11 @@
     #quick-drop-zone {
       flex: 1; display: flex; flex-direction: column; align-items: center;
       justify-content: center; gap: 10px; border: 2px dashed var(--border);
-      border-radius: 16px; margin: 24px; cursor: pointer;
+      border-radius: var(--r-4); margin: 24px; cursor: pointer;
       transition: border-color .15s, background .15s;
     }
     #quick-drop-zone:hover, #quick-drop-zone.drag-over {
-      border-color: var(--accent); background: rgba(220,53,69,.04);
+      border-color: var(--accent); background: rgba(51,122,183,0.04);
     }
 
     .drop-icon { font-size: 48px; line-height: 1; }
@@ -403,7 +403,7 @@
 
     .btn-browse {
       background: var(--surface); color: var(--text); border: 1px solid var(--border);
-      border-radius: 8px; padding: 9px 24px; font-size: 14px; font-weight: 600;
+      border-radius: var(--r-4); padding: 9px 24px; font-size: 14px; font-weight: 600;
       cursor: pointer; transition: background .15s, border-color .15s; margin-top: 4px;
     }
     .btn-browse:hover { background: var(--surface2); border-color: var(--border-h); }
@@ -424,7 +424,7 @@
 
     #sidebar-search {
       width: 100%; background: var(--surface2); border: 1px solid var(--border);
-      border-radius: 6px; padding: 6px 10px; font-size: 12px; color: var(--text);
+      border-radius: var(--r-2); padding: 6px 10px; font-size: 12px; color: var(--text);
       outline: none; transition: border-color .15s;
     }
     #sidebar-search:focus { border-color: var(--accent); }
@@ -439,7 +439,7 @@
 
     .section-btn {
       display: block; width: 100%; text-align: left; background: none; border: none;
-      border-radius: 6px; padding: 7px 10px; font-size: 12px; color: var(--muted);
+      border-radius: var(--r-2); padding: 7px 10px; font-size: 12px; color: var(--muted);
       cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
       transition: background .1s, color .1s;
     }
@@ -468,7 +468,7 @@
 
     .entry-keyval {
       display: flex; align-items: flex-start; gap: 16px; padding: 9px 0;
-      border-bottom: 1px solid rgba(52,58,64, 0.5);
+      border-bottom: 1px solid rgba(0,0,0,0.08);
     }
 
     .entry-key { width: 240px; flex-shrink: 0; }
@@ -477,7 +477,7 @@
 
     .entry-input {
       flex: 1; background: var(--surface2); border: 1px solid var(--border);
-      border-radius: 6px; padding: 6px 10px; font-size: 13px; color: var(--text);
+      border-radius: var(--r-2); padding: 6px 10px; font-size: 13px; color: var(--text);
       font-family: 'Cascadia Code', 'Fira Code', 'Consolas', monospace;
       transition: border-color .15s, box-shadow .15s; margin-top: 1px;
     }
@@ -485,7 +485,7 @@
 
     /* ── EDIT COMPANY MODAL / STORE MODAL ── */
     #edit-company-overlay, #store-modal-overlay, #kiosk-modal-overlay {
-      position: fixed; inset: 0; background: rgba(0,0,0,.65);
+      position: fixed; inset: 0; background: var(--overlay);
       display: flex; align-items: center; justify-content: center;
       z-index: 300; opacity: 0; pointer-events: none; transition: opacity .2s;
     }
@@ -493,15 +493,15 @@
 
     #edit-company-modal, #store-modal, #kiosk-modal {
       background: var(--surface); border: 1px solid var(--border);
-      border-radius: 14px; padding: 28px 28px 24px; width: 420px;
+      border-radius: var(--r-4); padding: 28px 28px 24px; width: 420px;
       display: flex; flex-direction: column; gap: 10px;
-      box-shadow: 0 24px 80px rgba(0,0,0,.7);
+      box-shadow: var(--sh-4);
     }
 
     .edit-modal-title { font-size: 16px; font-weight: 700; color: var(--text); margin-bottom: 4px; }
 
     /* ── CONFIG ENGINE (TPI) CONNECT PANEL ── */
-    .tpi-panel { border: 1px solid var(--border); border-radius: 10px; background: var(--bg); overflow: hidden; }
+    .tpi-panel { border: 1px solid var(--border); border-radius: var(--r-4); background: var(--bg); overflow: hidden; }
     .tpi-panel-head {
       display: flex; align-items: center; gap: 8px; cursor: pointer; user-select: none;
       padding: 9px 12px; font-size: 12px; font-weight: 700; color: var(--text);
@@ -513,8 +513,8 @@
     .tpi-panel-body { display: none; flex-direction: column; gap: 8px; padding: 0 12px 12px; }
     .tpi-panel.open .tpi-panel-body { display: flex; }
     .tpi-status { font-size: 11px; font-weight: 600; min-height: 14px; }
-    .tpi-status.ok    { color: #4ade80; }
-    .tpi-status.err   { color: #f87171; }
+    .tpi-status.ok    { color: var(--green); }
+    .tpi-status.err   { color: var(--red); }
     .tpi-status.busy  { color: var(--muted); }
 
     /* ── COMPARE VIEW ── */
@@ -531,9 +531,9 @@
       display: flex; flex-direction: column; gap: 8px;
       background: var(--surface);
       border: 1px solid var(--border-h);
-      border-radius: 12px;
+      border-radius: var(--r-4);
       padding: 16px 18px;
-      box-shadow: 0 4px 24px rgba(0,0,0,.4);
+      box-shadow: var(--sh-3);
     }
 
     .compare-side-label {
@@ -554,22 +554,22 @@
     }
 
     .diff-stat {
-      font-size: 11px; font-weight: 600; padding: 3px 9px; border-radius: 5px;
+      font-size: 11px; font-weight: 600; padding: 3px 9px; border-radius: var(--r-2);
     }
-    .diff-stat.ds-changed { background: rgba(234,179,8,.15);  color: #fbbf24; }
-    .diff-stat.ds-only-a  { background: rgba(239,68,68,.12);  color: #f87171; }
-    .diff-stat.ds-only-b  { background: rgba(74,222,128,.12); color: #4ade80; }
-    .diff-stat.ds-same    { background: rgba(173,181,189,.1); color: var(--muted); }
+    .diff-stat.ds-changed { background: rgba(240,173,78,0.15);  color: var(--yellow); }
+    .diff-stat.ds-only-a  { background: rgba(169,68,66,0.12);  color: var(--red); }
+    .diff-stat.ds-only-b  { background: rgba(60,118,61,0.12); color: var(--green); }
+    .diff-stat.ds-same    { background: rgba(0,0,0,0.08); color: var(--muted); }
 
     .diff-filter-btn {
       margin-left: auto;
       background: transparent; color: var(--muted); border: 1px solid var(--border);
-      border-radius: 6px; padding: 4px 12px; font-size: 11px; font-weight: 600;
+      border-radius: var(--r-2); padding: 4px 12px; font-size: 11px; font-weight: 600;
       cursor: pointer; transition: color .15s, border-color .15s, background .15s;
     }
     .diff-filter-btn:hover { color: var(--text); border-color: var(--border-h); }
     .diff-filter-btn.active {
-      background: rgba(220,53,69,.15); color: var(--accent-h); border-color: rgba(220,53,69,.4);
+      background: rgba(51,122,183,0.15); color: var(--accent-h); border-color: rgba(51,122,183,0.4);
     }
 
     /* ── DIFF TABLE ── */
@@ -595,22 +595,22 @@
       display: inline-block; font-size: 9px; font-weight: 700; padding: 2px 6px;
       border-radius: 4px; margin-left: 8px; text-transform: uppercase; letter-spacing: .4px;
     }
-    .diff-section-badge.sb-changed { background: rgba(234,179,8,.2);  color: #fbbf24; }
-    .diff-section-badge.sb-only-a  { background: rgba(239,68,68,.15); color: #f87171; }
-    .diff-section-badge.sb-only-b  { background: rgba(74,222,128,.15);color: #4ade80; }
-    .diff-section-badge.sb-same    { background: rgba(173,181,189,.1);color: var(--muted); }
+    .diff-section-badge.sb-changed { background: rgba(240,173,78,0.2);  color: var(--yellow); }
+    .diff-section-badge.sb-only-a  { background: rgba(169,68,66,0.15); color: var(--red); }
+    .diff-section-badge.sb-only-b  { background: rgba(60,118,61,0.15);color: var(--green); }
+    .diff-section-badge.sb-same    { background: rgba(0,0,0,0.08);color: var(--muted); }
 
     .diff-key-row td {
-      padding: 7px 16px; border-bottom: 1px solid rgba(52,58,64,.45); vertical-align: middle;
+      padding: 7px 16px; border-bottom: 1px solid rgba(0,0,0,0.08); vertical-align: middle;
     }
-    .diff-key-row.diff-changed { background: rgba(234,179,8,.05); }
-    .diff-key-row.diff-only-a  { background: rgba(239,68,68,.05); }
-    .diff-key-row.diff-only-b  { background: rgba(74,222,128,.05); }
+    .diff-key-row.diff-changed { background: rgba(240,173,78,0.05); }
+    .diff-key-row.diff-only-a  { background: rgba(169,68,66,0.05); }
+    .diff-key-row.diff-only-b  { background: rgba(60,118,61,0.05); }
 
     .diff-key-name { font-weight: 600; color: var(--text); word-break: break-all; }
     .diff-val { font-family: 'Cascadia Code','Fira Code','Consolas',monospace; color: var(--muted); word-break: break-all; }
-    .diff-val.val-changed-a { color: #f87171; }
-    .diff-val.val-changed-b { color: #4ade80; }
+    .diff-val.val-changed-a { color: var(--red); }
+    .diff-val.val-changed-b { color: var(--green); }
     .diff-val.val-missing   { color: var(--subtle); font-style: italic; }
 
     .diff-empty {
@@ -623,6 +623,9 @@
     ::-webkit-scrollbar-track { background: transparent; }
     ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
   </style>
+  <!-- Zodiac buttons and in-page dialogs: after the page <style> on purpose (see ui.css) -->
+  <link rel="stylesheet" href="ui.css">
+  <script src="dialog.js"></script>
 </head>
 <body>
 <div id="main-wrap">
@@ -1403,11 +1406,11 @@ function confirmEditCompany() {
 }
 
 // ── DELETE COMPANY ─────────────────────────────────────────────────────────
-function deleteCompany(companyId) {
+async function deleteCompany(companyId) {
   const companies = getCompanies();
   const co = companies.find(c => c.id === companyId);
   if (!co) return;
-  if (!confirm(`Delete "${co.name}"? This cannot be undone.`)) return;
+  if (!await evoConfirm(`Delete "${co.name}"? This cannot be undone.`)) return;
   saveCompanies(companies.filter(c => c.id !== companyId));
   _expandedCompanies.delete(companyId);
   auditLog('delete_company', `Deleted company: ${co.name}`);
@@ -1753,13 +1756,13 @@ function confirmStoreModal() {
   renderCompanies();
 }
 
-function deleteStore(companyId, storeId) {
+async function deleteStore(companyId, storeId) {
   const companies = getCompanies();
   const cidx      = companies.findIndex(c => c.id === companyId);
   if (cidx === -1) return;
   const store = (companies[cidx].stores || []).find(s => s.id === storeId);
   if (!store) return;
-  if (!confirm(`Delete store "${store.name}" and its kiosks from "${companies[cidx].name}"?\nThis cannot be undone.`)) return;
+  if (!await evoConfirm(`Delete store "${store.name}" and its kiosks from "${companies[cidx].name}"?\nThis cannot be undone.`)) return;
   companies[cidx].stores    = companies[cidx].stores.filter(s => s.id !== storeId);
   companies[cidx].updatedAt = Date.now();
   _expandedCompanies.add(companyId);
@@ -1925,15 +1928,15 @@ async function loadKiosksForStore(companyId, storeId, btnEl, force) {
   if (cidx === -1) return;
   const store = (companies[cidx].stores || []).find(s => s.id === storeId);
   if (!store || !store.tpi || !store.tpi.host) {
-    alert('This store has no Config Engine connection.\nEdit the store to add a host and credentials.');
+    evoAlert('This store has no Config Engine connection.\nEdit the store to add a host and credentials.');
     return;
   }
   if (force && (store.kiosks || []).some(k => k.iniContent) &&
-      !confirm(`Refresh ALL kiosks in "${store.name}" from the server?\nThis replaces every stored config with the live copy.`)) return;
+      !await evoConfirm(`Refresh ALL kiosks in "${store.name}" from the server?\nThis replaces every stored config with the live copy.`)) return;
 
   let pass = _tpiPass[storeId];
   if (!pass) {
-    pass = prompt(`Password for "${store.tpi.user || 'user'}" at ${store.tpi.host}:`);
+    pass = await evoPrompt(`Password for "${store.tpi.user || 'user'}" at ${store.tpi.host}:`, { password: true });
     if (pass === null) return;          // cancelled
     _tpiPass[storeId] = pass;
   }
@@ -1950,7 +1953,7 @@ async function loadKiosksForStore(companyId, storeId, btnEl, force) {
     const data = await res.json();
     if (!data.ok) {
       delete _tpiPass[storeId];          // clear so a wrong password re-prompts
-      alert('Could not load kiosks: ' + (data.err || 'unknown error'));
+      evoAlert('Could not load kiosks: ' + (data.err || 'unknown error'));
       return;
     }
 
@@ -1999,7 +2002,7 @@ async function loadKiosksForStore(companyId, storeId, btnEl, force) {
     auditLog('load_kiosks', `Loaded ${merged.length} kiosks (${withCfg} with config, ${nAnalyzer} analyzer): ${companies[cidx].name} › ${store.name}`);
     renderCompanies();
   } catch (e) {
-    alert('Connection error — is the EVO Assist server running?');
+    evoAlert('Connection error — is the EVO Assist server running?');
   } finally {
     btnEl.disabled = false;
     btnEl.textContent = original;
@@ -2015,12 +2018,12 @@ async function loadKioskConfig(companyId, storeId, kioskId, btnEl) {
   const store = (companies[cidx].stores || []).find(s => s.id === storeId);
   const kiosk = store && (store.kiosks || []).find(k => k.id === kioskId);
   if (!kiosk) return;
-  if (!store.tpi || !store.tpi.host) { alert('This store has no Config Engine connection.'); return; }
-  if (kiosk.iniContent && !confirm(`Replace the stored config for "${kiosk.computerName}" with the live copy from the server?`)) return;
+  if (!store.tpi || !store.tpi.host) { evoAlert('This store has no Config Engine connection.'); return; }
+  if (kiosk.iniContent && !await evoConfirm(`Replace the stored config for "${kiosk.computerName}" with the live copy from the server?`)) return;
 
   let pass = _tpiPass[storeId];
   if (!pass) {
-    pass = prompt(`Password for "${store.tpi.user || 'user'}" at ${store.tpi.host}:`);
+    pass = await evoPrompt(`Password for "${store.tpi.user || 'user'}" at ${store.tpi.host}:`, { password: true });
     if (pass === null) return;
     _tpiPass[storeId] = pass;
   }
@@ -2037,7 +2040,7 @@ async function loadKioskConfig(companyId, storeId, kioskId, btnEl) {
     const data = await res.json();
     if (!data.ok) {
       if (/credential/i.test(data.err || '')) delete _tpiPass[storeId];
-      alert('Could not load config: ' + (data.err || 'unknown error'));
+      evoAlert('Could not load config: ' + (data.err || 'unknown error'));
       return;
     }
     kiosk.iniContent  = data.ini;
@@ -2052,7 +2055,7 @@ async function loadKioskConfig(companyId, storeId, kioskId, btnEl) {
     auditLog('load_kiosk_config', `Loaded config: ${companies[cidx].name} › ${store.name} › ${kiosk.computerName}`);
     renderCompanies();
   } catch (e) {
-    alert('Connection error — is the EVO Assist server running?');
+    evoAlert('Connection error — is the EVO Assist server running?');
   } finally {
     btnEl.disabled = false;
     btnEl.textContent = original;
@@ -2083,7 +2086,7 @@ async function fetchFrontend(language) {
   const { store, cn, storeId } = _feCtx;
   let pass = _tpiPass[storeId];
   if (!pass) {
-    pass = prompt(`Password for "${store.tpi.user || 'user'}" at ${store.tpi.host}:`);
+    pass = await evoPrompt(`Password for "${store.tpi.user || 'user'}" at ${store.tpi.host}:`, { password: true });
     if (pass === null) { closeFrontend(); return; }
     _tpiPass[storeId] = pass;
   }
@@ -2189,7 +2192,7 @@ function renderScreenCanvas() {
   const counts = {};
   (sc.elements || []).forEach(e => { counts[e.kind] = (counts[e.kind] || 0) + 1; });
   const names = { prod: 'Product buttons', nav: 'Navigation', kpad: 'Keypad', card: 'Card buttons', other: 'Text / grids' };
-  const colors = { prod: '#e35d6a', nav: 'rgba(74,222,128,.7)', kpad: 'rgba(168,85,247,.7)', card: 'rgba(234,179,8,.7)', other: 'rgba(173,181,189,.6)' };
+  const colors = { prod: '#337ab7', nav: 'rgba(60,118,61,.75)', kpad: 'rgba(111,66,193,.7)', card: 'rgba(240,173,78,.85)', other: 'rgba(0,0,0,.3)' };
   ['prod','nav','kpad','card','other'].forEach(k => {
     if (!counts[k]) return;
     const row = document.createElement('div'); row.className = 'fe-legend-row';
@@ -2266,14 +2269,14 @@ function uploadKioskINI(companyId, storeId, kioskId) {
   input.click();
 }
 
-function deleteKiosk(companyId, storeId, kioskId) {
+async function deleteKiosk(companyId, storeId, kioskId) {
   const companies = getCompanies();
   const cidx      = companies.findIndex(c => c.id === companyId);
   if (cidx === -1) return;
   const store = (companies[cidx].stores || []).find(s => s.id === storeId);
   const kiosk = store && (store.kiosks || []).find(k => k.id === kioskId);
   if (!kiosk) return;
-  if (!confirm(`Remove kiosk "${kiosk.computerName}" from "${store.name}"?`)) return;
+  if (!await evoConfirm(`Remove kiosk "${kiosk.computerName}" from "${store.name}"?`)) return;
   store.kiosks    = (store.kiosks || []).filter(k => k.id !== kioskId);
   store.updatedAt = Date.now();
   companies[cidx].updatedAt = Date.now();
@@ -2399,11 +2402,11 @@ async function sendToKiosk() {
   if (!kiosk || !store.tpi || !store.tpi.host) return;
 
   const text = buildINI();
-  if (!confirm(`Send this config to kiosk "${kiosk.computerName}" at ${store.tpi.host}?\n\nThis OVERWRITES the kiosk's live backend configuration.`)) return;
+  if (!await evoConfirm(`Send this config to kiosk "${kiosk.computerName}" at ${store.tpi.host}?\n\nThis OVERWRITES the kiosk's live backend configuration.`)) return;
 
   let pass = _tpiPass[activeStoreId];
   if (!pass) {
-    pass = prompt(`Password for "${store.tpi.user || 'user'}" at ${store.tpi.host}:`);
+    pass = await evoPrompt(`Password for "${store.tpi.user || 'user'}" at ${store.tpi.host}:`, { password: true });
     if (pass === null) return;
     _tpiPass[activeStoreId] = pass;
   }
@@ -2425,7 +2428,7 @@ async function sendToKiosk() {
     const data = await res.json();
     if (!data.ok) {
       if (/credential/i.test(data.err || '')) delete _tpiPass[activeStoreId];
-      alert('Could not send config: ' + (data.err || 'unknown error'));
+      evoAlert('Could not send config: ' + (data.err || 'unknown error'));
       return;
     }
     // Sync local copy to what the server now reports (source of truth)
@@ -2444,9 +2447,9 @@ async function sendToKiosk() {
     status.textContent = data.verified ? '✓ Sent to kiosk' : '⚠ Sent (verify manually)';
     status.classList.add('show');
     setTimeout(() => { status.classList.remove('show'); status.textContent = '✓ Saved'; }, 3000);
-    if (!data.verified) alert('The config was sent, but the read-back did not match exactly. Please verify on the kiosk.');
+    if (!data.verified) evoAlert('The config was sent, but the read-back did not match exactly. Please verify on the kiosk.');
   } catch (e) {
-    alert('Connection error — is the EVO Assist server running?');
+    evoAlert('Connection error — is the EVO Assist server running?');
   } finally {
     btn.disabled = false;
     btn.textContent = orig;
@@ -2481,7 +2484,7 @@ async function exportINI() {
       loadINIText(freshText, savedIdx);
     } catch(e) {
       if (e.name === 'NotAllowedError') {
-        alert('Write permission denied — grant access to save the file.');
+        evoAlert('Write permission denied — grant access to save the file.');
       } else {
         downloadINI(text, filename);
       }
@@ -3066,7 +3069,7 @@ document.getElementById('diff-filter-btn').addEventListener('click', () => {
 
 function runComparison() {
   if (!_cmpAContent || !_cmpBContent) {
-    alert('Please select two sources (companies or .ini files) to compare.');
+    evoAlert('Please select two sources (companies or .ini files) to compare.');
     return;
   }
   // Parse in an isolated idCounter scope so editor state is not disturbed

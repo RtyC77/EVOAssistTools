@@ -7,6 +7,9 @@
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <link rel="stylesheet" href="theme.css">
   <link rel="stylesheet" href="style.css">
+  <!-- Zodiac buttons and in-page dialogs: after the page <style> on purpose (see ui.css) -->
+  <link rel="stylesheet" href="ui.css">
+  <script src="dialog.js"></script>
 </head>
 <body>
 
@@ -66,14 +69,14 @@
             <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
             <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
           </svg>
-          <span>Continuar com Google</span>
+          <span>Continue with Google</span>
         </button>
         <!-- Google's own button is laid invisibly over ours so the click opens Google's sign-in -->
         <div class="google-btn-overlay" id="google-btn"></div>
       </div>
       <p class="google-hint">Only @lanevo.com.br Google accounts</p>
       <p class="google-hint" id="google-cert-hint" style="display:none">
-        First time on this PC? <a href="EVO-ASSIST-CA.cer" download>Install the certificate</a>
+        The button opens the secure address. First time on this PC? <a href="EVO-ASSIST-CA.cer" download>Install the certificate</a>
         (open it &rarr; Install Certificate &rarr; Current User &rarr; Trusted Root Certification Authorities), then click the button above.
       </p>
     </div>

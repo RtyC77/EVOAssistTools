@@ -354,7 +354,7 @@ function cameFromInsideApp() {
   catch { return false; }
 }
 
-// The "Continuar com Google" button is always shown. When the server has a
+// The "Continue with Google" button is always shown. When the server has a
 // Client ID and the page is on https/localhost, Google's real button is laid
 // invisibly over ours (Google doesn't allow starting its sign-in from a custom
 // button), so the click opens Google's account picker. Otherwise a click just
@@ -379,7 +379,17 @@ async function initGoogleSignIn(onResult) {
 
   // Google only accepts https:// (with a domain name) or localhost origins.
   // On the plain-http LAN address, the button jumps to the server's secure one.
-  if (!window.isSecureContext) {
+  // Google rejects any origin not listed in the Client (Error 400:
+  // origin_mismatch). Only two are registered: http://localhost:<port> and the
+  // server's secure sslip.io address. Any other way of opening the site
+  // (127.0.0.1, the bare IP, the PC name) is sent to the secure address.
+  const port        = location.port || (location.protocol === 'https:' ? '443' : '80');
+  const localOrigin = 'http://localhost:' + port;
+  let   secureOrig  = '';
+  try { secureOrig = cfg && cfg.secureUrl ? new URL(cfg.secureUrl).origin : ''; } catch {}
+  const registered  = location.origin === localOrigin || (secureOrig && location.origin === secureOrig);
+
+  if (!window.isSecureContext || !registered) {
     if (cfg && cfg.secureUrl) {
       goSecure = cfg.secureUrl + location.pathname;
       const hint = document.getElementById('google-cert-hint');

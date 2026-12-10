@@ -5,23 +5,11 @@
 
 html, body {
   height: 100%;
-  font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font-family: var(--font);
   background: var(--bg);
   color: var(--text);
 }
 
-/* ── BACKGROUND GRID ─────────────────────────────────────────────────────── */
-body::before {
-  content: '';
-  position: fixed;
-  inset: 0;
-  background-image:
-    linear-gradient(rgba(220,53,69,.04) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(220,53,69,.04) 1px, transparent 1px);
-  background-size: 48px 48px;
-  pointer-events: none;
-  z-index: 0;
-}
 
 /* ── CENTER WRAPPER ──────────────────────────────────────────────────────── */
 .page {
@@ -49,7 +37,7 @@ body::before {
   content: '';
   position: absolute;
   inset: -30px -50px;
-  background: radial-gradient(ellipse, rgba(220,53,69,.15) 0%, transparent 70%);
+  background: none;
   pointer-events: none;
 }
 
@@ -58,11 +46,11 @@ body::before {
   font-weight: 900;
   letter-spacing: -3px;
   line-height: 1;
-  background: linear-gradient(135deg, #f1707d 0%, #dc3545 55%, #b02a37 100%);
+  background: linear-gradient(135deg, var(--accent-lt) 0%, var(--accent) 55%, var(--accent-h) 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
-  filter: drop-shadow(0 0 24px rgba(220,53,69,.5));
+  
 }
 
 .logo-divider {
@@ -91,7 +79,7 @@ body::before {
   height: 4px;
   border-radius: 50%;
   background: var(--accent);
-  box-shadow: 0 0 8px var(--accent);
+  box-shadow: none;
 }
 
 .logo-assist {
@@ -109,9 +97,9 @@ body::before {
   max-width: 480px;
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 6px;
+  border-radius: var(--r-4);
   padding: 36px 36px 32px;
-  box-shadow: 0 24px 64px rgba(0,0,0,.5), 0 0 0 1px rgba(220,53,69,.08);
+  box-shadow: var(--sh-4);
 }
 
 .card-header {
@@ -137,7 +125,7 @@ body::before {
   align-items: flex-start;
   gap: 8px;
   padding: 10px 14px;
-  border-radius: 6px;
+  border-radius: var(--r-2);
   font-size: 12px;
   line-height: 1.5;
   margin-bottom: 20px;
@@ -146,13 +134,13 @@ body::before {
 .error-box {
   background: var(--error-bg);
   border: 1px solid var(--error-border);
-  color: #fca5a5;
+  color: var(--red);
 }
 
 .success-box {
   background: var(--success-bg);
   border: 1px solid var(--success-border);
-  color: #86efac;
+  color: var(--green);
 }
 
 /* shake animation */
@@ -187,9 +175,10 @@ body::before {
 
 .field input {
   width: 100%;
-  background: var(--surface2);
+  background: var(--surface);
+  box-shadow: var(--sh-inset);
   border: 1px solid var(--border);
-  border-radius: 6px;
+  border-radius: var(--r-2);
   padding: 10px 14px;
   font-size: 13px;
   color: var(--text);
@@ -201,7 +190,7 @@ body::before {
 
 .field input:focus {
   border-color: var(--accent);
-  box-shadow: 0 0 0 3px rgba(220,53,69,.15);
+  box-shadow: var(--ring);
 }
 
 /* Input with toggle button */
@@ -254,7 +243,7 @@ body::before {
   background: var(--accent);
   color: #fff;
   border: none;
-  border-radius: 6px;
+  border-radius: var(--r-2);
   font-size: 14px;
   font-weight: 600;
   cursor: pointer;
@@ -264,14 +253,14 @@ body::before {
   justify-content: center;
   gap: 8px;
   transition: background .15s, transform .1s, box-shadow .15s;
-  box-shadow: 0 4px 14px rgba(220,53,69,.35);
+  box-shadow: var(--sh-3);
   min-height: 42px;
 }
 
 .btn-primary:hover {
   background: var(--accent-h);
   transform: translateY(-1px);
-  box-shadow: 0 6px 20px rgba(220,53,69,.45);
+  box-shadow: var(--sh-3);
 }
 
 .btn-primary:active { transform: translateY(0); }
@@ -329,17 +318,17 @@ body::before {
   justify-content: center;
   gap: 12px;
   padding: 10px 16px;
-  background: #1e2535;
-  color: #e9ecef;
-  border: 1px solid rgba(255,255,255,.12);
-  border-radius: 10px;
+  background: var(--surface2);
+  color: var(--text-2);
+  border: 1px solid var(--border);
+  border-radius: var(--r-4);
   font-size: 15px;
   font-weight: 600;
   cursor: pointer;
   transition: background .15s, border-color .15s;
 }
 .btn-google:hover,
-.google-btn-wrap:hover .btn-google { background: #252e42; border-color: rgba(255,255,255,.22); }
+.google-btn-wrap:hover .btn-google { background: var(--surface2); border-color: var(--border-h); }
 .btn-google .g-logo { width: 20px; height: 20px; flex-shrink: 0; }
 .btn-google:disabled { opacity: .6; cursor: wait; }
 
@@ -383,7 +372,7 @@ body::before {
   padding: 0;
   transition: color .15s;
 }
-.link-btn:hover { color: #f5a3ab; text-decoration: underline; }
+.link-btn:hover { color: var(--accent-lt); text-decoration: underline; }
 
 /* ── RESPONSIVE ──────────────────────────────────────────────────────────── */
 @media (max-width: 520px) {

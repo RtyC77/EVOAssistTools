@@ -14,90 +14,125 @@
 
 @layer tokens, base, motion, components, responsive;
 
+/* Open Sans (font.family.primary). Helvetica and Arial take over offline. */
+@import url('https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700&display=swap');
+
 /* ─── TOKENS ──────────────────────────────────────────────────────────────── */
+/* Zodiac design tokens (Sacoa Playcard Zodiac console, Bootstrap 3 look).
+   Spec name → CSS variable. Page CSS must use these variables, never raw hex.
+     color.text.primary   #333333 → --text
+     color.text.secondary #777777 → --muted   (darkened to #666 so it passes
+                                    WCAG AA 4.5:1 on surface.strong #f0f0f0)
+     color.text.tertiary  #337ab7 → --accent  (links, primary actions)
+     color.text.inverse   #31708f → --info    (headings, info text)
+     color.surface.base   #000000 → not used: every bar stays light, like the Zodiac dashboard
+     color.surface.muted  #ffffff → --surface (panels, cards, inputs)
+     color.surface.raised #5cb85c → --raised  (confirm / success fills)
+     color.surface.strong #f0f0f0 → --bg      (page background)
+     color.border.default #dddddd → --border           */
 @layer tokens {
-  :root {
-    /* Surfaces — a single dark ramp, deepest first */
-    --bg:            #000000;   /* color.surface.base  */
-    --bg-2:          #000000;
-    --surface:       #212529;   /* color.surface.muted */
-    --surface2:      #2b3035;
-    --surface3:      #343a40;
+  :root, .zd-light {
+    /* Surfaces */
+    --bg:            #f0f0f0;   /* color.surface.strong */
+    --bg-2:          #f0f0f0;
+    --surface:       #ffffff;   /* color.surface.muted  */
+    --surface2:      #f7f7f7;
+    --surface3:      #eeeeee;
 
-    /* Lines. Derived from the surface ramp so they stay in family. */
-    --border:        #343a40;
-    --border-h:      #495057;
-    --border-strong: #6c757d;
+    /* Lines */
+    --border:        #dddddd;   /* color.border.default */
+    --border-h:      #cccccc;
+    --border-strong: #adadad;
 
-    /* Text — 4 steps, high to low emphasis */
-    --text:          #ffffff;   /* color.text.primary   */
-    --text-2:        #dee2e6;   /* color.text.secondary */
-    --muted:         #adb5bd;
-    --subtle:        #868e96;   /* >= 4.5:1 on both base and muted surfaces */
+    /* Text: every step passes 4.5:1 on #ffffff and on #f0f0f0 */
+    --text:          #333333;   /* color.text.primary */
+    --text-2:        #555555;
+    --muted:         #666666;   /* color.text.secondary, AA-corrected */
+    --subtle:        #666666;
 
-    /* Brand: Sacoa red (color.text.tertiary). White text on it is 4.5:1. */
-    --accent:        #dc3545;
-    --accent-h:      #e35d6a;
-    --accent-lt:     #f1707d;
+    /* Primary: Zodiac link blue. White text on it is 4.5:1. */
+    --accent:        #337ab7;   /* color.text.tertiary */
+    --accent-h:      #286090;
+    --accent-lt:     #23527c;   /* accent as text on light surfaces */
     --accent-ink:    #ffffff;
-    --focus:         #ffffff;   /* focus ring must stay visible on any surface */
+    --focus:         #337ab7;
 
-    /* Semantic */
-    --success:       #22c55e;
-    --green:         #22c55e;
-    --warning:       #fb923c;
-    --orange:        #fb923c;
-    --error:         #ff6b6b;   /* lighter than the brand red so errors never read as primary actions */
-    --red:           #ff6b6b;
-    --yellow:        #fbbf24;
-    --info:          #38bdf8;
+    /* Semantic. Plain names are AA-safe text colours; *-fill are solid fills. */
+    --raised:        #5cb85c;   /* color.surface.raised */
+    --raised-h:      #449d44;
+    --raised-strong: #398439;   /* filled success buttons: white text passes 4.5:1 */
+    --raised-strong-h: #2d6a2d;
+    --success:       #3c763d;
+    --green:         #3c763d;
+    --warning:       #8a6d3b;
+    --orange:        #8a6d3b;
+    --warning-fill:  #f0ad4e;
+    --error:         #a94442;
+    --red:           #a94442;
+    --danger-fill:   #d9534f;
+    --yellow:        #8a6d3b;
+    --info:          #31708f;   /* color.text.inverse */
 
-    /* Tinted washes. color-mix() derives them from the source colour instead
-       of hard-coding a dozen rgba() values that drift out of sync. */
-    --accent-glow:   rgba(220, 53, 69, .25);
-    --accent-glow:   color-mix(in srgb, var(--accent) 26%, transparent);
-    --accent-wash:   color-mix(in srgb, var(--accent) 12%, transparent);
-    --accent-edge:   color-mix(in srgb, var(--accent) 34%, transparent);
-    --success-bg:    color-mix(in srgb, var(--success) 11%, transparent);
-    --success-border:color-mix(in srgb, var(--success) 30%, transparent);
-    --error-bg:      color-mix(in srgb, var(--error) 11%, transparent);
-    --error-border:  color-mix(in srgb, var(--error) 30%, transparent);
-    --warning-bg:    color-mix(in srgb, var(--warning) 12%, transparent);
-    --warning-border:color-mix(in srgb, var(--warning) 32%, transparent);
+    --accent-glow:   rgba(51, 122, 183, .25);
+    --accent-wash:   #e8f1f8;
+    --accent-edge:   #a6c6e2;
+    --success-bg:    #dff0d8;
+    --success-border:#d6e9c6;
+    --error-bg:      #f2dede;
+    --error-border:  #ebccd1;
+    --warning-bg:    #fcf8e3;
+    --warning-border:#faebcc;
+    --info-bg:       #d9edf7;
+    --info-border:   #bce8f1;
+    --hover-wash:    rgba(0, 0, 0, .04);
+    --overlay:       rgba(0, 0, 0, .5);
 
-    /* Spacing — 4px base */
-    --s-1: 6px;  --s-2: 6px;  --s-3: 12px; --s-4: 16px;
-    --s-5: 20px; --s-6: 24px; --s-8: 32px; --s-10: 40px;
+    /* Top bars: white with a bottom border, like the Zodiac dashboard */
+    --nav-bg:        #ffffff;
+    --nav-text:      #333333;
+    --nav-muted:     #666666;
+    --nav-border:    #dddddd;
 
-    /* Radii: radius.xs = 6px is the system radius; larger steps are for
-       containers only. */
-    --r-1: 6px; --r-2: 6px; --r-3: 6px; --r-4: 8px; --r-5: 12px; --r-full: 999px;
+    /* Typography */
+    --font:    "Open Sans", Helvetica, Arial, sans-serif;  /* font.family.stack */
+    --fs-xs: 11px; --fs-sm: 11.9px; --fs-md: 12px; --fs-lg: 14px;
+    --fs-xl: 16px; --fs-2xl: 18px; --fs-3xl: 24px;
+    --lh-base: 20px;
 
-    /* Elevation */
-    --sh-1: 0 1px 2px rgba(0,0,0,.28);
-    --sh-2: 0 2px 8px rgba(0,0,0,.34);
-    --sh-3: 0 8px 24px rgba(0,0,0,.42);
-    --sh-4: 0 18px 48px rgba(0,0,0,.55);
-    --ring: 0 0 0 3px var(--accent-glow);
+    /* Spacing: space.1–8 */
+    --sp-1: 1px; --sp-2: 2px; --sp-3: 5px; --sp-4: 6px;
+    --sp-5: 8px; --sp-6: 10px; --sp-7: 12px; --sp-8: 15px;
+    /* Older names still used by page CSS, mapped onto the Zodiac scale */
+    --s-1: 5px;  --s-2: 8px;  --s-3: 10px; --s-4: 15px;
+    --s-5: 20px; --s-6: 24px; --s-8: 30px; --s-10: 40px;
 
-    /* Motion. Durations are deliberately short — this is a tool people use all
-       day, not a landing page. The spring easing is what makes a 180ms move
-       read as responsive rather than merely fast. */
-    --t-fast:   150ms;   /* motion.duration.instant */
+    /* Radii: radius.xs / radius.sm for controls; 6px dialogs, 8px panels and cards (Zodiac dashboard panels) */
+    --r-1: 3px; --r-2: 4px; --r-3: 6px; --r-4: 8px; --r-5: 8px; --r-full: 999px;
+
+    /* Elevation: shadow.1–3, then Bootstrap's dropdown and modal depths */
+    --sh-1: inset 0 1px 0 rgba(255,255,255,.15), 0 1px 1px rgba(0,0,0,.075);
+    --sh-2: inset 0 1px 0 rgba(255,255,255,.15), 0 1px 5px rgba(0,0,0,.075);
+    --sh-3: 0 6px 12px rgba(0,0,0,.175);
+    --sh-4: 0 5px 15px rgba(0,0,0,.5);
+    --sh-inset: inset 0 1px 1px rgba(0,0,0,.075);
+    --ring: inset 0 1px 1px rgba(0,0,0,.075), 0 0 8px rgba(102,175,233,.6);
+
+    /* Motion: motion.duration.instant */
+    --t-fast:   150ms;
     --t-base:   150ms;
-    --t-slow:   240ms;
-    --ease:     cubic-bezier(.4, 0, .2, 1);
-    --ease-out: cubic-bezier(.16, 1, .3, 1);
-    --spring:   cubic-bezier(.34, 1.56, .64, 1);
+    --t-slow:   150ms;
+    --ease:     ease-in-out;
+    --ease-out: ease-out;
+    --spring:   ease-out;
 
     /* Layout */
     --panel-w:  220px;
     --tree-w:   316px;
-    --header-h: 48px;
+    --header-h: 50px;
 
-    color-scheme: dark;
+    color-scheme: light;
     accent-color: var(--accent);
-    interpolate-size: allow-keywords;  /* lets height animate to/from auto */
+    interpolate-size: allow-keywords;
   }
 }
 
@@ -108,7 +143,9 @@
   body {
     background: var(--bg-2);
     color: var(--text);
-    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    font-family: var(--font);
+    font-size: var(--fs-lg);
+    line-height: var(--lh-base);
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
   }

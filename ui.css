@@ -1,0 +1,147 @@
+/* ════════════════════════════════════════════════════════════════════════════
+   EVO ASSIST — Zodiac buttons and dialogs
+   ────────────────────────────────────────────────────────────────────────────
+   Buttons copy the Zodiac console (Bootstrap 3 theme): a top-to-bottom
+   gradient, a 1px darker border, 4px corners.
+     primary  blue    main action (Save, Open, Export)
+     success  green   finishing actions (Download, Send to kiosk)
+     danger   red     destructive actions (Delete, Remove)
+     warning  orange  Cancel, as in Zodiac's modals
+     default  white   everything else
+
+   This file is NOT layered and is linked after each page's <style>, so it
+   wins over page CSS. The selector lists below map each page's existing
+   button classes onto the five variants; `:not(#zd)` adds ID weight so the
+   skin also beats page rules such as `.nav-btn.primary:hover:not(:disabled)`.
+   Tabs, tool buttons and toggles are left out on purpose: they keep their own
+   selected state. New buttons should just use the .zd-btn classes.
+   ════════════════════════════════════════════════════════════════════════════ */
+
+/* ── shared shape ── */
+:is(.zd-btn,
+    .btn-primary, .btn-save-edit, .btn-save, .topbar-btn, #btn-show-add-form, #setup-open-btn, #export-btn,
+    .hdr-btn-primary, .nav-btn, .bx-btn-primary, .hdr-btn-green, .bx-btn-go, #send-kiosk-btn,
+    .btn-delete-user, #remove-nav-btn, .btn-log-action, .rp-btn, .btn-cancel-edit,
+    .btn-logs, .btn-tbl-action, .btn-mini, .btn-logout, .btn-tool, .btn-ghost, .btn-add-store, .btn-browse,
+    .setup-file-btn, .upload-btn, .hdr-btn-ghost, .layer-add-btn, .bx-btn-ghost, .btn-google,
+    .store-btn, .company-btn, .hist-btns .hdr-icon-btn, .evo-drawer-btn):not(#zd) {
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background-repeat: repeat-x;
+  font-family: var(--font);
+  cursor: pointer;
+  transition: background-position var(--t-fast) ease-out, box-shadow var(--t-fast) ease-out, opacity var(--t-fast);
+}
+:is(.zd-btn, button, .btn-browse):not(#zd):disabled { cursor: not-allowed; }
+
+/* ── variants ── */
+:is(.zd-btn-primary,
+    .btn-primary, .btn-save-edit, .btn-save, .topbar-btn:not(.ghost), #btn-show-add-form, #setup-open-btn, #export-btn,
+    .hdr-btn-primary, .nav-btn.primary, .bx-btn-primary):not(#zd) {
+  color: #fff;
+  background-color: #265a88;
+  background-image: linear-gradient(to bottom, #337ab7 0, #265a88 100%);
+  border-color: #245580;
+  text-shadow: 0 -1px 0 rgba(0,0,0,.2);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.15), 0 1px 1px rgba(0,0,0,.075);
+}
+:is(.zd-btn-success, .hdr-btn-green, .bx-btn-go, #send-kiosk-btn):not(#zd) {
+  color: #fff;
+  background-color: #2d6a2d;
+  /* Zodiac's #5cb85c→#419641 with white text is under 4.5:1; one shade darker keeps the look and passes AA */
+  background-image: linear-gradient(to bottom, #388038 0, #2d6a2d 100%);
+  border-color: #285e28;
+  text-shadow: 0 -1px 0 rgba(0,0,0,.2);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.15), 0 1px 1px rgba(0,0,0,.075);
+}
+:is(.zd-btn-danger, .btn-delete-user, #remove-nav-btn, .btn-log-action.danger, .rp-btn.danger,
+    .store-btn.danger-btn, .company-btn.danger-btn):not(#zd) {
+  color: #fff;
+  background-color: #b52b27;
+  /* #d9534f→#c12e2a darkened ~10% so white text passes AA */
+  background-image: linear-gradient(to bottom, #c9302c 0, #a72824 100%);
+  border-color: #96231f;
+  text-shadow: 0 -1px 0 rgba(0,0,0,.2);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.15), 0 1px 1px rgba(0,0,0,.075);
+}
+:is(.zd-btn-warning, .btn-cancel-edit):not(#zd) {
+  /* Zodiac's orange Cancel; dark text, because white on #f0ad4e is only 2:1 */
+  color: #3b2a07;
+  background-color: #eb9316;
+  background-image: linear-gradient(to bottom, #f0ad4e 0, #eb9316 100%);
+  border-color: #e38d13;
+  text-shadow: 0 1px 0 rgba(255,255,255,.25);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.15), 0 1px 1px rgba(0,0,0,.075);
+}
+:is(.zd-btn-default,
+    .btn-log-action:not(.danger), .rp-btn:not(.danger), .nav-btn:not(.primary), .topbar-btn.ghost,
+    .btn-logs, .btn-tbl-action, .btn-mini, .btn-logout, .btn-tool, .btn-ghost, .btn-add-store, .btn-browse,
+    .setup-file-btn, .upload-btn, .hdr-btn-ghost, .layer-add-btn, .bx-btn-ghost, .btn-google,
+    .store-btn:not(.danger-btn), .company-btn:not(.danger-btn), .hist-btns .hdr-icon-btn, .evo-drawer-btn):not(#zd) {
+  color: #333;
+  background-color: #e0e0e0;
+  background-image: linear-gradient(to bottom, #fff 0, #e0e0e0 100%);
+  border-color: #ccc;
+  text-shadow: 0 1px 0 #fff;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.15), 0 1px 1px rgba(0,0,0,.075);
+}
+/* ── states ── */
+:is(.zd-btn-primary, .zd-btn-success, .zd-btn-danger, .zd-btn-warning, .zd-btn-default,
+    .btn-primary, .btn-save-edit, .btn-save, .topbar-btn, #btn-show-add-form, #setup-open-btn, #export-btn,
+    .hdr-btn-primary, .nav-btn, .bx-btn-primary, .hdr-btn-green, .bx-btn-go, #send-kiosk-btn,
+    .btn-delete-user, #remove-nav-btn, .btn-log-action, .rp-btn, .btn-cancel-edit,
+    .btn-logs, .btn-tbl-action, .btn-mini, .btn-logout, .btn-tool, .btn-ghost, .btn-add-store, .btn-browse,
+    .setup-file-btn, .upload-btn, .hdr-btn-ghost, .layer-add-btn, .bx-btn-ghost, .btn-google,
+    .store-btn, .company-btn, .hist-btns .hdr-icon-btn, .evo-drawer-btn):not(#zd) {
+  &:hover:not(:disabled), .google-btn-wrap:hover > & { background-position: 0 -15px; filter: brightness(.96); }
+  &:active:not(:disabled), &[aria-expanded="true"] {
+    background-image: none;
+    box-shadow: inset 0 3px 5px rgba(0,0,0,.125);
+  }
+  &:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+  &:disabled { opacity: .65; box-shadow: none; filter: none; }
+}
+
+/* ── generic button (new code: <button class="zd-btn zd-btn-primary">) ── */
+.zd-btn:not(#zd) {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  min-height: 34px; padding: 6px 14px; font-size: 14px; font-weight: 400; line-height: 20px; white-space: nowrap;
+}
+.zd-btn:not(#zd) svg { width: 16px; height: 16px; fill: currentColor; flex-shrink: 0; }
+
+/* ══ DIALOG (dialog.js) — Zodiac modal: white, 6px corners, title bar, actions bottom right ══ */
+.zd-dialog:not(#zd) {
+  width: min(520px, calc(100vw - 32px)); max-height: calc(100vh - 48px); margin: auto; padding: 0;
+  border: 1px solid rgba(0,0,0,.2); border-radius: 6px; background: #fff; color: #333;
+  box-shadow: 0 5px 15px rgba(0,0,0,.5); font-family: var(--font); font-size: 14px; line-height: 20px;
+  overflow: auto;
+}
+.zd-dialog::backdrop { background: rgba(0,0,0,.5); }
+.zd-dialog[open] { animation: zd-dialog-in var(--t-fast) ease-out; }
+@keyframes zd-dialog-in { from { opacity: 0; transform: translateY(-12px); } }
+.zd-dialog-head:not(#zd) { display: flex; align-items: center; gap: 12px; padding: 15px 20px; border-bottom: 1px solid #e5e5e5; }
+.zd-dialog-head h2:not(#zd) { margin: 0; font-size: 18px; line-height: 26px; font-weight: 600; color: #333; overflow-wrap: anywhere; }
+.zd-dialog-icon { width: 28px; height: 28px; flex-shrink: 0; display: inline-flex; }
+.zd-dialog-icon svg { width: 100%; height: 100%; fill: currentColor; }
+.zd-tone-info    { color: #31708f; }
+.zd-tone-success { color: #3c763d; }
+.zd-tone-warning { color: #8a6d3b; }
+.zd-tone-error, .zd-tone-danger { color: #a94442; }
+.zd-dialog-body:not(#zd) { padding: 15px 20px; display: flex; flex-direction: column; gap: 12px; }
+.zd-dialog-body:not(#zd):has(.zd-dialog-msg[hidden]):has(.zd-dialog-field[hidden]) { display: none; }
+.zd-dialog-msg:not(#zd) { margin: 0; white-space: pre-line; overflow-wrap: anywhere; color: #333; }
+.zd-dialog-field { display: flex; flex-direction: column; gap: 6px; }
+.zd-dialog-field[hidden] { display: none; }
+.zd-dialog-label { font-weight: 700; overflow-wrap: anywhere; }
+.zd-dialog-input:not(#zd) {
+  width: 100%; height: 34px; padding: 6px 12px; font: inherit; color: #555; background: #fff;
+  border: 1px solid #ccc; border-radius: 4px; box-shadow: inset 0 1px 1px rgba(0,0,0,.075);
+}
+.zd-dialog-input:not(#zd):focus { outline: 0; border-color: #66afe9; box-shadow: inset 0 1px 1px rgba(0,0,0,.075), 0 0 8px rgba(102,175,233,.6); }
+.zd-dialog-foot:not(#zd) { display: flex; justify-content: flex-end; gap: 8px; padding: 15px 20px; border-top: 1px solid #e5e5e5; }
+.zd-dialog-foot .zd-btn:not(#zd)[hidden] { display: none; }
+@media (max-width: 480px) {
+  .zd-dialog-foot:not(#zd) { flex-direction: column; }
+  .zd-dialog-foot .zd-btn:not(#zd) { width: 100%; min-height: 44px; }
+}
+@media (prefers-reduced-motion: reduce) { .zd-dialog[open] { animation: none; } }

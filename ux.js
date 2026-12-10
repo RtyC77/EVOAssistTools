@@ -47,7 +47,7 @@
     'theme-builder.html': {
       bar: '#header',
       panels: [
-        { sel: '#toolbar',     side: 'left',  icon: '🧰', label: 'Tools' },
+        { sel: '#left-side',   side: 'left',  icon: '🧰', label: 'Tools & layers' },
         { sel: '#right-panel', side: 'right', icon: '⚙', label: 'Options' }
       ]
     }
@@ -167,37 +167,4 @@
   } else {
     init();
   }
-})();
-
-/* ════════════════════════════════════════════════════════════════════════════
-   BACKGROUND PARTICLES
-   Same effect as the Sacoa Central home: small glowing dots that rise through
-   the full viewport height and fade out. The layer sits behind all content
-   (z-index -1), so it shows wherever a page leaves its background exposed
-   and never intercepts a click. Skipped for reduced-motion users.
-   ════════════════════════════════════════════════════════════════════════════ */
-(function () {
-  var COUNT = 28;
-
-  function build() {
-    if (document.getElementById('evo-particles')) return;
-    try {
-      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    } catch (e) {}
-    var layer = document.createElement('div');
-    layer.id = 'evo-particles';
-    layer.setAttribute('aria-hidden', 'true');
-    for (var i = 0; i < COUNT; i++) {
-      var p = document.createElement('span');
-      p.className = 'evo-particle';
-      p.style.left = (Math.random() * 100).toFixed(1) + '%';
-      p.style.animationDelay = (-Math.random() * 12).toFixed(2) + 's';
-      p.style.animationDuration = (6 + Math.random() * 6).toFixed(2) + 's';
-      layer.appendChild(p);
-    }
-    document.body.insertBefore(layer, document.body.firstChild);
-  }
-
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', build);
-  else build();
 })();

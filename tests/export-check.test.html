@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Export check — tests</title>
+<style>
+  body { font: 13px system-ui, sans-serif; background: #111; color: #eee; margin: 16px; }
+  h1 { font-size: 16px; }
+  .ok { color: #4ade80; } .fail { color: #f87171; font-weight: 700; }
+  li { margin: 2px 0; } pre { white-space: pre-wrap; color: #aaa; margin: 2px 0 6px 18px; }
+</style>
+</head>
+<body>
+<h1>Export check — rule tests</h1>
+<p id="sum">Running…</p>
+<ol id="out"></ol>
+<script src="../export-check.js"></script>
+<script>
+/* Unit tests for export-check.js. Each case builds a small synthetic project
+   in the same MODEL shape theme-builder.html produces, runs the real rules on
+   it, and asserts on the issues. Nothing here touches the editor or storage.
+   Open via the dev server: /tests/export-check.test.html — results also land
+   in window.__results for automated runs. */
+const W = 1080, H = 1920, LH = 1.22;
+const FONTS = ['Arial', 'Georgia', 'Definitely Missing Font'];
+const _m = document.createElement('canvas').getContext('2d');
+
+function textFont(o) { return `${o.italic ? 'italic ' : ''}${o.bold ? 700 : 400} ${o.fsize}px "${o.font || 'Arial'}", Arial, sans-serif`; }
+function textLines(o) {                       // same algorithm as the editor
+  _m.font = textFont(o);
+  const out = [];
+  String(o.text || '').split('\n').forEach(par => {
+    let line = '';
+    par.split(' ').forEach(word => {
+      const t = line ? line + ' ' + word : word;
+      if (line && _m.measureText(t).width > o.w) { out.push(line); line = word; } else line = t;
+    });
+    out.push(line);
+  });
+  return out;
+}
+function layer(objects, opts) {
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const g = c.getContext('2d');
+  if (opts && opts.fill) { g.fillStyle = opts.fill; g.fillRect(0, 0, W, H); }
+  if (opts && opts.paint) { g.fillStyle = '#ff0000'; g.fillRect(100, 100, 50, 50); }
+  return { id: 'L' + Math.random().toString(36).slice(2, 6), name: (opts && opts.name) || 'Layer', visible: opts && opts.visible === false ? false : true,
+           opacity: 1, canvas: c, objects: objects || [] };
+}
+function render(sc, size) {
+  const c = document.createElement('canvas'); c.width = size ? size.w : W; c.height = size ? size.h : H;
+  const g = c.getContext('2d');
+  g.fillStyle = '#000'; g.fillRect(0, 0, c.width, c.height);
+  sc.layers.forEach(l => { if (!l.visible) return; g.drawImage(l.canvas, 0, 0);
+    l.objects.forEach(o => { g.fillStyle = o.fill || o.color || '#fff'; g.fillRect(o.x, o.y, o.w, o.h); }); });
+  return c;
+}
+function model(screens, extra) {
+  const langs = [...new Set(screens.map(s => s.lang))];
+  return Object.assign({
+    canvasW: W, canvasH: H, languages: langs.length ? langs : ['EN'],
+    steps: [{ id: 'start', name: 'Start Screen' }, { id: 'selection', name: 'Selection Screen' }],
+    screens, assets: {}, zipAvailable: true,
+    env: { renderScreen: sc => render(sc), textLines, textFont, lineHeight: LH, knownFonts: FONTS,
+           fontStack: n => `"${n}", Arial, sans-serif`, objName: o => o.name || o.text || o.kind, objKind: o => o.kind || 'button' },
+  }, extra || {});
+}
+function screen(layers, opts) {
+  opts = opts || {};
+  return { lang: opts.lang || 'EN', stepIdx: opts.stepIdx || 0, stepId: opts.stepId || 'start',
+           stepName: opts.stepName || 'Start Screen', included: opts.included !== false, layers };
+}
+const rect = (x, y, w, h, extra) => Object.assign({ id: 'o' + Math.random().toString(36).slice(2, 7), kind: 'rect', x, y, w, h, filled: true, fill: '#3366ff' }, extra || {});
+const codes = r => r.issues.map(i => i.code);
+function img(w, h, type) {
+  return new Promise(res => {
+    let src;
+    if (type === 'svg') src = 'data:image/svg+xml;base64,' + btoa(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><rect width="${w}" height="${h}" fill="red"/></svg>`);
+    else if (type === 'broken') src = 'data:image/png;base64,AAAAAAAA';
+    else { const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').fillRect(0, 0, w, h); src = c.toDataURL(); }
+    const im = new Image();
+    im.onload = im.onerror = () => res({ src, name: type === 'svg' ? 'logo.svg' : 'photo.png', img: im });
+    im.src = src;
+  });
+}
+const snapshotOf = m => JSON.stringify(m.screens.map(s => ({ i: s.included, l: s.layers.map(l => ({ v: l.visible, o: l.objects })) })));
+
+const results = [];
+async function test(name, fn) {
+  try { await fn(); results.push({ name, ok: true }); }
+  catch (e) { results.push({ name, ok: false, err: e.message }); }
+}
+function assert(cond, msg) { if (!cond) throw new Error(msg); }
+function has(r, code, sev) { const i = r.issues.find(x => x.code === code); assert(i, `expected ${code}, got [${codes(r)}]`); if (sev) assert(i.severity === sev, `${code} should be ${sev}, is ${i.severity}`); return i; }
+function hasNot(r, code) { assert(!codes(r).includes(code), `did not expect ${code}, got [${codes(r)}]`); }
+
+(async () => {
+  await test('1. clean project → no issues, PNGs verified at 1080×1920', async () => {
+    const m = model([screen([layer([], { paint: true }), layer([rect(100, 100, 300, 200)])])]);
+    const r = await ExportCheck.run(m);
+    assert(!r.failure, 'failure: ' + (r.failure && r.failure.message));
+    assert(r.issues.length === 0, 'issues: ' + codes(r));
+    assert(r.stats.verified === 1 && r.outputs['EN/start'].w === W && r.outputs['EN/start'].h === H, 'not verified');
+  });
+  await test('2. screen with no content → warning, not in ZIP', async () => {
+    const r = await ExportCheck.run(model([screen([layer([], { paint: true })]), screen([], { included: false, stepIdx: 1, stepId: 'selection' })]));
+    const i = has(r, 'SCREEN_EMPTY', 'warning');
+    assert(i.stepIdx === 1 && i.screenId === 'selection', 'wrong screen');
+    assert(r.counts.error === 0, 'should not be an error');
+  });
+  await test('2b. several empty screens in one language → one grouped warning naming them', async () => {
+    const r = await ExportCheck.run(model([screen([layer([], { paint: true })]),
+      screen([], { included: false, stepIdx: 1, stepId: 'selection', stepName: 'Selection Screen' }),
+      screen([], { included: false, stepIdx: 2, stepId: 'new-card', stepName: 'New Card Sale' })]));
+    const e = r.issues.filter(i => i.code === 'SCREEN_EMPTY');
+    assert(e.length === 1 && /2 screens/.test(e[0].message) && /New Card Sale/.test(e[0].details) && e[0].stepIdx === 1, JSON.stringify(e));
+  });
+  await test('3a. background only (solid colour) → info', async () => {
+    const r = await ExportCheck.run(model([screen([layer([], { fill: '#123456' })])]));
+    const i = has(r, 'SCREEN_BACKGROUND_ONLY', 'info');
+    assert(/#123456/.test(i.message), 'colour missing');
+  });
+  await test('3b. plain black, nothing drawn → warning (never an error)', async () => {
+    const r = await ExportCheck.run(model([screen([layer([], { fill: '#000000' })])]));
+    has(r, 'SCREEN_BLANK', 'warning'); assert(r.counts.error === 0, 'black must not be an error');
+  });
+  await test('3c. raster artwork without objects → no content issue', async () => {
+    const r = await ExportCheck.run(model([screen([layer([], { fill: '#000', paint: true })])]));
+    hasNot(r, 'SCREEN_BACKGROUND_ONLY'); hasNot(r, 'SCREEN_BLANK');
+  });
+  await test('4. element partially outside → warning with side + px', async () => {
+    const o = rect(1000, 100, 115, 50, { name: 'Logo' });
+    const r = await ExportCheck.run(model([screen([layer([o])])]));
+    const i = has(r, 'OUT_OF_BOUNDS_PARTIAL', 'warning');
+    assert(/right edge by 35 px/.test(i.message), i.message);
+    assert(i.elementId === o.id && !i.emphasis, 'element / emphasis');
+  });
+  await test('5. element completely outside → warning with emphasis', async () => {
+    const r = await ExportCheck.run(model([screen([layer([rect(1200, 100, 50, 50)])])]));
+    const i = has(r, 'OUT_OF_BOUNDS_FULL', 'warning'); assert(i.emphasis, 'needs emphasis');
+    assert(r.counts.error === 0, 'not blocking');
+  });
+  await test('5b. hidden layer / transparent object → not reported (not exported)', async () => {
+    const r = await ExportCheck.run(model([screen([layer([], { paint: true }), layer([rect(1200, 100, 50, 50)], { visible: false }), layer([rect(-500, 0, 50, 50, { alpha: 0 })])])]));
+    hasNot(r, 'OUT_OF_BOUNDS_FULL');
+  });
+  await test('5c. unfilled rect: stroke counts toward the bounds', async () => {
+    const r = await ExportCheck.run(model([screen([layer([rect(0, 0, 1080, 1920, { filled: false, lineWidth: 20 })])])]));
+    has(r, 'OUT_OF_BOUNDS_PARTIAL');
+  });
+  await test('6. rotation — the editor has no rotation; geometry = x/y/w/h (negative sizes normalised)', async () => {
+    const r = await ExportCheck.run(model([screen([layer([rect(50, 100, -100, 50)])])]));   // x0 = -50
+    const i = has(r, 'OUT_OF_BOUNDS_PARTIAL'); assert(/left edge by 50 px/.test(i.message), i.message);
+  });
+  await test('7. image enlarged 300% → warning; 175% → info; 120% → nothing', async () => {
+    const a = await img(200, 200);
+    const m = model([screen([layer([
+      { id: 'i1', kind: 'image', asset: 'a', x: 0, y: 0, w: 600, h: 600, name: 'big' },
+      { id: 'i2', kind: 'image', asset: 'a', x: 0, y: 700, w: 350, h: 350, name: 'mid' },
+      { id: 'i3', kind: 'image', asset: 'a', x: 0, y: 1100, w: 240, h: 240, name: 'ok' }])])], { assets: { a } });
+    const r = await ExportCheck.run(m);
+    const w = r.issues.filter(i => i.code === 'IMAGE_UPSCALED'), n = r.issues.filter(i => i.code === 'IMAGE_UPSCALED_MINOR');
+    assert(w.length === 1 && w[0].elementId === 'i1' && w[0].severity === 'warning', 'warning: ' + codes(r));
+    assert(n.length === 1 && n[0].elementId === 'i2' && n[0].severity === 'info', 'info: ' + codes(r));
+    assert(/300%/.test(w[0].message), w[0].message);
+  });
+  await test('7b. thresholds come from CONFIG', async () => {
+    const a = await img(200, 200), old = ExportCheck.CONFIG.imageUpscale.warning;
+    ExportCheck.CONFIG.imageUpscale.warning = 4;
+    try {
+      const r = await ExportCheck.run(model([screen([layer([{ id: 'i1', kind: 'image', asset: 'a', x: 0, y: 0, w: 600, h: 600 }])])], { assets: { a } }));
+      has(r, 'IMAGE_UPSCALED_MINOR', 'info'); hasNot(r, 'IMAGE_UPSCALED');
+    } finally { ExportCheck.CONFIG.imageUpscale.warning = old; }
+  });
+  await test('8. SVG image enlarged 500% → no resolution issue', async () => {
+    const a = await img(100, 100, 'svg');
+    const r = await ExportCheck.run(model([screen([layer([{ id: 'i1', kind: 'image', asset: 'a', x: 0, y: 0, w: 500, h: 500 }])])], { assets: { a } }));
+    hasNot(r, 'IMAGE_UPSCALED'); hasNot(r, 'IMAGE_UPSCALED_MINOR');
+  });
+  await test('9a. text: word wider than its box → TEXT_OVERFLOW_BOX (measured, not counted)', async () => {
+    const t = { id: 't1', kind: 'text', text: 'Supercalifragilistic', x: 100, y: 100, w: 120, h: 60, fsize: 48, font: 'Arial', color: '#fff' };
+    const r = await ExportCheck.run(model([screen([layer([t])])]));
+    has(r, 'TEXT_OVERFLOW_BOX', 'warning');
+    // many short words wrap fine → no issue
+    const t2 = Object.assign({}, t, { id: 't2', text: 'a b c d e f g h i j k l m n o p' });
+    const r2 = await ExportCheck.run(model([screen([layer([t2])])]));
+    hasNot(r2, 'TEXT_OVERFLOW_BOX');
+  });
+  await test('9b. centred text running past the screen edge → TEXT_CUT_BY_CANVAS', async () => {
+    const t = { id: 't1', kind: 'text', text: 'WELCOME TO THE ARCADE', x: 900, y: 100, w: 900, h: 60, fsize: 80, font: 'Arial', align: 'left', color: '#fff' };
+    const r = await ExportCheck.run(model([screen([layer([t])])]));
+    has(r, 'TEXT_CUT_BY_CANVAS', 'warning');
+  });
+  await test('9c. button label too long → squeezed; fits → nothing', async () => {
+    const b = { id: 'b1', x: 100, y: 100, w: 200, h: 80, radius: 10, fill: '#06f', text: 'Recarregar cartão agora', tcolor: '#fff', fsize: 40, fweight: '700' };
+    const r = await ExportCheck.run(model([screen([layer([b])])]));
+    has(r, 'BUTTON_TEXT_SQUEEZED', 'warning');
+    const r2 = await ExportCheck.run(model([screen([layer([Object.assign({}, b, { text: 'OK' })])])]));
+    hasNot(r2, 'BUTTON_TEXT_SQUEEZED');
+  });
+  await test('10a. image asset missing → blocking error', async () => {
+    const r = await ExportCheck.run(model([screen([layer([{ id: 'i1', kind: 'image', asset: 'gone', x: 0, y: 0, w: 100, h: 100 }])])]));
+    has(r, 'IMAGE_MISSING', 'error');
+  });
+  await test('10b. invalid image data → blocking error', async () => {
+    const a = await img(0, 0, 'broken');
+    const r = await ExportCheck.run(model([screen([layer([{ id: 'i1', kind: 'image', asset: 'a', x: 0, y: 0, w: 100, h: 100 }])])], { assets: { a } }));
+    has(r, 'IMAGE_INVALID', 'error');
+  });
+  await test('11. font not installed / unknown → warning (fallback exists), grouped per screen', async () => {
+    const t = n => ({ id: 't' + n, kind: 'text', text: 'Hi', x: 100, y: 100 * n, w: 300, h: 60, fsize: 40, font: 'Definitely Missing Font', color: '#fff' });
+    const r = await ExportCheck.run(model([screen([layer([t(1), t(2), Object.assign(t(3), { font: 'Comic Nonexistent' })])])]));
+    const fb = r.issues.filter(i => i.code === 'FONT_FALLBACK');
+    assert(fb.length === 1 && /2 elements/.test(fb[0].message), 'grouping: ' + codes(r));
+    has(r, 'FONT_UNKNOWN', 'warning');
+    const ok = await ExportCheck.run(model([screen([layer([Object.assign(t(1), { font: 'Arial' })])])]));
+    hasNot(ok, 'FONT_FALLBACK');
+  });
+  await test('12. warnings only → export allowed (no errors)', async () => {
+    const r = await ExportCheck.run(model([screen([layer([rect(1000, 0, 200, 50)])])]));
+    assert(r.counts.warning >= 1 && r.counts.error === 0, JSON.stringify(r.counts));
+  });
+  await test('13. blocking errors: nothing to export / no ZIP library / wrong PNG size', async () => {
+    const r = await ExportCheck.run(model([screen([], { included: false })]));
+    has(r, 'NOTHING_TO_EXPORT', 'error');
+    const r2 = await ExportCheck.run(model([screen([layer([], { paint: true })])], { zipAvailable: false }));
+    has(r2, 'ZIP_LIBRARY_MISSING', 'error');
+    const m3 = model([screen([layer([], { paint: true })])]);
+    m3.env.renderScreen = sc => render(sc, { w: 540, h: 960 });   // a renderer that ignored the export size
+    const r3 = await ExportCheck.run(m3);
+    has(r3, 'OUTPUT_SIZE', 'error'); assert(r3.stats.verified === 0, 'must not count as verified');
+    const m4 = model([screen([layer([], { paint: true })])]);
+    m4.env.renderScreen = () => { throw new Error('boom'); };
+    has(await ExportCheck.run(m4), 'RENDER_FAILED', 'error');
+  });
+  await test('14. several languages → each issue names its language; scope = enabled languages only', async () => {
+    const m = model([screen([layer([rect(1000, 0, 200, 50)])], { lang: 'EN' }), screen([layer([], { paint: true })], { lang: 'PT' })]);
+    const r = await ExportCheck.run(m);
+    const i = has(r, 'OUT_OF_BOUNDS_PARTIAL'); assert(i.language === 'EN', 'language');
+    assert(r.stats.included === 2 && r.outputs['PT/start'], 'PT not rendered');
+  });
+  await test('15. fix the problem, check again → issue gone', async () => {
+    const o = rect(1000, 0, 200, 50);
+    const m = model([screen([layer([o])])]);
+    has(await ExportCheck.run(m), 'OUT_OF_BOUNDS_PARTIAL');
+    o.x = 800;                                   // the user moves it back
+    const r = await ExportCheck.run(m);
+    assert(r.issues.length === 0, 'still: ' + codes(r));
+  });
+  await test('17. old project shape (no kind, no alpha, no opacity, no align) → checks run, no crash', async () => {
+    const legacy = { id: 'o1', x: 10, y: 10, w: 300, h: 100, radius: 12, fill: '#f00', text: 'START', tcolor: '#fff', fsize: 40, fweight: 'bold' };
+    const l = layer([legacy]); delete l.opacity;
+    const r = await ExportCheck.run(model([screen([l])]));
+    assert(!r.failure && r.issues.length === 0, 'issues: ' + codes(r) + (r.failure ? r.failure.message : ''));
+  });
+  await test('18. file names follow the convention; PNG header read for real size', async () => {
+    assert(ExportCheck.exportFileName({ lang: 'PT', stepId: 'card-amount' }) === 'PT/card-amount.png', 'name');
+    const c = document.createElement('canvas'); c.width = W; c.height = H;
+    const sz = await ExportCheck.readPngSize(await ExportCheck.canvasToPng(c));
+    assert(sz.w === W && sz.h === H, JSON.stringify(sz));
+    const m = model([screen([layer([], { paint: true })], { stepId: 'start' }), screen([layer([], { paint: true })], { stepId: 'start', stepIdx: 1 })]);
+    has(await ExportCheck.run(m), 'FILE_NAME_CONFLICT', 'error');
+  });
+  await test('★ the check never modifies the project', async () => {
+    const a = await img(100, 100);
+    const m = model([screen([layer([rect(1000, 0, 200, 50), { id: 'i1', kind: 'image', asset: 'a', x: 0, y: 0, w: 400, h: 400 },
+      { id: 't1', kind: 'text', text: 'Supercalifragilistic', x: 100, y: 100, w: 120, h: 60, fsize: 48, font: 'Arial' }])]),
+      screen([], { included: false, stepIdx: 1, stepId: 'selection' })], { assets: { a } });
+    const before = snapshotOf(m);
+    await ExportCheck.run(m);
+    assert(snapshotOf(m) === before, 'model changed');
+  });
+
+  const out = document.getElementById('out');
+  results.forEach(r => {
+    const li = document.createElement('li');
+    li.innerHTML = `<span class="${r.ok ? 'ok' : 'fail'}">${r.ok ? 'PASS' : 'FAIL'}</span> ${r.name}` + (r.err ? `<pre>${r.err}</pre>` : '');
+    out.appendChild(li);
+  });
+  const failed = results.filter(r => !r.ok).length;
+  document.getElementById('sum').innerHTML = failed ? `<span class="fail">${failed} of ${results.length} failed</span>` : `<span class="ok">All ${results.length} passed</span>`;
+  window.__results = { passed: results.length - failed, failed, results };
+})();
+</script>
+</body>
+</html>
