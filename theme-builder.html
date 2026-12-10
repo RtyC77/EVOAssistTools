@@ -940,11 +940,16 @@
     .bx-card:hover { border-color: var(--border-strong); box-shadow: var(--sh-2); }
     .bx-card input { position: absolute; opacity: 0; pointer-events: none; }
     .bx-card canvas { width: 100%; aspect-ratio: 9 / 16; height: auto; border-radius: var(--r-1); background: #000; display: block; }
-    .bx-card-name { font-size: 16px; font-weight: 700; }
+    .bx-card-name { font-size: 16px; font-weight: 700; display: inline-flex; align-items: center; gap: 8px; }
+    .bx-tag {
+      font-size: 12px; font-weight: 700; line-height: 1; padding: 4px 8px; border-radius: var(--r-2);
+      color: var(--info); background: var(--info-bg); border: 1px solid var(--info-border);
+    }
     .bx-card:has(input:checked) { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-glow); }
     .bx-card:has(input:focus-visible) { outline: 3px solid var(--focus); outline-offset: 2px; }
     .bx-check {
-      position: absolute; top: 18px; right: 18px; width: 32px; height: 32px; border-radius: 50%;
+      /* on the card corner, outside the preview, so it never covers the screen title */
+      position: absolute; top: -12px; right: -12px; z-index: 1; width: 32px; height: 32px; border-radius: 50%;
       background: var(--accent); color: #fff; display: none; align-items: center; justify-content: center; font-size: 18px; font-weight: 700;
       box-shadow: 0 0 0 3px #fff;
     }
@@ -2439,16 +2444,24 @@ function drawButtonObj(c, b, scale) {
       c.shadowColor = 'rgba(0,0,0,.45)';
       c.shadowBlur = 6 * scale; c.shadowOffsetY = 3 * scale;
     }
+    // tstroke: a dark outline under the label, so white text stays readable on a bright button
+    const put = (x, y, mw) => {
+      if (b.tstroke) {
+        c.lineJoin = 'round'; c.lineWidth = Math.max(1, b.fsize * 0.12 * scale); c.strokeStyle = b.tstroke;
+        c.strokeText(b.text, x, y, mw);
+        c.shadowColor = 'transparent';
+      }
+      c.fillText(b.text, x, y, mw);
+    };
     if (b.align === 'left') {
       c.textAlign = 'left';
-      c.fillText(b.text, b.x * scale, (b.y + b.h / 2) * scale, Math.max(1, b.w * scale));
+      put(b.x * scale, (b.y + b.h / 2) * scale, Math.max(1, b.w * scale));
     } else if (b.align === 'right') {
       c.textAlign = 'right';
-      c.fillText(b.text, (b.x + b.w) * scale, (b.y + b.h / 2) * scale, Math.max(1, b.w * scale));
+      put((b.x + b.w) * scale, (b.y + b.h / 2) * scale, Math.max(1, b.w * scale));
     } else {
       c.textAlign = 'center';
-      c.fillText(b.text, (b.x + b.w / 2) * scale, (b.y + b.h / 2) * scale,
-                 Math.max(1, (b.w - 30) * scale));
+      put((b.x + b.w / 2) * scale, (b.y + b.h / 2) * scale, Math.max(1, (b.w - 30) * scale));
     }
   }
   c.restore();
@@ -5577,12 +5590,19 @@ window.addEventListener('keydown', e => {
    both stay readable. Nothing here is a flat image: each screen becomes a
    Background raster + a "Theme UI" layer of normal objects, editable with Select.
 ═══════════════════════════════════════════ */
+// Blue comes first: it is the default kiosk look (marked "Default" in Basic mode).
+// band / zone (the notice strip and the bottom action area) are normally derived from bg; a preset
+// sets them only where the derived shade made the Cancel / Next buttons hard to see (WCAG 1.4.11, 3:1).
 const THEME_PRESETS = [
-  { id:'yellow', name:'Yellow',   light:true,  header:'#F5B800', bg:'#FFE27A', primary:['#27408B','#14245C'], accent:'#A34700', confirm:'#15803D', cancel:'#C62828', secondary:'#14213D' },
-  { id:'blue',   name:'Blue',     light:false, header:'#0B6FC4', bg:'#025392', primary:['#FFB000','#FF4A00'], accent:'#FFD600', confirm:'#0B7A33', cancel:'#C8102E', secondary:'#0A7FA6' },
-  { id:'red',    name:'Red',      light:false, header:'#B3122B', bg:'#7A0F1E', primary:['#FFC933','#FF8A00'], accent:'#FFD84D', confirm:'#0F7A36', cancel:'#2B040B', secondary:'#C23A52' },
-  { id:'green',  name:'Green',    light:false, header:'#0E7A3D', bg:'#0B5A32', primary:['#FFC933','#FF8A00'], accent:'#FFE14D', confirm:'#7CDB3F', cancel:'#C62828', secondary:'#097A4A' },
-  { id:'purple', name:'Purple',   light:false, header:'#6A1B9A', bg:'#3E1170', primary:['#FF7BC8','#F0409F'], accent:'#7DF9FF', confirm:'#0A7A3B', cancel:'#B71C1C', secondary:'#8E44D6' },
+  { id:'blue',   name:'Blue',     light:false, header:'#0B6FC4', bg:'#025392', primary:['#FFB000','#FF4A00'], accent:'#FFD600', confirm:'#0B7A33', cancel:'#C8102E', secondary:'#0A7FA6',
+    band:'#000C18', zone:'#00172B', isDefault:true },
+  { id:'yellow', name:'Yellow',   light:true,  header:'#F5B800', bg:'#FFE27A', primary:['#27408B','#14245C'], accent:'#A34700', confirm:'#15803D', cancel:'#C62828', secondary:'#14213D',
+    band:'#1B2A5E', zone:'#0F1A3D' },                                  // navy, like the START button
+  { id:'red',    name:'Red',      light:false, header:'#B3122B', bg:'#7A0F1E', primary:['#FFE066','#D99A00'], accent:'#FFD84D', confirm:'#0F7A36', cancel:'#6B6B6B', secondary:'#C23A52' },  // gold START, graphite Cancel
+  { id:'green',  name:'Green',    light:false, header:'#0E7A3D', bg:'#0B5A32', primary:['#E4F75A','#9BCB1E'], accent:'#FFE14D', confirm:'#7CDB3F', cancel:'#C62828', secondary:'#097A4A',
+    band:'#03190E', zone:'#021209' },  // lime START
+  { id:'purple', name:'Purple',   light:false, header:'#6A1B9A', bg:'#3E1170', primary:['#FF7BC8','#F0409F'], accent:'#7DF9FF', confirm:'#0A7A3B', cancel:'#B71C1C', secondary:'#8E44D6',
+    band:'#11051F', zone:'#0D0317' },
 ];
 
 /* ── colour maths ── */
@@ -5610,8 +5630,8 @@ function resolveTheme(p, over) {
   T.text       = L ? '#14161C' : '#FFFFFF';
   T.bgGlow     = lighten(c.bg, L ? .45 : .22);
   T.bgEdge     = darken(c.bg,  L ? .22 : .50);
-  T.band       = darken(c.bg,  L ? .22 : .72);
-  T.zone       = darken(c.bg,  L ? .32 : .55);
+  T.band       = c.band || darken(c.bg,  L ? .22 : .72);
+  T.zone       = c.zone || darken(c.bg,  L ? .32 : .55);
   T.bandText   = bestText(T.band);
   T.noteText   = contrastRatio(c.accent, T.band) >= 4.5 ? c.accent : T.bandText;
   T.headerText = bestText(c.header);
@@ -5699,6 +5719,9 @@ function tText(T, text, cx, cy, size, color, weight, opt) {
   });
 }
 
+// Outline for the white labels on main buttons: the darker end of the button, much darker
+function primaryOutline(T) { return darken(T.primary[1], .55); }
+
 function tBtn(T, x, y, w, h, text, s) {
   text = tr(text);
   const tc = s.tcolor || bestText(s.a, s.b || s.a);
@@ -5707,7 +5730,7 @@ function tBtn(T, x, y, w, h, text, s) {
     border: s.border, borderW: s.borderW || 4, gloss: !!s.gloss,
     radius: s.radius === undefined ? 24 : s.radius, shadow: s.shadow !== false,
     text, tcolor: tc, fsize: tFit(T, text, s.fsize || 44, 800, w - 48), fweight: 800, font: T.font || undefined,
-    tshadow: tc === '#FFFFFF'
+    tshadow: tc === '#FFFFFF', tstroke: s.tstroke || undefined
   });
 }
 
@@ -5717,6 +5740,49 @@ function tRect(x, y, w, h, fill, radius, o) {
     x, y, w, h, fill, radius: radius || 0,
     filled: o.filled !== false, lineWidth: o.lineWidth || 4, alpha: o.alpha === undefined ? 1 : o.alpha
   });
+}
+
+/* ── language flags on the start screen ──
+   One flag per language the kiosk offers, in a row centred in the bottom area: one flag sits in
+   the middle and the row grows evenly to both sides as languages are added (like the default
+   kiosk start screen). Painted into the Background raster, like the rest of the shell. */
+let _themeFlags = null;          // languages to show; null = the project's enabled languages
+const FLAG_SIZE = 118, FLAG_GAP = 48, FLAG_Y = 1756;
+function drawFlag(c, id, x, y, s) {
+  c.save();
+  // drop shadow, as on the kiosk art
+  c.shadowColor = 'rgba(0,0,0,.55)'; c.shadowBlur = 10; c.shadowOffsetX = 5; c.shadowOffsetY = 6;
+  c.beginPath(); c.roundRect(x, y, s, s, 16); c.fillStyle = '#000'; c.fill();
+  c.shadowColor = 'transparent';
+  c.clip();
+  if (id === 'PT') {                               // Brazil
+    c.fillStyle = '#009C3B'; c.fillRect(x, y, s, s);
+    c.fillStyle = '#FFDF00';
+    c.beginPath(); c.moveTo(x + s * .5, y + s * .14); c.lineTo(x + s * .92, y + s * .5);
+    c.lineTo(x + s * .5, y + s * .86); c.lineTo(x + s * .08, y + s * .5); c.closePath(); c.fill();
+    c.fillStyle = '#002776';
+    c.beginPath(); c.arc(x + s * .5, y + s * .5, s * .2, 0, Math.PI * 2); c.fill();
+    c.strokeStyle = '#FFFFFF'; c.lineWidth = s * .035;
+    c.beginPath(); c.arc(x + s * .5, y + s * .78, s * .3, Math.PI * 1.2, Math.PI * 1.8); c.stroke();
+  } else if (id === 'ES') {                        // Spain
+    c.fillStyle = '#AA151B'; c.fillRect(x, y, s, s);
+    c.fillStyle = '#F1BF00'; c.fillRect(x, y + s * .25, s, s * .5);
+  } else {                                         // English: United States
+    for (let i = 0; i < 13; i++) { c.fillStyle = i % 2 ? '#FFFFFF' : '#B22234'; c.fillRect(x, y + i * s / 13, s, s / 13 + .5); }
+    c.fillStyle = '#3C3B6E'; c.fillRect(x, y, s * .46, s * 7 / 13);
+    c.fillStyle = '#FFFFFF';
+    for (let r = 0; r < 4; r++) for (let k = 0; k < 4; k++) {
+      c.beginPath(); c.arc(x + s * (.07 + k * .105), y + s * (.075 + r * .125), s * .022, 0, Math.PI * 2); c.fill();
+    }
+  }
+  c.restore();
+}
+function paintLangFlags(c) {
+  const ids = (_themeFlags || langEnabled).filter(id => LANGS.some(l => l.id === id));
+  if (!ids.length) return;
+  const total = ids.length * FLAG_SIZE + (ids.length - 1) * FLAG_GAP;
+  let x = Math.round((CANVAS_W - total) / 2);
+  ids.forEach(id => { drawFlag(c, id, x, FLAG_Y, FLAG_SIZE); x += FLAG_SIZE + FLAG_GAP; });
 }
 
 /* ── the shell every screen shares (raster) ── */
@@ -5738,6 +5804,9 @@ function paintThemeShell(c, T, tall) {
 
   // header + its drop shadow
   c.fillStyle = T.header; c.fillRect(0, 0, CANVAS_W, 270);
+  // a light edge under the header: on most looks the header and the background are almost the same
+  // colour, and the shadow alone did not separate them
+  c.fillStyle = lighten(T.header, T.light ? .55 : .38); c.fillRect(0, 264, CANVAS_W, 6);
   const hs = c.createLinearGradient(0, 270, 0, 292);
   hs.addColorStop(0, 'rgba(0,0,0,.38)'); hs.addColorStop(1, 'rgba(0,0,0,0)');
   c.fillStyle = hs; c.fillRect(0, 270, CANVAS_W, 22);
@@ -5751,8 +5820,11 @@ function paintThemeShell(c, T, tall) {
 
 /* ── per-screen layouts (1080×1920, same geometry as the default kiosk) ── */
 function buildThemeStep(T, stepId) {
+  let paint = null;              // extra raster drawing for this screen (start screen: flags)
   const o = [], tall = ['fulfillment','finishing','thankyou'].includes(stepId);
-  const prim = { a: T.primary[0], b: T.primary[1], border: '#FFFFFF', gloss: true, radius: 40, fsize: 84 };
+  // Main buttons always get a white label, as on the kiosk art; the dark outline keeps it readable
+  const prim = { a: T.primary[0], b: T.primary[1], border: '#FFFFFF', gloss: true, radius: 40, fsize: 84,
+                 tcolor: '#FFFFFF', tstroke: primaryOutline(T) };
   const cancel  = { a: T.cancel,  b: darken(T.cancel, .25),  border: lighten(T.cancel, .35),  radius: 18, fsize: 42 };
   const confirm = { a: T.confirm, b: darken(T.confirm, .22), border: lighten(T.confirm, .35), radius: 18, fsize: 42 };
   const second  = { a: T.secondary, b: darken(T.secondary, .2), border: lighten(T.secondary, .35), radius: 18, fsize: 42 };
@@ -5783,6 +5855,7 @@ function buildThemeStep(T, stepId) {
       title(['GET YOUR', 'PLAYER CARD HERE']);
       ['PURCHASE', 'AND', 'RECHARGE'].forEach((t, i) => o.push(tText(T, t, 540, 490 + i * 100, 90, T.text, 800)));
       o.push(tBtn(T, 182, 958, 716, 274, 'START', Object.assign({}, prim, { fsize: 110 })));
+      paint = paintLangFlags;
       break;
     case 'selection':
       title(['PLEASE SELECT', 'YOUR CHOICE']);
@@ -5797,7 +5870,8 @@ function buildThemeStep(T, stepId) {
         const col = qc[i], n = i + 1, big = i === 0;
         o.push(tRect(x, y, w, 345, darken(col, .45), 24));
         o.push(tText(T, 'BUY', x + w / 2, y + 48, 64, bestText(darken(col, .45)), 700, { tshadow: false, w: w }));
-        o.push(tBtn(T, x, y + 95, w, 250, n + tr(n === 1 ? ' CARD' : ' CARDS'), { a: col, radius: 24, fsize: big ? 130 : 100, shadow: false }));
+        o.push(tBtn(T, x, y + 95, w, 250, n + tr(n === 1 ? ' CARD' : ' CARDS'), Object.assign({ a: col, radius: 24, fsize: big ? 130 : 100, shadow: false },
+          T.primary.includes(col) ? { tcolor: '#FFFFFF', tstroke: darken(col, .55) } : {})));
       });
       note(); acts([['cancel', 'CANCEL']]);
       break;
@@ -5810,7 +5884,7 @@ function buildThemeStep(T, stepId) {
       const ks = ['1','2','3','4','5','6','7','8','9','.','0','⌫'];
       ks.forEach((k, i) => {
         const x = 285 + (i % 3) * 174, y = 865 + Math.floor(i / 3) * 177;
-        o.push(tBtn(T, x, y, 162, 162, k, k === '⌫' ? Object.assign({}, key, { a: T.primary[0], b: T.primary[1], fsize: 90 }) : key));
+        o.push(tBtn(T, x, y, 162, 162, k, k === '⌫' ? Object.assign({}, key, { a: T.primary[0], b: T.primary[1], fsize: 90, tcolor: '#FFFFFF', tstroke: primaryOutline(T) }) : key));
       });
       note(); acts([['cancel', 'CANCEL'], ['confirm', 'NEXT']]);
       break;
@@ -5896,11 +5970,16 @@ function buildThemeStep(T, stepId) {
       status('Thank you for your purchase');
       break;
   }
-  return { objs: o, tall };
+  return { objs: o, tall, paint };
 }
 
 /* ── applying ── */
 let themeSel  = null;     // preset id currently applied
+// Bump THEME_REV whenever the presets or the screens they build change (colours, labels, flags…):
+// a project whose theme was applied with an older revision is re-applied by Basic mode, so the
+// final screens match the previews.
+const THEME_REV = 2;
+let themeRev = 0;         // THEME_REV the current screens were built with (0 = unknown / older)
 let themeOver = {};       // colour overrides from "Customize colors"
 let _themeTimer = null;
 
@@ -5918,6 +5997,7 @@ function applyThemeToStep(T, idx) {
   const spec = buildThemeStep(T, id);
   const bg   = makeLayer('Background', false);
   paintThemeShell(bg.ctx, T, spec.tall);
+  if (spec.paint) spec.paint(bg.ctx);
   const ui   = makeLayer('Theme UI', false);
   ui.objects = spec.objs;
   const st   = layersByStep[id];
@@ -5949,6 +6029,7 @@ async function applyTheme(opts) {
   });
   if (curLang !== home) switchLang(home, { quiet: true });
   _themeLang = 'EN';
+  if (all) themeRev = THEME_REV;
   syncCtx();
   loadStep(currentIdx);
   renderThemeReport(T);
@@ -5994,7 +6075,8 @@ function syncThemeControls() {
 function themeContrastPairs(T) {
   return [
     ['Title', T.headerText, [T.header]],
-    ['Main button', bestText(T.primary[0], T.primary[1]), T.primary],
+    // white label with a dark outline: what the eye reads against is the outline
+    ['Main button', '#FFFFFF', [primaryOutline(T)]],
     ['Confirm', bestText(T.confirm, darken(T.confirm, .22)), [T.confirm, darken(T.confirm, .22)]],
     ['Cancel', bestText(T.cancel, darken(T.cancel, .25)), [T.cancel, darken(T.cancel, .25)]],
     ['Keys', bestText(T.secondary, darken(T.secondary, .15)), [T.secondary, darken(T.secondary, .15)]],
@@ -6269,7 +6351,7 @@ function projectMeta() {
   return {
     v: 1, name: document.getElementById('proj-name').value.trim() || 'Untitled theme',
     langEnabled: langEnabled.slice(), curLang, currentIdx,
-    themeSel, themeOver: JSON.parse(JSON.stringify(themeOver)),
+    themeSel, themeOver: JSON.parse(JSON.stringify(themeOver)), themeRev,
     savedAt: Date.now()
   };
 }
@@ -6551,6 +6633,7 @@ async function loadProject() {
 
   themeSel   = meta.themeSel || null;
   themeOver  = meta.themeOver || {};
+  themeRev   = meta.themeRev || 0;
   currentIdx = Math.max(0, Math.min(STEPS.length - 1, meta.currentIdx || 0));
   document.getElementById('proj-name').value = meta.name || 'Untitled theme';
   _lastSaved = meta.savedAt || 0;
@@ -6679,6 +6762,7 @@ function bxPaintTheme(cv, T, stepId, lang) {
   const spec = (() => { const keep = _themeLang; _themeLang = lang || 'EN'; try { return buildThemeStep(T, stepId); } finally { _themeLang = keep; } })();
   c.setTransform(s, 0, 0, s, 0, 0);
   paintThemeShell(c, T, spec.tall);
+  if (spec.paint) { const keep = _themeFlags; _themeFlags = bx.langs; try { spec.paint(c); } finally { _themeFlags = keep; } }
   spec.objs.forEach(o => drawObject(c, o, 1));
   c.setTransform(1, 0, 0, 1, 0, 0);
 }
@@ -6706,8 +6790,8 @@ function bxRenderThemes() {
     lab.className = 'bx-card';
     lab.innerHTML = `<input type="radio" name="bx-theme" value="${p.id}" ${p.id === bx.theme ? 'checked' : ''}>` +
                     `<canvas width="270" height="480" aria-hidden="true"></canvas>` +
-                    `<span class="bx-card-name">${xcEsc(p.name)}</span><span class="bx-check" aria-hidden="true">✓</span>`;
-    lab.querySelector('input').setAttribute('aria-label', p.name + ' theme');
+                    `<span class="bx-card-name">${xcEsc(p.name)}${p.isDefault ? '<span class="bx-tag">Default</span>' : ''}</span><span class="bx-check" aria-hidden="true">✓</span>`;
+    lab.querySelector('input').setAttribute('aria-label', p.name + ' theme' + (p.isDefault ? ' (default)' : ''));
     lab.querySelector('input').addEventListener('change', () => {
       if (bx.theme !== p.id) bx.over = {};          // a new look starts from its own colours
       bx.theme = p.id;
@@ -6875,7 +6959,7 @@ function bxPaintLive() {
 async function bxCommit() {
   // Write the choices into the project, the same way Advanced mode does
   const hasContent = langEnabled.concat(bx.langs).some(l => STEPS.some(s => stepHasContent(s, storeOf(l))));
-  const sameAsApplied = !!themeSel && bx.theme === themeSel &&
+  const sameAsApplied = !!themeSel && bx.theme === themeSel && themeRev === THEME_REV &&
     JSON.stringify(bx.over) === JSON.stringify(themeOver) && bx.langs.join() === langEnabled.join();
   if (sameAsApplied) return true;
   if (hasContent && !bx.applied &&

@@ -11,7 +11,7 @@
 //   PATCH — fixes and small adjustments
 // ─────────────────────────────────────────────────────────────────────────────
 
-var EVO_VERSION = '2.8.2';
+var EVO_VERSION = '2.10.1';
 var EVO_BUILD   = '2026-12-09';
 
 (function () {
