@@ -932,30 +932,48 @@
     #tb-busy-bar { display: block; height: 100%; width: 0; background: var(--accent); transition: width .12s ease; }
     @media (prefers-reduced-motion: reduce) { #tb-busy .evo-spinner { animation-duration: 2s; } }
 
-    /* ── BASIC MODE: a 5-step assistant ── */
+    /* ── BASIC MODE: a 6-step assistant ── */
     #basic-mode {
       flex: 1; min-height: 0; overflow: auto; background: var(--bg);
+      scrollbar-gutter: stable;      /* a page that grows (a warning, an open section) must not shift sideways */
       font-family: var(--font); font-size: 16px; line-height: 1.5; color: var(--text);
     }
-    .bx-wrap { max-width: 1100px; margin: 0 auto; padding: 20px 24px 0; min-height: 100%; display: flex; flex-direction: column; }
-    .bx-steps { list-style: none; display: flex; gap: 8px; margin-bottom: 20px; counter-reset: none; }
+    .bx-wrap { max-width: 1100px; margin: 0 auto; padding: 20px 24px 0; min-height: calc(100% - 43px); display: flex; flex-direction: column; }
+    /* The step bar: a slim strip stuck to the line under the top bar, steps as compact tabs
+       separated by chevrons, the progress line as its bottom edge. It is the navigation:
+       any step can be clicked, back or forward (there is no Next button), and the step
+       after the current one is marked so the way on is always visible. */
+    .bx-stepbar { position: sticky; top: 0; z-index: 20; background: var(--surface); border-bottom: 1px solid var(--border); }
+    .bx-steps {
+      list-style: none; display: flex; align-items: stretch; justify-content: center; gap: 2px;
+      max-width: 1100px; margin: 0 auto; padding: 0 24px; overflow-x: auto; scrollbar-width: none;
+    }
     .bx-steps li {
-      flex: 1; display: flex; align-items: center; gap: 10px; padding: 10px 14px; font-size: 14px; font-weight: 600;
-      color: var(--muted); background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-4);
+      position: relative; display: flex; align-items: center; gap: 7px; padding: 0 12px; min-height: 40px;
+      font-size: 13px; font-weight: 600; white-space: nowrap; color: var(--muted);
     }
+    .bx-steps li + li::before { content: '›'; position: absolute; left: -4px; color: var(--border-strong); font-size: 16px; font-weight: 400; }
     .bx-num {
-      width: 28px; height: 28px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
-      background: var(--surface3); color: var(--text-2); font-size: 14px;
+      width: 20px; height: 20px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+      background: var(--surface3); color: var(--text-2); font-size: 11px; font-weight: 700;
     }
-    .bx-steps li[aria-current="step"] { color: var(--text); border-color: var(--accent); box-shadow: inset 0 -3px 0 var(--accent); }
+    .bx-steps li[aria-current="step"] { color: var(--text); }
     .bx-steps li[aria-current="step"] .bx-num { background: var(--accent); color: #fff; }
     .bx-steps li.done { color: var(--success); }
     .bx-steps li.done .bx-num { background: var(--success-bg); color: var(--success); }
-    /* finished steps take you back; steps ahead can only be reached with Next */
-    .bx-steps li.done { cursor: pointer; transition: border-color .15s ease, background .15s ease; }
-    .bx-steps li.done:hover { border-color: var(--success); background: var(--success-bg); }
-    .bx-steps li.done:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
-    .bx-steps li.ahead { cursor: not-allowed; }
+    .bx-steps li[role="button"] { cursor: pointer; border-radius: var(--r-2); transition: background .15s ease, color .15s ease; }
+    .bx-steps li[role="button"]:hover { background: var(--surface3); color: var(--text); }
+    .bx-steps li.done[role="button"]:hover { background: var(--success-bg); color: var(--success); }
+    .bx-steps li[role="button"]:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+    .bx-steps li.next { color: var(--accent-lt); }
+    .bx-steps li.next .bx-num { background: none; color: var(--accent-lt); box-shadow: inset 0 0 0 1.5px var(--accent-lt); }
+    .bx-steps li.next .bx-lbl::after { content: ' →'; }
+    .bx-steps li.next:hover { background: var(--accent-glow); color: var(--accent-lt); }
+    .bx-steps li[aria-disabled="true"] { cursor: not-allowed; opacity: .55; }
+    /* the progress line ends at the current step, so it also shows where you are */
+    .bx-progress { height: 3px; margin-bottom: -1px; position: relative; }
+    #bx-progress-bar { display: block; height: 100%; width: 0; background: var(--accent); border-radius: 0 2px 2px 0; transition: width .3s ease; }
+    @media (prefers-reduced-motion: reduce) { #bx-progress-bar { transition: none; } }
     .bx-page h1 { font-size: 24px; line-height: 32px; font-weight: 700; color: var(--text); margin-bottom: 4px; }
     .bx-lead { font-size: 16px; color: var(--text-2); margin-bottom: 20px; }
 
@@ -990,6 +1008,37 @@
     .bx-form fieldset { border: 1px solid var(--border); border-radius: var(--r-4); background: var(--surface); padding: 14px 16px 16px; }
     .bx-form legend { font-size: 16px; font-weight: 700; padding: 0 6px; }
     .bx-help { font-size: 14px; color: var(--muted); margin: 0 0 10px; }
+    /* steps 2 and 3: the sections fill in one after the other, like a checklist */
+    .bx-form fieldset.bx-acc { padding: 0; border: 2px solid var(--border); transition: border-color .15s ease; }
+    .bx-acc > legend { float: left; width: 100%; padding: 0; margin: 0; }
+    .bx-acc-head {
+      display: flex; align-items: center; gap: 10px; width: 100%; min-height: 50px; padding: 8px 14px;
+      border: 0; background: none; font: inherit; font-size: 16px; font-weight: 700; color: var(--text); text-align: left; cursor: pointer;
+    }
+    .bx-acc-head:focus-visible { outline: 3px solid var(--focus); outline-offset: -3px; border-radius: var(--r-4); }
+    .bx-acc-n {
+      width: 26px; height: 26px; flex-shrink: 0; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
+      background: var(--surface3); color: var(--text-2); font-size: 13px; font-weight: 700;
+    }
+    .bx-acc-n .ic { width: 18px; height: 18px; display: none; }
+    .bx-acc-val { margin-left: auto; font-size: 14px; font-weight: 600; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+    .bx-acc-chev { width: 20px; height: 20px; flex-shrink: 0; color: var(--muted); transition: rotate .15s ease; }
+    .bx-acc-head[aria-expanded="true"] .bx-acc-chev { rotate: 180deg; }
+    .bx-acc-body { clear: both; padding: 0 16px 14px; }
+    .bx-acc-body[hidden] { display: none; }
+    .bx-bg:hover i, .bx-sw:hover span { outline: 3px solid var(--border-strong); outline-offset: 2px; }
+    .bx-bg:hover input:checked + i, .bx-sw:hover input:checked + span { outline-color: var(--accent); }
+    .bx-lang:hover { border-color: var(--border-strong); }
+    .bx-lang-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+    .bx-lang-row .bx-acc-next { margin-left: auto; min-height: 48px; padding: 0 18px; }
+    .bx-acc-next .ic { width: 18px; height: 18px; vertical-align: -4px; margin-left: 4px; }
+    .bx-form fieldset.bx-acc.open { border-color: var(--accent); }
+    .bx-form fieldset.bx-acc.done:not(.open) { border: 2px dashed #2e9d4f; }
+    .bx-acc.done .bx-acc-n { background: #2e9d4f; color: #fff; }
+    .bx-acc.done .bx-acc-n b { display: none; }
+    .bx-acc.done .bx-acc-n .ic { display: block; }
+    .bx-acc:not(.open):not(.done) .bx-acc-head { color: var(--text-2); }
+    @media (prefers-reduced-motion: reduce) { .bx-acc-chev, .bx-form fieldset.bx-acc { transition: none; } }
     .bx-langs { display: flex; flex-wrap: wrap; gap: 10px; }
     .bx-lang {
       display: inline-flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 16px; cursor: pointer;
@@ -1024,11 +1073,6 @@
     }
     .bx-bg input:checked ~ b { color: var(--text); }
     .bx-bg input:focus-visible + i { box-shadow: 0 0 0 6px var(--accent-glow); }
-    .bx-size { padding: 4px 4px 0; max-width: 360px; }
-    .bx-size input { width: 100%; height: 32px; accent-color: var(--accent); cursor: pointer; }
-    .bx-size input:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
-    .bx-size-names { display: flex; justify-content: space-between; font-size: 14px; color: var(--muted); }
-    .bx-size-names span.on { color: var(--text); font-weight: 700; }
     .bx-fonts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
     .bx-font {
       position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 8px; cursor: pointer;
@@ -1139,6 +1183,99 @@
       .ss-row { flex-wrap: wrap; }
       .ss-info { flex-basis: 140px; }
     }
+    /* products step */
+    .pr-two { grid-template-columns: minmax(0, 600px) minmax(260px, 1fr); }
+    .pr-side { top: calc(var(--bx-stepbar-h, 0px) + 14px); }
+    #pr-list { list-style: none; display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; }
+    .pr-next-row { display: flex; justify-content: flex-end; padding-bottom: 20px; }
+    .pr-next-row .bx-btn { min-height: 44px; padding: 0 22px; }
+    .pr-next-row .ic { width: 18px; height: 18px; vertical-align: -4px; margin-left: 4px; }
+    .pr-row { flex-wrap: nowrap; align-items: stretch; gap: 0; padding: 0; cursor: default; }
+    .pr-lead { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 10px 7px; border-right: 1px solid var(--border); flex-shrink: 0; }
+    .pr-row .ss-grip { cursor: grab; padding: 2px; }
+    .pr-row .ss-num { width: 26px; height: 26px; font-size: 13px; }
+    .pr-row.focus { border-color: var(--accent); }
+    /* closed products are one line: color, name with price, highlight */
+    .pr-head {
+      grid-area: k; display: flex; align-items: center; gap: 10px; width: 100%; min-height: 36px; padding: 0; margin: 0;
+      border: 0; background: none; font: inherit; color: var(--text); text-align: left; cursor: pointer; min-width: 0;
+    }
+    .pr-head:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: var(--r-2); }
+    .pr-dot { width: 16px; height: 16px; border-radius: 50%; flex-shrink: 0; border: 2px solid rgba(0,0,0,.18); }
+    .pr-sum-name { font-size: 15px; font-weight: 700; white-space: nowrap; }
+    .pr-sum-hl { font-size: 14px; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+    .pr-chev { width: 20px; height: 20px; margin-left: auto; flex-shrink: 0; color: var(--muted); transition: rotate .15s ease; }
+    .pr-row.open .pr-chev { rotate: 180deg; }
+    .pr-row:not(.open) .pr-body > :not(.pr-head) { display: none; }
+    .pr-row:not(.open) .pr-body { align-items: center; padding: 5px 10px; gap: 0; grid-template-columns: minmax(0, 1fr); grid-template-areas: "k"; }
+    .pr-row:not(.open) .pr-lead { flex-direction: row; padding: 0 6px; gap: 4px; }
+    .pr-row:not(.open) .ss-num { width: 24px; height: 24px; font-size: 12px; }
+    .pr-row.open { border-color: var(--accent); }
+    @media (prefers-reduced-motion: reduce) { .pr-chev { transition: none; } }
+    .pr-body {
+      flex: 1; min-width: 0; display: grid; gap: 6px 10px; padding: 6px 10px 8px; align-items: end;
+      grid-template-columns: minmax(0, 190px) 124px auto auto;
+      grid-template-areas: "k k k k" "t p o a" "h n n a" "c c c a";
+    }
+    .pr-note { max-width: 270px; }
+    .pr-name { grid-area: t; } .pr-price { grid-area: p; } .pr-other { grid-area: o; } .pr-acts { grid-area: a; }
+    .pr-hl { grid-area: h; } .pr-note { grid-area: n; } .pr-colors { grid-area: c; }
+    .pr-field { display: flex; flex-direction: column; gap: 2px; font-size: 12px; font-weight: 700; color: var(--muted); min-width: 0; }
+    .pr-acts, .pr-acts .ss-move { display: flex; flex-direction: column; gap: 4px; }
+    .pr-acts { align-self: center; justify-self: end; padding-left: 6px; }
+    .pr-acts .ssr-btn { width: 34px; height: 34px; }
+    .pr-acts .ssr-btn .ic { width: 18px; height: 18px; }
+    .pr-other { display: flex; align-items: center; gap: 6px; min-height: 34px; font-size: 12px; font-weight: 600; line-height: 1.2; color: var(--text-2); cursor: pointer; }
+    .pr-other input { width: 17px; height: 17px; flex-shrink: 0; margin: 0; accent-color: var(--accent); }
+    .pr-row.is-other .pr-money { opacity: .75; }
+    .pr-field > input, .pr-money {
+      height: 34px; font: inherit; font-size: 14px; font-weight: 600; color: var(--text); background: var(--surface);
+      border: 1px solid var(--border-h); border-radius: var(--r-2); width: 100%; min-width: 0;
+    }
+    .pr-field > input { padding: 0 9px; }
+    .pr-money { display: flex; align-items: stretch; overflow: hidden; padding: 0; }
+    .pr-money b { display: flex; align-items: center; padding: 0 8px; background: var(--surface3); color: var(--text-2); font-size: 13px; white-space: nowrap; }
+    .pr-money input { flex: 1; min-width: 0; border: 0; background: transparent; font: inherit; font-weight: 700; color: var(--text); text-align: right; padding: 0 10px; }
+    .pr-money input:focus { outline: none; }
+    .pr-money:focus-within, .pr-field > input:focus { outline: 3px solid var(--focus); outline-offset: 1px; }
+    .pr-money.bad { border-color: var(--red); box-shadow: 0 0 0 1px var(--red); }
+    .pr-colors { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; padding-top: 2px; font-size: 12px; font-weight: 700; color: var(--muted); }
+    .pr-sw { position: relative; cursor: pointer; line-height: 0; }
+    .pr-sw input { position: absolute; opacity: 0; pointer-events: none; }
+    .pr-sw span { display: block; width: 22px; height: 22px; border-radius: 50%; border: 2px solid rgba(0,0,0,.18); }
+    .pr-sw input:checked + span { outline: 3px solid var(--accent); outline-offset: 2px; }
+    .pr-sw input:focus-visible + span { box-shadow: 0 0 0 6px var(--accent-glow); }
+    .pr-cname { color: var(--text-2); font-weight: 600; font-size: 13px; }
+    /* a narrow list stacks the fields two by two */
+    @container (max-width: 560px) {
+      .pr-body { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "k k" "t p" "h n" "o a" "c c"; }
+      .pr-note { max-width: none; }
+      .pr-acts, .pr-acts .ss-move { flex-direction: row; }
+      .pr-acts { align-self: end; padding-left: 0; }
+    }
+    .pr-top { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 14px; }
+    .pr-add-row { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 8px; flex: 0 1 auto; }
+    .pr-add-row .bx-btn { min-height: 36px; height: 36px; padding: 0 14px; font-size: 14px; }
+    .pr-add-row .ss-summary { font-size: 13px; line-height: 1.3; }
+    .pr-cur-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font-size: 14px; font-weight: 600; }
+    .pr-cur-row select, .pr-cur-row input {
+      height: 40px; font: inherit; font-size: 15px; color: var(--text); background: var(--surface);
+      border: 1px solid var(--border-h); border-radius: var(--r-2); padding: 0 8px;
+    }
+    .pr-cur-row input { width: 70px; }
+    .pr-cur-row > label { display: inline; margin: 0; }
+    .pr-cur-row > select { width: auto; max-width: 100%; height: 36px; font-weight: 600; }
+    .pr-cur-custom { display: inline-flex; flex-wrap: wrap; gap: 10px; }
+    .pr-cur-custom[hidden] { display: none; }
+    .pr-cur-custom label { display: inline-flex; align-items: center; gap: 6px; }
+    .pr-play { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+    .pr-play canvas { width: min(100%, max(240px, calc((100vh - 250px) * 9 / 16))); height: auto; aspect-ratio: 9 / 16; border-radius: var(--r-2); box-shadow: var(--sh-3); background: #000; touch-action: none; }
+    .pr-play figcaption { text-align: center; }
+    .pr-play figcaption { font-size: 14px; color: var(--muted); }
+    @media (max-width: 900px) {
+      .pr-two { grid-template-columns: 1fr; }
+      .pr-side { position: static; order: -1; max-width: 220px; margin: 0 auto; }
+    }
     .bx-live { display: flex; gap: 12px; position: sticky; top: 0; }
     .bx-live figure { display: flex; flex-direction: column; align-items: center; gap: 6px; }
     .bx-live canvas { width: 180px; height: 320px; border-radius: var(--r-2); box-shadow: var(--sh-3); background: #000; }
@@ -1165,12 +1302,22 @@
     }
     .bx-final p { flex: 1 1 260px; font-size: 14px; color: var(--text-2); }
 
-    /* bottom navigation: always in the same place, Back on the left, Next on the right */
+    /* bottom bar: only on the last step, for the Download button */
     .bx-nav {
-      position: sticky; bottom: 0; margin-top: auto; display: flex; align-items: center; gap: 16px;
+      position: sticky; bottom: 0; margin-top: auto; display: flex; align-items: center; justify-content: flex-end; gap: 16px;
       padding: 16px 0; background: var(--bg); border-top: 1px solid var(--border);
     }
-    #bx-hint { flex: 1; text-align: center; font-size: 14px; color: var(--muted); }
+    .bx-nav[hidden] { display: none; }
+    /* short messages ("Slide 2 is on the display") float at the bottom and fade on their own */
+    #bx-hint {
+      position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 8px); z-index: 50; max-width: min(560px, calc(100% - 32px));
+      padding: 10px 18px; border-radius: var(--r-4); background: var(--surface); color: var(--text); border: 1px solid var(--border);
+      box-shadow: var(--sh-2); font-size: 14px; text-align: center; opacity: 0; pointer-events: none;
+      transition: opacity .2s ease, transform .2s ease;
+    }
+    #bx-hint.show { opacity: 1; transform: translate(-50%, 0); }
+    body:has(.bx-nav:not([hidden])) #bx-hint { bottom: 96px; }
+    @media (prefers-reduced-motion: reduce) { #bx-hint { transition: none; } }
     .bx-btn {
       display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; min-width: 140px;
       padding: 0 22px; font: inherit; font-size: 16px; font-weight: 700; border-radius: var(--r-2); cursor: pointer; border: 1px solid transparent;
@@ -1192,8 +1339,8 @@
       .bx-two { grid-template-columns: 1fr; }
       .bx-live { position: static; justify-content: center; }
       .bx-live canvas { width: 135px; height: 240px; }
-      .bx-steps li { font-size: 0; justify-content: center; }
-      .bx-steps li .bx-num { font-size: 14px; }
+      .bx-steps { justify-content: flex-start; padding: 0 10px; }
+      .bx-steps li:not([aria-current="step"]) .bx-lbl { display: none; }   /* narrow: numbers only, the current step keeps its name */
       .bx-btn { min-width: 0; }
     }
   </style>
@@ -1239,6 +1386,7 @@
     <g id="i-plus"><path d="M6 12H18M12 6V18"/></g>
     <g id="i-up"><path d="M7 10L12 5L17 10M12 5V19"/></g>
     <g id="i-down"><path d="M17 14L12 19L7 14M12 19V5"/></g>
+    <g id="i-chev"><path d="M6 9L12 15L18 9"/></g>
     <g id="i-grip"><path d="M9 6H9.01M9 12H9.01M9 18H9.01M15 6H15.01M15 12H15.01M15 18H15.01"/></g>
     <g id="i-play"><path d="M7 5.5V18.5C7 19.3 7.9 19.8 8.6 19.3L18.4 12.8C19 12.4 19 11.6 18.4 11.2L8.6 4.7C7.9 4.2 7 4.7 7 5.5Z"/></g>
     <g id="i-pause"><path d="M8 5V19M16 5V19"/></g>
@@ -1311,24 +1459,29 @@
 <!-- BASIC MODE: five steps, one decision each, nothing else on screen.
      See docs/theme-builder-ux-research.md for the reasoning. -->
 <main id="basic-mode" aria-labelledby="bx-title">
-  <div class="bx-wrap">
+  <!-- The step bar hangs from the line under the top bar and stays there while the page
+       scrolls. Its bottom edge is the progress line. -->
+  <div class="bx-stepbar">
     <ol class="bx-steps" aria-label="Progress">
-      <li data-s="1"><span class="bx-num">1</span> Choose a look</li>
-      <li data-s="2"><span class="bx-num">2</span> Colors and text</li>
-      <li data-s="3"><span class="bx-num">3</span> Adjust (optional)</li>
-      <li data-s="4"><span class="bx-num">4</span> Slideshow</li>
-      <li data-s="5"><span class="bx-num">5</span> Check and download</li>
+      <li data-s="1"><span class="bx-num">1</span> <span class="bx-lbl">Choose a look</span></li>
+      <li data-s="2"><span class="bx-num">2</span> <span class="bx-lbl">Colors and text</span></li>
+      <li data-s="3"><span class="bx-num">3</span> <span class="bx-lbl">Products</span></li>
+      <li data-s="4"><span class="bx-num">4</span> <span class="bx-lbl">Slideshow</span></li>
+      <li data-s="5"><span class="bx-num">5</span> <span class="bx-lbl">Check and download</span></li>
     </ol>
+    <div class="bx-progress" aria-hidden="true"><i id="bx-progress-bar"></i></div>
+  </div>
+  <div class="bx-wrap">
 
     <section class="bx-page" data-page="1">
       <h1 id="bx-title" tabindex="-1">Choose a look for your kiosk</h1>
-      <p class="bx-lead">Click the one you like most. You can change it later.</p>
+      <p class="bx-lead">Click the one you like most and you go straight to the next step. You can come back and change it at any time.</p>
       <div id="bx-themes" role="radiogroup" aria-labelledby="bx-title"></div>
     </section>
 
     <section class="bx-page" data-page="2" hidden>
       <h1 tabindex="-1">Colors and text</h1>
-      <p class="bx-lead">Pick a background, a text size and a font. Each choice changes every screen. If you like it as it is, click <b>Next</b>.</p>
+      <p class="bx-lead">Point at an option to see it on the screens, click it to keep it. Each pick opens the next one; after the languages you go on to <b>3 Products</b>.</p>
       <div class="bx-two">
         <div class="bx-form">
           <fieldset>
@@ -1337,16 +1490,30 @@
             <div class="bx-bgs" id="bx-bgs" role="radiogroup" aria-label="Background color"></div>
           </fieldset>
           <fieldset>
-            <legend id="bx-size-label">Text size</legend>
-            <div class="bx-size">
-              <input type="range" id="bx-size" min="0" max="2" step="1" value="1" aria-labelledby="bx-size-label" list="bx-size-marks">
-              <datalist id="bx-size-marks"><option value="0"></option><option value="1"></option><option value="2"></option></datalist>
-              <div class="bx-size-names" aria-hidden="true"><span data-v="0">Small</span><span data-v="1">Medium</span><span data-v="2">Large</span></div>
-            </div>
+            <legend>Text size</legend>
+            <div class="bx-fonts" id="bx-sizes" role="radiogroup" aria-label="Text size"></div>
           </fieldset>
           <fieldset>
             <legend>Font</legend>
             <div class="bx-fonts" id="bx-fonts" role="radiogroup" aria-label="Font"></div>
+          </fieldset>
+          <fieldset>
+            <legend>Outline color</legend>
+            <p class="bx-help">Made from your look's background: the opposite color stands out most.</p>
+            <div class="bx-swatches" id="bx-sw-header" role="radiogroup" aria-label="Outline color"></div>
+          </fieldset>
+          <fieldset>
+            <legend>Main button color</legend>
+            <p class="bx-help">The opposite color makes the buttons easiest to spot.</p>
+            <div class="bx-swatches" id="bx-sw-primary" role="radiogroup" aria-label="Main button color"></div>
+          </fieldset>
+          <fieldset>
+            <legend>Languages on the kiosk</legend>
+            <p class="bx-help">Tick the languages customers can choose, then click Next.</p>
+            <div class="bx-lang-row">
+              <div class="bx-langs" id="bx-langs"></div>
+              <button type="button" class="bx-btn bx-btn-primary bx-acc-next">Next <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-right"/></svg></button>
+            </div>
           </fieldset>
           <div class="bx-warn" id="bx-style-warn" role="status" hidden></div>
         </div>
@@ -1356,32 +1523,40 @@
         </div>
       </div>
     </section>
-
     <section class="bx-page" data-page="3" hidden>
-      <h1 tabindex="-1">Adjust the details</h1>
-      <p class="bx-lead">Everything on this page is optional. If you like it as it is, click <b>Next</b>.</p>
-      <div class="bx-two">
-        <div class="bx-form">
-          <fieldset>
-            <legend>Languages on the kiosk</legend>
-            <p class="bx-help">Customers will see the screens in the languages you tick.</p>
-            <div class="bx-langs" id="bx-langs"></div>
-          </fieldset>
-          <fieldset>
-            <legend>Outline color</legend>
-            <p class="bx-help">Picked with color theory from your look's background: the opposite color stands out most, the others are its neighbors.</p>
-            <div class="bx-swatches" id="bx-sw-header" role="radiogroup" aria-label="Outline color"></div>
-          </fieldset>
-          <fieldset>
-            <legend>Main button color</legend>
-            <p class="bx-help">Also picked from your look's background. The opposite color makes the buttons easiest to spot.</p>
-            <div class="bx-swatches" id="bx-sw-primary" role="radiogroup" aria-label="Main button color"></div>
-          </fieldset>
-          <div class="bx-warn" id="bx-warn" role="status" hidden></div>
+      <h1 tabindex="-1">Products on the kiosk</h1>
+      <p class="bx-lead">Select &amp; edit products, drag them into order (here or on the preview), then click <b>Next</b> to go on.</p>
+      <div class="ss-two pr-two">
+        <div class="ss-main">
+          <div class="pr-top">
+          <div class="pr-cur-row">
+              <label for="pr-currency">Currency</label>
+              <select id="pr-currency"></select>
+              <span id="pr-cur-custom" class="pr-cur-custom" hidden>
+                <label>Symbol <input id="pr-sym" type="text" maxlength="4" autocomplete="off"></label>
+                <label>Position <select id="pr-pos"><option value="before">Before the price</option><option value="after">After the price</option></select></label>
+                <label>Cents <select id="pr-dec"><option value=".">10.00</option><option value=",">10,00</option></select></label>
+              </span>
+          </div>
+          <div class="pr-add-row">
+            <button type="button" class="bx-btn bx-btn-primary" id="pr-add">
+              <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-plus"/></svg> Add product
+            </button>
+            <span id="pr-summary" class="ss-summary" role="status"></span>
+            <button type="button" class="bx-link" id="pr-undo" hidden>Undo</button>
+          </div>
+          </div>
+          <ol id="pr-list" aria-label="Products, in the order they appear on the screen"></ol>
+          <p id="pr-empty" class="bx-help" hidden>No products yet. The Select Product screen will show only its title and Cancel.</p>
+          <div class="pr-next-row">
+            <button type="button" class="bx-btn bx-btn-primary" id="pr-next">Next <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-right"/></svg></button>
+          </div>
         </div>
-        <div class="bx-live" aria-label="Live preview">
-          <figure><canvas id="bx-live-1" width="360" height="640"></canvas><figcaption>Start screen</figcaption></figure>
-          <figure><canvas id="bx-live-2" width="360" height="640"></canvas><figcaption>Selection screen</figcaption></figure>
+        <div class="ss-side pr-side">
+          <figure class="pr-play">
+            <canvas id="pr-preview" width="540" height="960" role="img" aria-label="Preview of the Select Product screen. Drag a product to move it; the Move buttons in the list do the same."></canvas>
+            <figcaption>Select Product screen · drag a product to move it</figcaption>
+          </figure>
         </div>
       </div>
     </section>
@@ -1389,7 +1564,8 @@
     <section class="bx-page" data-page="4" hidden>
       <h1 tabindex="-1">Slideshow for the top screen</h1>
       <p class="bx-lead">The small screen on top of the kiosk shows these pictures one after the other, in a loop.
-        Add your own pictures, choose how many seconds each one stays, and drag them into order. Click a slide to see it on the display.</p>
+        Add your own pictures, choose how many seconds each one stays, and drag them into order. Click a slide to see it on the display.
+        Then click <b>5 Check and download</b> in the steps at the top.</p>
       <div class="ss-two">
         <div class="ss-main">
           <ol id="ss-list" aria-label="Slides, in the order they are shown"></ol>
@@ -1445,11 +1621,13 @@
       </div>
     </section>
 
-    <div class="bx-nav">
-      <button type="button" class="bx-btn bx-btn-ghost" id="bx-back">← Back</button>
-      <span id="bx-hint" role="status" aria-live="polite"></span>
-      <button type="button" class="bx-btn bx-btn-primary" id="bx-next">Next →</button>
+    <!-- No Next / Back: the step bar at the top moves both ways. Only the last step keeps a button. -->
+    <div class="bx-nav" id="bx-nav" hidden>
+      <button type="button" class="bx-btn bx-btn-go" id="bx-download">
+        <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-download"/></svg> Download theme
+      </button>
     </div>
+    <div id="bx-hint" role="status" aria-live="polite"></div>
   </div>
 </main>
 
@@ -5466,6 +5644,7 @@ async function buildThemeZip(pngs) {
     });
   }
   await ssExportInto(folder, manifest);
+  prExportInto(folder, manifest);
   folder.file('manifest.json', JSON.stringify(manifest, null, 2));
 
   return zip.generateAsync({ type:'blob', compression:'DEFLATE', compressionOptions:{ level:6 } });
@@ -6032,6 +6211,18 @@ function paintThemeShell(c, T) {
    Each one becomes an image asset (an editable, movable image object on the screen). The id holds
    the colours and language, so every theme gets its own copy and a repeat use costs nothing. */
 const THEME_ICONS = {
+  // a rounded keypad: 3 × 2 keys and one below, as on the "Other amount" product
+  keypad(c, w, h, P) {
+    const lw = w * .055;
+    c.strokeStyle = P.color; c.lineWidth = lw; c.lineJoin = 'round';
+    c.beginPath(); c.roundRect(lw / 2, lw / 2, w - lw, h - lw, w * .2); c.stroke();
+    const k = w * .17, g = w * .07, x0 = (w - (k * 3 + g * 2)) / 2, y0 = h * .18;
+    c.lineWidth = lw * .7;
+    for (let r = 0; r < 2; r++) for (let q = 0; q < 3; q++) {
+      c.beginPath(); c.roundRect(x0 + q * (k + g), y0 + r * (k + g), k, k, k * .25); c.stroke();
+    }
+    c.beginPath(); c.roundRect(x0 + (k + g), y0 + 2 * (k + g), k, k, k * .25); c.stroke();
+  },
   // warning triangle of the "no change" notice
   warn(c, w, h, P) {
     c.fillStyle = P.color; c.lineJoin = 'round'; c.lineWidth = w * .12; c.strokeStyle = P.color;
@@ -6263,6 +6454,7 @@ function buildThemeStep(T, stepId) {
     case 'product':
       title(['BUY MORE', 'PLAY MUCH MORE!'], [111, 213], 104);
       text('MAKE YOUR SELECTION', 342, 64);
+      o.push(...prObjects(T));
       notice(1638);
       btn(282, 1716, 516, 138, 'CANCEL', outline, 64);
       break;
@@ -6355,7 +6547,7 @@ let themeSel  = null;     // preset id currently applied
 // Bump THEME_REV whenever the presets or the screens they build change (colours, labels, flags…):
 // a project whose theme was applied with an older revision is re-applied by Basic mode, so the
 // final screens match the previews.
-const THEME_REV = 3;
+const THEME_REV = 4;
 let themeRev = 0;         // THEME_REV the current screens were built with (0 = unknown / older)
 let themeOver = {};       // colour overrides from "Customize colors"
 let _themeTimer = null;
@@ -6675,6 +6867,7 @@ async function saveNow() {
   const keys = [..._dirtyScreens]; _dirtyScreens.clear();
   const meta = _dirtyMeta;         _dirtyMeta = false;
   const slidesDirty = _dirtySlides; _dirtySlides = false;
+  const productsDirty = _dirtyProducts; _dirtyProducts = false;
   try {
     if (window.__tbFailSaves) {   // test hook: set to true, or to an error name such as 'QuotaExceededError'
       const sim = new Error('Simulated failure (window.__tbFailSaves)');
@@ -6720,6 +6913,8 @@ async function saveNow() {
       assets.forEach(([k, v]) => tx.objectStore('assets').put(v, k));
       tx.objectStore('meta').put(projectMeta(), 'project');   // tiny; always kept current
       if (slidesDirty) tx.objectStore('meta').put({ v: 1, slides: slides ? slides.map(s => Object.assign({}, s)) : null }, 'slideshow');
+      if (productsDirty) tx.objectStore('meta').put({ v: 2, currency: Object.assign({}, prData().currency),
+        items: prData().items.map(p => ({ title: p.title, price: p.price, hl: p.hl, note: p.note, other: !!p.other, color: p.color })) }, 'products');
       tx.oncomplete = res;                                      // ← the only "saved" signal
       // A failed request bubbles here first, before the transaction's own error is set;
       // keep it so the abort that follows reports the real cause (e.g. QuotaExceededError)
@@ -6734,6 +6929,7 @@ async function saveNow() {
     keys.forEach(k => _dirtyScreens.add(k));
     if (meta) _dirtyMeta = true;
     if (slidesDirty) _dirtySlides = true;
+    if (productsDirty) _dirtyProducts = true;
     _saveErr = err;
     _saveFail = classifySaveError(err);
     console.warn('[Theme Builder] save failed:', err);
@@ -7005,6 +7201,8 @@ async function loadProject() {
     slides = ssRec.slides.filter(s => s && (s.kind === 'image' ? s.src : SS_PRESETS.some(p => p.id === s.preset)))
                          .map(s => Object.assign({}, s, { id: 's' + (++_ssSeq), v: +s.v || 0, dur: Math.max(SS_MIN, Math.min(SS_MAX, +s.dur || SS_DEFAULT)) }));
   }
+  const prRec = (metaRows.find(r => r[0] === 'products') || [])[1];
+  if (prRec && prRec.v === 2 && Array.isArray(prRec.items)) products = prSanitize(prRec);
   const screens = await idbAll('screens');
   const assets  = await idbAll('assets');
 
@@ -7096,7 +7294,7 @@ async function init() {
 
 /* ═══════════════════════════════════════════
    BASIC MODE
-   A 5-step assistant for people who just want a finished theme:
+   A 6-step assistant for people who just want a finished theme:
    1 pick a look → 2 optional tweaks (languages, two colours) → 3 check and download.
    It drives the same functions as Advanced mode (applyTheme, the export check),
    so a theme started here opens unchanged in Advanced mode and vice versa.
@@ -7232,6 +7430,7 @@ function bxStart() {
   bx.over  = JSON.parse(JSON.stringify(themeOver || {}));
   bx.langs = langEnabled.slice();
   bx.applied = false;             // becomes true once this session has written the theme in
+  bx.picked = false;              // becomes true when a look is picked on step 1
   bxRenderThemes();
   bxGo(1, true);
 }
@@ -7243,20 +7442,39 @@ function bxRenderThemes() {
   THEME_PRESETS.forEach(p => {
     const lab = document.createElement('label');
     lab.className = 'bx-card';
-    lab.innerHTML = `<input type="radio" name="bx-theme" value="${p.id}" ${p.id === bx.theme ? 'checked' : ''}>` +
+    // no card is ticked until the person picks one here, even though the project already has a look
+    lab.innerHTML = `<input type="radio" name="bx-theme" value="${p.id}" ${bx.picked && p.id === bx.theme ? 'checked' : ''}>` +
                     `<canvas width="270" height="480" aria-hidden="true"></canvas>` +
                     `<span class="bx-card-name">${xcEsc(p.name)}${p.isDefault ? '<span class="bx-tag">Default</span>' : ''}</span><span class="bx-check" aria-hidden="true">✓</span>`;
-    lab.querySelector('input').setAttribute('aria-label', p.name + ' theme' + (p.isDefault ? ' (default)' : ''));
-    lab.querySelector('input').addEventListener('change', () => {
-      if (bx.theme !== p.id) bx.over = {};          // a new look starts from its own colours
-      bx.theme = p.id;
-      bxSyncNav();
+    const input = lab.querySelector('input');
+    input.setAttribute('aria-label', p.name + ' theme' + (p.isDefault ? ' (default)' : ''));
+    // Picking a look is the whole step, so a click (or Space / Enter) goes straight on to step 2.
+    // Arrow keys only move the choice: they fire `change` too, and must not leave the page
+    // under a keyboard user who is still looking (WCAG 3.2.2, On Input).
+    input.addEventListener('change', () => bxPickTheme(p.id, false));
+    lab.addEventListener('click', e => { if (e.detail > 0) bxPickTheme(p.id, true); });   // a real mouse / touch click
+    input.addEventListener('keydown', e => {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      e.preventDefault();
+      input.checked = true;
+      bxPickTheme(p.id, true);
     });
-    // double-click = choose and go on, for people who expect a click to "open" something
-    lab.addEventListener('dblclick', () => { bx.theme = p.id; bxNext(); });
     wrap.appendChild(lab);
     bxPaintTheme(lab.querySelector('canvas'), resolveTheme(p), 'start', bx.langs[0]);
   });
+}
+
+let _bxAuto = 0;
+function bxPickTheme(id, advance) {
+  if (bx.theme !== id) { bx.over = {}; BX_ACC[2].clear(); }   // a new look starts from its own colours
+  bx.theme = id;
+  bx.picked = true;
+  bxSyncNav();
+  if (!advance) return;
+  // a short pause, so the tick on the chosen card is seen before the page changes
+  clearTimeout(_bxAuto);
+  const wait = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 350;
+  _bxAuto = setTimeout(() => { if (bx.page === 1 && bx.theme === id) bxGoTo(2); }, wait);
 }
 
 /* ── step 2: colors and text ──
@@ -7297,27 +7515,25 @@ function bxRenderStyle() {
     const input = lab.querySelector('input');
     input.setAttribute('aria-label', name + ' background');
     input.checked = val ? (bx.over.bg || '').toLowerCase() === val.toLowerCase() : !bx.over.bg;
-    input.addEventListener('change', () => { bxSetBg(val); bxPaintStyle(); });
+    input._apply = () => bxSetBg(val);              // also used to preview it while the mouse is over it
+    input.addEventListener('change', () => { input._apply(); bxBgChanged(); bxPaintStyle(); });
     bgs.appendChild(lab);
   });
   // a background picked in Advanced mode is not one of these shades: nothing is ticked then, which is right
 
-  const size = document.getElementById('bx-size');
-  const idx = Math.max(0, BX_SIZES.findIndex(s => s.scale === (bx.over.textScale || 1)));
-  size.value = String(idx);
-  const syncSize = () => {
-    const v = +size.value;
-    size.setAttribute('aria-valuetext', BX_SIZES[v].name);
-    document.querySelectorAll('.bx-size-names span').forEach(s => s.classList.toggle('on', +s.dataset.v === v));
-  };
-  size.oninput = () => {
-    const s = BX_SIZES[+size.value].scale;
-    if (s === 1) delete bx.over.textScale; else bx.over.textScale = s;
-    syncSize(); bxPaintStyle();
-  };
-  syncSize();
-  document.querySelectorAll('.bx-size-names span').forEach(s => {
-    s.onclick = () => { size.value = s.dataset.v; size.oninput(); };
+  const sizes = document.getElementById('bx-sizes');
+  sizes.innerHTML = '';
+  BX_SIZES.forEach(sd => {
+    const lab = document.createElement('label');
+    lab.className = 'bx-font';
+    lab.innerHTML = `<input type="radio" name="bx-size" value="${sd.scale}"><span class="bx-font-demo">Aa</span><span class="bx-font-name">${sd.name}</span>`;
+    lab.querySelector('.bx-font-demo').style.fontSize = Math.round(26 * sd.scale ** 2.5) + 'px';
+    const input = lab.querySelector('input');
+    input.setAttribute('aria-label', sd.name + ' text');
+    input.checked = (bx.over.textScale || 1) === sd.scale;
+    input._apply = () => { if (sd.scale === 1) delete bx.over.textScale; else bx.over.textScale = sd.scale; };
+    input.addEventListener('change', () => { input._apply(); bxPaintStyle(); });
+    sizes.appendChild(lab);
   });
 
   const fonts = document.getElementById('bx-fonts');
@@ -7330,10 +7546,8 @@ function bxRenderStyle() {
     const input = lab.querySelector('input');
     input.setAttribute('aria-label', fd.name + ' font');
     input.checked = (bx.over.font || '') === fd.font;
-    input.addEventListener('change', () => {
-      if (fd.font) bx.over.font = fd.font; else delete bx.over.font;
-      bxPaintStyle();
-    });
+    input._apply = () => { if (fd.font) bx.over.font = fd.font; else delete bx.over.font; };
+    input.addEventListener('change', () => { input._apply(); bxPaintStyle(); });
     fonts.appendChild(lab);
   });
   bxPaintStyle();
@@ -7347,18 +7561,27 @@ function bxPaintStyle() {
   const bad = themeContrastPairs(T).filter(p => p[1] < 4.5);
   const w = document.getElementById('bx-style-warn');
   w.hidden = !bad.length;
-  w.textContent = bad.length ? '⚠ With this background some text may be hard to read on the kiosk (' +
-    bad.map(p => p[0].toLowerCase()).join(', ') + '). Try another shade, or keep "Original".' : '';
+  w.textContent = bad.length ? '⚠ With these colors some text may be hard to read on the kiosk (' +
+    bad.map(p => p[0].toLowerCase()).join(', ') + '). Try another color, or keep "Original".' : '';
 }
 
-/* ── step 3 ── */
+// The outline and button colors are made from the background: a new background offers new ones,
+// so colors picked from the old set are dropped and those two sections are open to pick again.
+function bxBgChanged() {
+  delete bx.over.line; delete bx.over.primary;
+  BX_ACC[2].delete(3); BX_ACC[2].delete(4);       // the Outline color and Main button color sections
+  bxRenderAdjust();
+}
+
+/* ── step 2, continued: outline and button colors, languages ── */
 function bxRenderAdjust() {
   const langs = document.getElementById('bx-langs');
   langs.innerHTML = '';
+  // several can be ticked, so this section goes on with its Next button rather than on a click
   LANGS.forEach(l => {
     const lab = document.createElement('label');
     lab.className = 'bx-lang';
-    lab.innerHTML = `<input type="checkbox" value="${l.id}" ${bx.langs.includes(l.id) ? 'checked' : ''}> ${xcEsc(l.name)}`;
+    lab.innerHTML = `<input type="checkbox" value="${l.id}" ${bx.langs.includes(l.id) ? 'checked' : ''}> <span>${xcEsc(l.name)}</span>`;
     lab.querySelector('input').addEventListener('change', e => {
       const on = e.target.checked;
       if (!on && bx.langs.length === 1) {           // at least one language must stay
@@ -7384,12 +7607,12 @@ function bxRenderAdjust() {
       const input = lab.querySelector('input');
       input.setAttribute('aria-label', label);
       input.checked = orig ? !cur : (cur || '').toLowerCase() === val.toLowerCase();
-      input.addEventListener('change', () => {
+      input._apply = () => {
         if (orig) delete bx.over[key];
         else bx.over[key] = key === 'primary' ? [val, darken(val, .30)] : val;
         if (key === 'line') delete bx.over.header;     // an older Basic choice would fight the new one
-        bxPaintLive();
-      });
+      };
+      input.addEventListener('change', () => { input._apply(); bxPaintLive(); });
       box.appendChild(lab);
     };
     add('', 'Original color', '', true);
@@ -7398,27 +7621,133 @@ function bxRenderAdjust() {
   bxPaintLive();
 }
 
-function bxPaintLive() {
-  const T = bxTheme();
-  if (!T) return;
-  const lang = bx.langs[0];
-  bxPaintTheme(document.getElementById('bx-live-1'), T, 'start', lang);
-  bxPaintTheme(document.getElementById('bx-live-2'), T, 'selection', lang);
-  // Same AA audit as Advanced mode, worded for people who do not know what contrast is
-  const bad = themeContrastPairs(T).filter(p => p[1] < 4.5);
-  const w = document.getElementById('bx-warn');
-  w.hidden = !bad.length;
-  w.textContent = bad.length ? '⚠ With these colors some text may be hard to read on the kiosk (' +
-    bad.map(p => p[0].toLowerCase()).join(', ') + '). Try another color, or keep "Original".' : '';
+// the colors, languages and text all share step 2's previews
+function bxPaintLive() { bxPaintStyle(); }
+
+/* ── step 2 as a checklist ──
+   One section is open at a time and starts with nothing picked. Pointing at an option shows it on the
+   previews; picking it ticks the section (green dashed outline), folds it and opens the next. The pick in
+   the last section moves on to the next step. With the keyboard, the arrows try the options and Enter goes on. */
+const BX_ACC = { 2: new Set() };     // per step: the sections already chosen
+let _bxAccWait = 0, _bxPeek = null;
+function bxAccSets(page) {
+  return [...document.querySelectorAll(`.bx-page[data-page="${page}"] .bx-form > fieldset.bx-acc`)];
+}
+function bxAccValue(fs) {
+  const ticks = [...fs.querySelectorAll('input[type="checkbox"]:checked')];
+  if (ticks.length) return ticks.map(t => t.closest('label').textContent.trim()).join(', ');
+  const c = fs.querySelector('input[type="radio"]:checked');
+  if (!c) return '';
+  const lab = c.closest('label');
+  const n = ['.bx-font-name', 'b', 'small', 'span'].map(s => lab.querySelector(s)).find(x => x && x.textContent.trim());
+  return (n && n.textContent.trim()) || lab.textContent.trim();
+}
+function bxAccSync(page, open) {
+  bxAccSets(page).forEach((fs, i) => {
+    const on = i === open, done = BX_ACC[page].has(i);
+    fs.classList.toggle('open', on);
+    fs.classList.toggle('done', done);
+    // a section not chosen yet shows no pick, even though the look keeps its own value meanwhile
+    if (!done) fs.querySelectorAll('input[type="radio"]').forEach(r => { r.checked = false; });
+    fs.querySelector('.bx-acc-head').setAttribute('aria-expanded', String(on));
+    fs.querySelector('.bx-acc-body').hidden = !on;
+    fs.querySelector('.bx-acc-val').textContent = done && !on ? bxAccValue(fs) : '';
+  });
+}
+// where a step opens: the first section not chosen yet (none when all are)
+function bxAccStart(page) {
+  const n = bxAccSets(page).length;
+  for (let i = 0; i < n; i++) if (!BX_ACC[page].has(i)) return i;
+  return -1;
+}
+function bxAccNext(page, i) {
+  BX_ACC[page].add(i);
+  const sets = bxAccSets(page);
+  clearTimeout(_bxAccWait);
+  const wait = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 300;
+  // a short pause, so the pick is seen before the section folds
+  _bxAccWait = setTimeout(() => {
+    if (bx.page !== page) return;
+    if (i < sets.length - 1) {
+      bxAccSync(page, i + 1);
+      sets[i + 1].querySelector('.bx-acc-head').focus({ preventScroll: true });
+      sets[i + 1].scrollIntoView({ block: 'nearest', behavior: wait ? 'smooth' : 'auto' });
+    } else {
+      bxAccSync(page, -1);
+      bxGoTo(page + 1);
+    }
+  }, wait);
+}
+// trying an option with the mouse: shown on the previews, undone when the mouse leaves
+function bxAccPaint() { bxPaintStyle(); }
+function bxPeekUndo() { bx.over = JSON.parse(_bxPeek.over); bx.langs = _bxPeek.langs.slice(); }
+function bxPeek(page, input) {
+  if (_bxPeek) bxPeekUndo(); else _bxPeek = { over: JSON.stringify(bx.over), langs: bx.langs.slice() };
+  input._apply();
+  bxAccPaint(page);
+}
+function bxPeekEnd(page) {
+  if (!_bxPeek) return;
+  bxPeekUndo();
+  _bxPeek = null;
+  if (page) bxAccPaint(page);
+}
+function bxAccInit() {
+  [2].forEach(page => document.querySelectorAll(`.bx-page[data-page="${page}"] .bx-form > fieldset`).forEach((fs, i) => {
+    fs.classList.add('bx-acc');
+    const lg = fs.querySelector(':scope > legend');
+    const body = document.createElement('div');
+    body.className = 'bx-acc-body';
+    body.id = `bx-acc-${page}-${i}`;
+    while (lg.nextSibling) body.appendChild(lg.nextSibling);
+    fs.appendChild(body);
+    const title = lg.textContent.trim();
+    lg.innerHTML = `<button type="button" class="bx-acc-head" aria-expanded="false" aria-controls="${body.id}">` +
+      `<span class="bx-acc-n" aria-hidden="true"><b>${i + 1}</b><svg class="ic" viewBox="0 0 24 24"><use href="#i-check"/></svg></span>` +
+      `<span>${xcEsc(title)}</span><span class="bx-acc-val"></span>` +
+      `<svg class="ic bx-acc-chev" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chev"/></svg></button>`;
+    lg.querySelector('.bx-acc-head').addEventListener('click', () => {
+      clearTimeout(_bxAccWait);
+      bxAccSync(page, fs.classList.contains('open') ? -1 : i);
+    });
+    const next = body.querySelector('.bx-acc-next');
+    if (next) next.addEventListener('click', () => bxAccNext(page, i));
+    let key = false, again = false;
+    body.addEventListener('pointerover', e => {
+      if (e.pointerType === 'touch') return;
+      const lab = e.target.closest('label'), inp = lab && lab.querySelector('input');
+      if (inp && inp._apply) bxPeek(page, inp); else bxPeekEnd(page);
+    });
+    body.addEventListener('pointerleave', () => bxPeekEnd(page));
+    body.addEventListener('keydown', e => {
+      key = true;
+      if (e.key === 'Enter' && e.target.type === 'radio' && e.target.checked) { e.preventDefault(); bxAccNext(page, i); }
+    });
+    body.addEventListener('pointerdown', e => {
+      key = false;
+      const r = e.target.closest('label') && e.target.closest('label').querySelector('input[type="radio"]');
+      again = !!(r && r.checked);       // clicking the option that is already picked also counts
+    });
+    // the option's own handler has already applied it: it is now the real choice, not a preview
+    body.addEventListener('change', e => {
+      if (e.target.type !== 'radio') return;
+      _bxPeek = null;
+      if (key) { BX_ACC[page].add(i); fs.classList.add('done'); }   // arrows only try; Enter goes on
+      else bxAccNext(page, i);
+    });
+    body.addEventListener('click', e => {
+      if (again && e.target.type === 'radio') { again = false; _bxPeek = null; bxAccNext(page, i); }
+    });
+  }));
 }
 
-/* ── step 4 ── */
+/* ── writing the look in: on the way to the last step ── */
 async function bxCommit() {
   // Write the choices into the project, the same way Advanced mode does
   const hasContent = langEnabled.concat(bx.langs).some(l => STEPS.some(s => stepHasContent(s, storeOf(l))));
   const sameAsApplied = !!themeSel && bx.theme === themeSel && themeRev === THEME_REV &&
     JSON.stringify(bx.over) === JSON.stringify(themeOver) && bx.langs.join() === langEnabled.join();
-  if (sameAsApplied) return true;
+  if (sameAsApplied) { prApplyNow(true); return true; }   // the look is in; only the products may have changed
   if (hasContent && !bx.applied &&
       !await evoConfirm('Your kiosk screens already have a design.\n\nThis look will replace it on every screen. Continue?')) return false;
   busyStart('Applying your look…');
@@ -7435,6 +7764,7 @@ async function bxCommit() {
   const ok = await applyTheme({ silent: true });
   scope.value = keepScope;
   if (ok === false) { themeSel = prev.sel; themeOver = prev.over; return false; }
+  _prPending = false; clearTimeout(_prTimer);           // every screen, products included, was just rebuilt
   syncThemeControls();
   bx.applied = true;
   return true;
@@ -7594,11 +7924,12 @@ function ssShow(i) {
 }
 
 // FLIP: remember where each row is, change the list, then slide every row from there to its new place
-function ssFlip(change) {
-  const before = new Map([...document.querySelectorAll('#ss-list .ss-row')].map(r => [r.dataset.id, r.getBoundingClientRect().top]));
+function ssFlip(change, listId) {
+  const sel = '#' + (listId || 'ss-list') + ' > .ss-row';
+  const before = new Map([...document.querySelectorAll(sel)].map(r => [r.dataset.id, r.getBoundingClientRect().top]));
   change();
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  document.querySelectorAll('#ss-list .ss-row').forEach(r => {
+  document.querySelectorAll(sel).forEach(r => {
     const dy = before.has(r.dataset.id) ? before.get(r.dataset.id) - r.getBoundingClientRect().top : 0;
     if (!dy) return;
     r.style.transition = 'none';
@@ -7614,10 +7945,13 @@ function ssFlip(change) {
    A press that moves less than SS_DRAG_PX is a click (shows the slide). */
 const SS_DRAG_PX = 4;
 let _ssDrag = null, _ssDragEnded = false;
-function ssDragStart(e, li) {
-  if (e.button !== 0 || e.target.closest('input, button:not(.ss-thumb)') || ssList().length < 2) return;
-  _ssDrag = { li, sx: e.clientX, sy: e.clientY, lastY: e.clientY, live: false };
+// cfg: { list: id of the <ol>, ignore: what a press on does not start a drag, count(), drop(ids|null, movedId) }
+function sortDragStart(e, li, cfg) {
+  if (e.button !== 0 || e.target.closest(cfg.ignore) || cfg.count() < 2) return;
+  _ssDrag = { li, cfg, sx: e.clientX, sy: e.clientY, lastY: e.clientY, live: false };
 }
+function ssDragStart(e, li) { sortDragStart(e, li, SS_SORT); }
+const sortRows = d => [...document.querySelectorAll('#' + d.cfg.list + ' > .ss-row')];
 function ssLift(d) {
   d.live = true;
   const r = d.li.getBoundingClientRect();
@@ -7625,22 +7959,24 @@ function ssLift(d) {
   const g = d.ghost = document.createElement('div');            // keeps the list's narrow layout rules
   g.className = 'ss-ghost';
   const copy = d.li.cloneNode(true);
-  copy.classList.remove('playing');
-  copy.querySelector('canvas').getContext('2d').drawImage(d.li.querySelector('canvas'), 0, 0);
+  copy.classList.remove('playing', 'focus');
+  const from = d.li.querySelectorAll('canvas');
+  copy.querySelectorAll('canvas').forEach((cv, k) => cv.getContext('2d').drawImage(from[k], 0, 0));
+  copy.querySelectorAll('input[type=radio]').forEach(i => { i.name = ''; });   // the copy must not take the row's choice
   g.appendChild(copy);
   Object.assign(g.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px' });
   document.body.appendChild(g);
   g.offsetWidth;                                                 // commit the resting style so the lift animates
   g.classList.add('lifted');
   d.li.classList.add('ss-slot');
-  d.rows = [...document.querySelectorAll('#ss-list .ss-row')];
+  d.rows = sortRows(d);
   document.body.classList.add('layer-grabbing');
 }
 function ssDragMove(d, e) {
   // near the top or bottom of the page, scroll so the whole list can be reached
   const sc = document.getElementById('basic-mode'), sr = sc.getBoundingClientRect();
   if (e.clientY < sr.top + 48) sc.scrollTop -= 14; else if (e.clientY > sr.bottom - 48) sc.scrollTop += 14;
-  const list = document.getElementById('ss-list');
+  const list = document.getElementById(d.cfg.list);
   const lr = list.getBoundingClientRect(), hgt = d.li.offsetHeight;
   const top = Math.max(lr.top - hgt / 2, Math.min(lr.bottom - hgt / 2, e.clientY - d.offY));
   d.ghost.style.top = top + 'px';
@@ -7652,8 +7988,9 @@ function ssDragMove(d, e) {
   const mid = top + hgt / 2;
   const others = d.rows.filter(r => r !== d.li);
   const at = others.filter(r => { const b = r.getBoundingClientRect(); return b.top + b.height / 2 < mid; }).length;
-  const cur = [...list.querySelectorAll('.ss-row')].filter(r => r !== d.li);
-  if ([...list.querySelectorAll('.ss-row')].indexOf(d.li) === at) return;
+  const now = sortRows(d);
+  const cur = now.filter(r => r !== d.li);
+  if (now.indexOf(d.li) === at) return;
   const before = new Map(others.map(r => [r, r.getBoundingClientRect().top]));
   if (at >= cur.length) cur[cur.length - 1].after(d.li); else cur[at].before(d.li);
   others.forEach(r => {
@@ -7668,20 +8005,11 @@ function ssDragMove(d, e) {
 }
 function ssDrop(d, cancel) {
   const g = d.ghost;
-  const ids = [...document.querySelectorAll('#ss-list .ss-row')].map(r => r.dataset.id);
+  const ids = sortRows(d).map(r => r.dataset.id);
   const finish = () => {
     g.remove();
     document.body.classList.remove('layer-grabbing');
-    const list = ssList();
-    const changed = !cancel && ids.some((id, k) => id !== list[k].id);
-    if (!changed) { ssRender(); return; }
-    const moved = list.find(s => s.id === d.li.dataset.id);
-    slides = ids.map(id => list.find(s => s.id === id));
-    markSlidesDirty();
-    ssRender();
-    const to = slides.indexOf(moved);
-    ssRestart(to);                                               // the slide you moved goes on the display
-    bxHint(`"${ssName(moved)}" is now slide ${to + 1} of ${slides.length}.`);
+    d.cfg.drop(cancel ? null : ids, d.li.dataset.id);
   };
   if (cancel) { finish(); return; }
   const r = d.li.getBoundingClientRect();
@@ -7715,6 +8043,20 @@ window.addEventListener('pointercancel', () => ssDragEnd(true));
 window.addEventListener('keydown', e => {
   if (e.key === 'Escape' && _ssDrag && _ssDrag.live) { e.stopImmediatePropagation(); ssDragEnd(true); }
 }, true);
+const SS_SORT = {
+  list: 'ss-list', ignore: 'input, button:not(.ss-thumb)', count: () => ssList().length,
+  drop(ids, movedId) {
+    const list = ssList();
+    if (!ids || !ids.some((id, k) => id !== list[k].id)) { ssRender(); return; }
+    const moved = list.find(s => s.id === movedId);
+    slides = ids.map(id => list.find(s => s.id === id));
+    markSlidesDirty();
+    ssRender();
+    const to = slides.indexOf(moved);
+    ssRestart(to);                                               // the slide you moved goes on the display
+    bxHint(`"${ssName(moved)}" is now slide ${to + 1} of ${slides.length}.`);
+  },
+};
 
 function ssRender() {
   const list = ssList();
@@ -7830,7 +8172,7 @@ function ssRemove(i) {
   ssRender();
   ssRestart(Math.min(i, list.length - 1));
   bxHint(`"${ssName(s)}" removed.`);
-  const rows = document.querySelectorAll('.ss-row');
+  const rows = document.querySelectorAll('#ss-list > .ss-row');
   const next = rows[Math.min(i, rows.length - 1)];
   (next ? next.querySelector('[data-act="del"]') : document.getElementById('ss-add-files')).focus();
 }
@@ -7879,7 +8221,7 @@ function ssPlay() {
       const t = Math.min(1, (now - ss.playStart) / (s.dur * 1000));
       bar.style.width = (t * 100).toFixed(1) + '%';
       cap.textContent = `Slide ${ss.playIdx + 1} of ${list.length} · ${s.dur} sec`;
-      document.querySelectorAll('.ss-row').forEach((r, i) => r.classList.toggle('playing', i === ss.playIdx));
+      document.querySelectorAll('#ss-list > .ss-row').forEach((r, i) => r.classList.toggle('playing', i === ss.playIdx));
     }
     ss.raf = requestAnimationFrame(tick);
   };
@@ -7952,40 +8294,677 @@ async function ssExportInto(folder, manifest) {
   manifest.slideshow = playlist;
 }
 
-/* ── navigation ── */
-function bxHint(t) { document.getElementById('bx-hint').textContent = t; }
+/* ═══════════════════════════════════════════
+   PRODUCTS — the "Select Product" screen
+   Up to 6 products, each a big coloured button with its name and its price.
+   Colours come from the theme: six vivid hues on the far side of the colour wheel from the
+   background, so they stand out from it and from each other. Each one is made lighter (dark
+   looks) or deeper (light looks) until its text reads at 4.5:1 and the button itself stands
+   out from the background at 3:1 (WCAG 1.4.3 and 1.4.11).
+   Product names are not translated: they show as typed in every language.
+   Saved in the 'meta' store under 'products'; built into the product screen by
+   buildThemeStep; exported as products.json and in manifest.json.
+   null = never edited: the screen starts with four example products.
+═══════════════════════════════════════════ */
+const PR_LIMIT = 6, PR_TITLE_MAX = 20, PR_HL_MAX = 28, PR_NOTE_MAX = 32, PR_MAX_PRICE = 99999.99;
+const PR_CURRENCIES = [
+  { id: 'usd', name: 'US dollar',      symbol: '$',   dec: '.', after: false },
+  { id: 'brl', name: 'Brazilian real', symbol: 'R$',  dec: ',', after: false },
+  { id: 'eur', name: 'Euro',           symbol: '€',   dec: ',', after: true },
+  { id: 'mxn', name: 'Mexican peso',   symbol: 'MX$', dec: '.', after: false },
+  { id: 'gbp', name: 'Pound sterling', symbol: '£',   dec: '.', after: false },
+  { id: 'custom', name: 'Other' },
+];
+// Turn on the colour wheel from the background hue; the most contrasting first, so the
+// first products get the colours that stand out most
+const PR_HUES = [180, 135, 225, 90, 270, 45];
+let products = null;
+let _dirtyProducts = false, _prSeq = 0, _prTimer = 0, _prPending = false, _prUndo = null, _prHot = -1;
 
-function bxSyncNav() {
-  const back = document.getElementById('bx-back'), next = document.getElementById('bx-next');
-  back.style.visibility = bx.page === 1 ? 'hidden' : '';
-  // The main action always sits in the same place: Next, then Download on the last step
-  const last = bx.page === BX_LAST;
-  next.className = 'bx-btn ' + (last ? 'bx-btn-go' : 'bx-btn-primary');
-  next.innerHTML = last ? '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-download"/></svg> Download theme' : 'Next →';
-  next.disabled = bx.page === 1 && !bx.theme;
-  bxHint(bx.page === 1 && !bx.theme ? 'Choose a look to continue' : `Step ${bx.page} of ${BX_LAST}`);
+function prDefaults() {
+  const pt = (bx.langs || []).includes('PT') || langEnabled.includes('PT');
+  const cur = PR_CURRENCIES.find(c => c.id === (pt ? 'brl' : 'usd'));
+  return {
+    currency: { id: cur.id, symbol: cur.symbol, dec: cur.dec, after: cur.after },
+    items: prDefaultItems(cur),
+  };
+}
+// The six starting products: five loads (bonus, credits, a card) and "Other amount"
+function prDefaultItems(cur) {
+  const m = v => prFmtBig(v, cur);
+  return [
+    { title: 'LOAD', price: 50,  hl: `+${m(5)} BONUS`,  note: 'Playcard included' },
+    { title: 'LOAD', price: 100, hl: `+${m(20)} BONUS`, note: 'Playcard included' },
+    { title: 'LOAD', price: 200, hl: `+${m(60)} BONUS`, note: 'Playcard included' },
+    { title: 'LOAD', price: 20,  hl: `${m(20)} CREDITS`, note: 'Playcard included' },
+    { title: 'LOAD', price: 10,  hl: 'GET / 1 CARD',     note: '9 credits + 1 card' },
+    { title: 'OTHER AMOUNT', price: 1, hl: `${m(1)} MINIMUM NO BONUS`, note: '', other: true },
+  ].map((p, i) => Object.assign({ id: 'p' + (++_prSeq), color: i, other: false }, p));
+}
+function prData() { if (!products) products = prDefaults(); return products; }
+// Anything read back from storage is checked: at most 6 products, sane names, prices and colours
+function prSanitize(rec) {
+  const c = rec.currency || {};
+  const known = PR_CURRENCIES.find(x => x.id === c.id && x.id !== 'custom');
+  const currency = known ? { id: known.id, symbol: known.symbol, dec: known.dec, after: known.after }
+    : { id: 'custom', symbol: String(c.symbol || '').slice(0, 4), dec: c.dec === ',' ? ',' : '.', after: !!c.after };
+  const txt = (v, n) => String(v == null ? '' : v).slice(0, n);
+  const items = (Array.isArray(rec.items) ? rec.items : []).filter(p => p).slice(0, PR_LIMIT).map(p => ({
+    id: 'p' + (++_prSeq),
+    title: txt(p.title, PR_TITLE_MAX), hl: txt(p.hl, PR_HL_MAX), note: txt(p.note, PR_NOTE_MAX), other: !!p.other,
+    price: (isFinite(+p.price) && +p.price > 0) ? Math.min(PR_MAX_PRICE, Math.round(+p.price * 100) / 100) : 10,
+    color: ((+p.color | 0) % PR_HUES.length + PR_HUES.length) % PR_HUES.length,
+  }));
+  return { currency, items };
+}
+function markProductsDirty() {
+  if (_restoring || IS_DEFAULT || READ_ONLY) return;
+  _dirtyProducts = true;
+  markMetaDirty();
+  // the product screen in the project follows shortly after the last change
+  _prPending = true;
+  clearTimeout(_prTimer);
+  _prTimer = setTimeout(prApplyNow, 500);
+}
+// Rebuilds the Select Product screen of every language from the current products.
+// In Basic mode nothing is written before the last step: bxCommit calls this with
+// force on the way to "Check and download".
+function prApplyNow(force) {
+  clearTimeout(_prTimer); _prTimer = 0;
+  if (!_prPending) return;
+  if (isBasic() && !force) return;
+  if (_prDrag && _prDrag.live) { _prTimer = setTimeout(() => prApplyNow(force), 300); return; }   // never build from a drag in progress
+  _prPending = false;
+  const T = currentTheme();
+  if (!T || READ_ONLY) return;
+  const idx = STEPS.findIndex(s => s.id === 'product');
+  const home = curLang;
+  try {
+    for (const l of langEnabled) {
+      if (l !== curLang) switchLang(l, { quiet: true });
+      _themeLang = l;
+      applyThemeToStep(T, idx);
+    }
+  } finally {
+    if (curLang !== home) switchLang(home, { quiet: true });
+    _themeLang = 'EN';
+  }
+  syncCtx();
+  loadStep(currentIdx);
+  markMetaDirty();
 }
 
-function bxGo(page, quiet) {
-  bx.page = page;
-  document.querySelectorAll('.bx-page').forEach(s => { s.hidden = +s.dataset.page !== page; });
+/* colours */
+function prHueName(h) {
+  return [[12, 'Red'], [38, 'Orange'], [66, 'Yellow'], [105, 'Lime'], [150, 'Green'], [178, 'Teal'], [200, 'Cyan'],
+          [245, 'Blue'], [280, 'Purple'], [315, 'Magenta'], [345, 'Pink'], [361, 'Red']].find(([m]) => h < m)[1];
+}
+function prColors(T) {
+  const base = hexToHsl(T.glow)[0];
+  const light = _lum(T.deep) > .35;
+  return PR_HUES.map(turn => {
+    const hue = (base + turn) % 360;
+    let l = light ? .44 : .55, hex = '', text = '';
+    for (let k = 0; k < 30; k++) {
+      hex = hslToHex(hue, .9, l);
+      text = bestText(hex, darken(hex, .12));
+      const readable = contrastRatio(text, hex) >= 4.5 && contrastRatio(text, darken(hex, .12)) >= 4.5;
+      if (readable && contrastRatio(hex, T.deep) >= 3) break;
+      l = light ? Math.max(.12, l - .02) : Math.min(.9, l + .02);
+    }
+    return { hex, text, name: prHueName(hue) };
+  });
+}
+
+/* prices */
+function prFmt(price, cur, noSymbol) {
+  let [int, frac] = (Math.round(price * 100) / 100).toFixed(2).split('.');
+  int = int.replace(/\B(?=(\d{3})+(?!\d))/g, cur.dec === ',' ? '.' : ',');
+  const num = int + cur.dec + frac;
+  const sym = noSymbol ? '' : (cur.symbol || '').trim();
+  if (!sym) return num;
+  if (cur.after) return num + ' ' + sym;
+  return sym + (sym.length > 1 ? ' ' : '') + num;            // $10.00 · R$ 10,00 · MX$ 10.00
+}
+// Reads what was typed: "10", "10,5", "1.250,00", "1,250.00", "$ 12.90"…  NaN when it is not a price
+function prParse(str) {
+  let s = String(str).replace(/[^\d.,]/g, '');
+  if (!/\d/.test(s)) return NaN;
+  const last = Math.max(s.lastIndexOf(','), s.lastIndexOf('.'));
+  if (last >= 0 && s.length - last - 1 <= 2) s = s.slice(0, last).replace(/[.,]/g, '') + '.' + s.slice(last + 1);
+  else s = s.replace(/[.,]/g, '');
+  return parseFloat(s);
+}
+// Big prices drop ",00": €50, R$ 100, but €12,50
+function prFmtBig(price, cur) {
+  const s = prFmt(price, cur);
+  return Math.round(price * 100) % 100 ? s : s.replace(cur.dec + '00', '');
+}
+// How a product is called in messages: "LOAD R$ 50", "Other amount"
+const prName = (p, i) => p.other ? 'Other amount'
+  : ([(p.title || '').trim(), prFmtBig(p.price, prData().currency)].filter(Boolean).join(' ') || 'Product ' + (i + 1));
+// The highlight ("+€5 BONUS") on one or two lines; a "/" chooses where it breaks
+function prLines(t) {
+  t = String(t || '').trim();
+  if (!t) return [];
+  if (t.includes('/')) return t.split('/').map(s => s.trim()).filter(Boolean).slice(0, 2);
+  const w = t.split(/\s+/);
+  if (w.length < 2 || t.length <= 8) return [t];
+  let best = 1, score = Infinity;
+  for (let k = 1; k < w.length; k++) {
+    const s = Math.max(w.slice(0, k).join(' ').length, w.slice(k).join(' ').length);
+    if (s < score) { score = s; best = k; }
+  }
+  return [w.slice(0, best).join(' '), w.slice(best).join(' ')];
+}
+
+/* layout on the 1080×1920 screen: one column up to 3 products, two columns from 4 */
+function prLayout(n) {
+  if (!n) return [];
+  const top = 405, bottom = 1585, gap = 30;
+  const cols = n <= 3 ? 1 : 2, rows = Math.ceil(n / cols);
+  const w = cols === 1 ? 936 : 468;
+  const ht = Math.min(cols === 1 ? 360 : 380, Math.floor((bottom - top - gap * (rows - 1)) / rows));
+  const y0 = top + Math.round((bottom - top - (rows * ht + (rows - 1) * gap)) / 2);
+  return Array.from({ length: n }, (_, i) => {
+    const r = Math.floor(i / cols), c = i % cols;
+    const alone = cols === 2 && n % 2 === 1 && i === n - 1;       // an odd last one sits in the middle
+    return { x: cols === 1 ? 72 : alone ? Math.round((1080 - w) / 2) : 54 + c * (w + 36), y: y0 + r * (ht + gap), w, h: ht };
+  });
+}
+// One product card, as on the reference art: a dark panel with an outline in the product's colour,
+// a small top line ("LOAD"), the big price, a short rule, the highlight in the product's colour
+// ("+€5 BONUS", up to two lines) and a small note ("Playcard included").
+// "Other amount" shows a keypad instead of the price. On light looks the panel is white.
+function prCard(T, p, i, r, cols, cur) {
+  const col = cols[p.color % cols.length];
+  const light = _lum(T.deep) > .35;
+  // dark looks: the panel is well tinted with the product's colour (not just a neon outline),
+  // as much as the white text reads on it with room to spare (5.5:1), so the coloured highlight can reach 4.5:1 too
+  let mix = .5, fill, fill2;
+  do {
+    fill  = light ? '#FFFFFF' : mixC(T.panel, col.hex, mix);
+    fill2 = light ? mixC('#FFFFFF', col.hex, .07) : mixC(T.deep, col.hex, mix * .7);
+    mix -= .03;
+  } while (!light && mix > .08 && Math.min(contrastRatio(T.text, fill), contrastRatio(T.text, fill2)) < 5.5);
+  // the product's colour as text on the panel: at least 4.5:1, else lighter (dark) or deeper (light)
+  let accent = col.hex;
+  for (let k = 0; k < 20 && Math.min(contrastRatio(accent, fill), contrastRatio(accent, fill2)) < 4.5; k++)
+    accent = light ? darken(accent, .08) : lighten(accent, .08);
+  const ink = T.text, cx = r.x + r.w / 2, H = r.h, tw = r.w - 44;
+  const o = [tBtn(T, r.x, r.y, r.w, r.h, '', { a: fill, b: fill2, border: col.hex, borderW: 7, radius: 30, shadow: true })];
+  const line = (t, cy, size, color, weight) => o.push(tText(T, t, cx, r.y + H * cy, Math.round(H * size), color, weight, { w: tw, tshadow: false }));
+  const rule = cy => o.push(tRect(Math.round(cx - r.w * .17), Math.round(r.y + H * cy - 3), Math.round(r.w * .34), 6, accent, 3));
+  const hl = prLines(p.hl), note = (p.note || '').trim();
+  const lift = note ? 0 : .05;                                    // no note: the highlight sits lower
+  if (p.other) {
+    const tl = prLines(p.title || 'OTHER AMOUNT');
+    if (tl.length > 1) { line(tl[0], .13, .125, ink, 900); line(tl[1], .26, .125, ink, 900); }
+    else line(tl[0] || '', .17, .13, ink, 900);
+    const ih = Math.round(H * .27), iw = Math.round(ih * 1.08);
+    o.push(tIcon('keypad', Math.round(cx - iw / 2), Math.round(r.y + H * .335), iw, ih, { color: accent }, 'Keypad icon'));
+    rule(.68);
+    if (hl.length > 1) { line(hl[0], .78, .115, accent, 900); line(hl[1], .895, .115, accent, 900); }
+    else if (hl.length) line(hl[0], .83, .13, accent, 900);
+    return o;
+  }
+  if ((p.title || '').trim()) line(p.title.trim(), .13, .115, ink, 900);
+  line(prFmtBig(p.price, cur), .325, .26, ink, 900);
+  rule(.5);
+  if (hl.length > 1) { line(hl[0], .615 + lift, .135, accent, 900); line(hl[1], .75 + lift, .135, accent, 900); }
+  else if (hl.length) line(hl[0], .68 + lift, .15, accent, 900);
+  if (note) line(note, .89, .075, ink, 700);
+  return o;
+}
+// The product buttons for buildThemeStep. While a product is dragged on the preview its place
+// shows as an empty dashed slot (_prDrag.id), and the list shows the order it would land in.
+function prObjects(T) {
+  const pd = prData(), cols = prColors(T), o = [];
+  const items = (_prDrag && _prDrag.live) ? _prDrag.order : pd.items;
+  prLayout(items.length).forEach((r, i) => {
+    const p = items[i];
+    if (_prDrag && _prDrag.live && p.id === _prDrag.id) {
+      o.push(tRect(r.x, r.y, r.w, r.h, T.line, 30, { filled: false, lineWidth: 6, alpha: .9 }));
+      return;
+    }
+    o.push(...prCard(T, p, i, r, cols, pd.currency));
+  });
+  return o;
+}
+
+/* Drag on the screen preview: press a product, move it over another place, let go.
+   The others move out of the way as it passes; Escape puts it back. A press without moving
+   jumps to that product's name in the list. */
+let _prDrag = null;
+function prCanvasPoint(e) {
+  const cv = document.getElementById('pr-preview'), b = cv.getBoundingClientRect();
+  return { x: (e.clientX - b.left) * CANVAS_W / b.width, y: (e.clientY - b.top) * CANVAS_W / b.width };
+}
+function prHit(pt, n) {
+  return prLayout(n).findIndex(r => pt.x >= r.x && pt.x <= r.x + r.w && pt.y >= r.y && pt.y <= r.y + r.h);
+}
+function prCanvasDown(e) {
+  if (e.button !== 0) return;
+  const items = prData().items, pt = prCanvasPoint(e), i = prHit(pt, items.length);
+  if (i < 0) return;
+  const r = prLayout(items.length)[i];
+  _prDrag = { id: items[i].id, from: i, sx: e.clientX, sy: e.clientY, dx: pt.x - r.x, dy: pt.y - r.y, pt, order: items.slice(), live: false };
+  e.currentTarget.setPointerCapture(e.pointerId);
+  e.preventDefault();
+}
+function prCanvasMove(e) {
+  const cv = e.currentTarget;
+  if (!_prDrag) {                                                  // hover: a hand over products
+    cv.style.cursor = prHit(prCanvasPoint(e), prData().items.length) >= 0 ? 'grab' : '';
+    return;
+  }
+  const d = _prDrag;
+  if (!d.live) {
+    if (Math.hypot(e.clientX - d.sx, e.clientY - d.sy) < SS_DRAG_PX) return;
+    d.live = true;
+    prSetHot(-1);
+    document.body.classList.add('layer-grabbing');
+  }
+  d.pt = prCanvasPoint(e);
+  // the place whose centre is nearest to the centre of the card being dragged
+  const rects = prLayout(d.order.length), r0 = rects[0];
+  const cx = d.pt.x - d.dx + r0.w / 2, cy = d.pt.y - d.dy + r0.h / 2;
+  let at = 0, best = Infinity;
+  rects.forEach((r, k) => { const dd = Math.hypot(r.x + r.w / 2 - cx, r.y + r.h / 2 - cy); if (dd < best) { best = dd; at = k; } });
+  const moved = d.order.find(p => p.id === d.id);
+  const rest = d.order.filter(p => p.id !== d.id);
+  rest.splice(at, 0, moved);
+  d.order = rest;
+  prPaint();
+}
+// Escape puts a dragged product back. Registered here, at load, so it runs before Basic mode's
+// own keyboard filter (which would swallow the key).
+window.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && _prDrag && _prDrag.live) { e.stopImmediatePropagation(); _prDrag.order = prData().items.slice(); prCanvasUp(e, true); }
+}, true);
+function prCanvasUp(e, cancel) {
+  const d = _prDrag;
+  if (!d) return;
+  _prDrag = null;
+  document.body.classList.remove('layer-grabbing');
+  if (!d.live) {                                                   // a click: go to that product in the list
+    prOpen(d.id, '.pr-name input');
+    return;
+  }
+  const pd = prData();
+  const changed = !cancel && d.order.some((p, k) => p !== pd.items[k]);
+  if (!changed) { prPaint(); return; }
+  pd.items = d.order;
+  markProductsDirty();
+  ssFlip(prRender, 'pr-list');                                     // the list rows slide to the new order too
+  const to = pd.items.findIndex(p => p.id === d.id);
+  prSetHot(to);
+  bxHint(`"${prName(pd.items[to], to)}" is now product ${to + 1} of ${pd.items.length}.`);
+}
+
+/* ── Basic mode step ── */
+function prPaint() {
+  const cv = document.getElementById('pr-preview');
+  const T = bxTheme() || ssTheme();
+  bxPaintTheme(cv, T, 'product', bx.langs[0]);
+  if (_prDrag && _prDrag.live) {
+    const d = _prDrag, pd = prData(), i = d.order.findIndex(p => p.id === d.id);
+    const slot = prLayout(d.order.length)[i];
+    const r = { x: d.pt.x - d.dx, y: d.pt.y - d.dy, w: slot.w, h: slot.h };
+    const c = cv.getContext('2d'), s = cv.width / CANVAS_W;
+    const keep = _themeLang; _themeLang = bx.langs[0] || 'EN';
+    let objs;
+    try { objs = prCard(T, d.order[i], i, r, prColors(T), pd.currency); } finally { _themeLang = keep; }
+    c.save();
+    c.setTransform(s, 0, 0, s, 0, 0);
+    c.translate(r.x + r.w / 2, r.y + r.h / 2); c.scale(1.06, 1.06); c.translate(-(r.x + r.w / 2), -(r.y + r.h / 2));
+    c.shadowColor = 'rgba(0,0,0,.55)'; c.shadowBlur = 40; c.shadowOffsetY = 18;
+    objs.forEach(o => drawObject(c, o, 1));
+    c.restore();
+    return;
+  }
+  const r = prLayout(prData().items.length)[_prHot];
+  if (!r) return;
+  const c = cv.getContext('2d'), s = cv.width / CANVAS_W;     // the product you are working on, outlined
+  c.save();
+  c.strokeStyle = '#FFFFFF'; c.lineWidth = 3; c.setLineDash([8, 5]);
+  c.shadowColor = 'rgba(0,0,0,.8)'; c.shadowBlur = 4;
+  c.beginPath(); c.roundRect(r.x * s - 6, r.y * s - 6, r.w * s + 12, r.h * s + 12, 36 * s); c.stroke();
+  c.restore();
+}
+function prSetHot(i) {
+  if (_prHot === i) return;
+  _prHot = i;
+  document.querySelectorAll('#pr-list > .ss-row').forEach((r, k) => r.classList.toggle('focus', k === i));
+  prPaint();
+}
+// One product is open for editing at a time; the others are one compact line each
+var _prOpen = null;
+function prHeadSync(li, p, cols, cur) {
+  li.querySelector('.pr-dot').style.background = cols[p.color % cols.length].hex;
+  li.querySelector('.pr-sum-name').textContent = p.other ? (p.title || 'Other amount').trim() : `${(p.title || '').trim()} ${prFmtBig(p.price, cur)}`.trim();
+  li.querySelector('.pr-sum-hl').textContent = (p.hl || '').replace(/\s*\/\s*/g, ' ').trim();
+}
+function prOpen(id, focus) {
+  _prOpen = id;
+  document.querySelectorAll('#pr-list > .pr-row').forEach(r => {
+    const on = r.dataset.id === id;
+    r.classList.toggle('open', on);
+    r.querySelector('.pr-head').setAttribute('aria-expanded', String(on));
+  });
+  const row = id && document.querySelector(`#pr-list > .pr-row[data-id="${id}"]`);
+  if (!row) return null;
+  row.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  if (focus) { const f = row.querySelector(focus); if (f) f.focus({ preventScroll: true }); }
+  return row;
+}
+function prSummary() {
+  const n = prData().items.length;
+  document.getElementById('pr-summary').textContent = `${n} of ${PR_LIMIT}`;
+  const add = document.getElementById('pr-add');
+  add.disabled = n >= PR_LIMIT;
+  add.title = n >= PR_LIMIT ? `${PR_LIMIT} is the most. Remove one to add another.` : '';
+  document.getElementById('pr-empty').hidden = n > 0;
+}
+function prCurrencyUI() {
+  const cur = prData().currency;
+  const sel = document.getElementById('pr-currency');
+  if (!sel.options.length) PR_CURRENCIES.forEach(c => {
+    const o = document.createElement('option');
+    o.value = c.id;
+    o.textContent = c.id === 'custom' ? 'Other…' : `${c.symbol}  ${c.name}  (${prFmt(10, c)})`;
+    sel.appendChild(o);
+  });
+  sel.value = cur.id;
+  document.getElementById('pr-cur-custom').hidden = cur.id !== 'custom';
+  document.getElementById('pr-sym').value = cur.symbol;
+  document.getElementById('pr-pos').value = cur.after ? 'after' : 'before';
+  document.getElementById('pr-dec').value = cur.dec;
+}
+function prRender() {
+  const pd = prData();
+  const T = bxTheme() || ssTheme(), cols = prColors(T);
+  const cur = pd.currency, sym = (cur.symbol || '').trim();
+  const ol = document.getElementById('pr-list');
+  ol.innerHTML = '';
+  pd.items.forEach((p, i) => {
+    const n = i + 1, col = cols[p.color % cols.length];
+    const li = document.createElement('li');
+    li.className = 'ss-row pr-row';
+    li.dataset.id = p.id;
+    li.innerHTML =
+      `<span class="pr-lead"><span class="ss-grip" aria-hidden="true" title="Drag to change the order"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-grip"/></svg></span>` +
+      `<span class="ss-num" aria-hidden="true">${n}</span></span>` +
+      `<span class="pr-body" id="pr-body-${p.id}">` +
+      `<button type="button" class="pr-head" aria-expanded="false" aria-controls="pr-body-${p.id}">` +
+        `<i class="pr-dot" aria-hidden="true"></i><b class="pr-sum-name"></b><span class="pr-sum-hl"></span>` +
+        `<svg class="ic pr-chev" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chev"/></svg></button>` +
+      `<label class="pr-field pr-name">Top text<input type="text" data-f="title" maxlength="${PR_TITLE_MAX}" autocomplete="off" spellcheck="false" placeholder="LOAD" aria-label="Top text of product ${n}"></label>` +
+      `<label class="pr-field pr-price">${p.other ? 'Minimum price' : 'Price'}<span class="pr-money">${sym && !cur.after ? `<b aria-hidden="true">${xcEsc(sym)}</b>` : ''}` +
+        `<input type="text" inputmode="decimal" autocomplete="off" aria-label="Price of product ${n}${sym ? ' in ' + xcEsc(sym) : ''}">` +
+        `${sym && cur.after ? `<b aria-hidden="true">${xcEsc(sym)}</b>` : ''}</span></label>` +
+      `<label class="pr-other" title="The customer types the amount on the kiosk; the price is the minimum"><input type="checkbox" ${p.other ? 'checked' : ''} aria-label="Other amount: the customer types the amount (product ${n})"> <span>Other<br>amount</span></label>` +
+      `<span class="pr-acts">` +
+      `<span class="ss-move">` +
+        `<button type="button" class="ssr-btn" data-act="up" aria-label="Move product ${n} up" ${i === 0 ? 'disabled' : ''}><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-up"/></svg></button>` +
+        `<button type="button" class="ssr-btn" data-act="down" aria-label="Move product ${n} down" ${i === pd.items.length - 1 ? 'disabled' : ''}><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-down"/></svg></button>` +
+      `</span>` +
+      `<button type="button" class="ssr-btn ss-del" data-act="del" aria-label="Remove product ${n}" title="Remove"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-trash"/></svg></button></span>` +
+        `<label class="pr-field pr-hl">Highlight<input type="text" data-f="hl" maxlength="${PR_HL_MAX}" autocomplete="off" spellcheck="false" placeholder="+${xcEsc(prFmtBig(5, cur))} BONUS" aria-label="Highlight of product ${n}" title="Shown in the product's color, on up to two lines. Type / where the line should break."></label>` +
+        `<label class="pr-field pr-note">Small text<input type="text" data-f="note" maxlength="${PR_NOTE_MAX}" autocomplete="off" spellcheck="false" placeholder="Playcard included" aria-label="Small text of product ${n}"></label>` +
+      `<span class="pr-colors" role="radiogroup" aria-label="Color of product ${n}">Color ` +
+        cols.map((c, k) => `<label class="pr-sw" title="${c.name}"><input type="radio" name="pr-color-${p.id}" value="${k}" ${k === p.color % cols.length ? 'checked' : ''} aria-label="${c.name}"><span style="background:${c.hex}"></span></label>`).join('') +
+        `<span class="pr-cname">${col.name}</span></span>` +
+      `</span>`;
+    if (p.other) li.classList.add('is-other');
+    li.classList.toggle('open', p.id === _prOpen);
+    const head = li.querySelector('.pr-head');
+    head.setAttribute('aria-expanded', String(p.id === _prOpen));
+    head.addEventListener('click', () => prOpen(_prOpen === p.id ? null : p.id));
+    const sum = () => prHeadSync(li, p, cols, cur);
+    sum();
+    li.querySelectorAll('input[data-f]').forEach(inp => {
+      inp.value = p[inp.dataset.f] || '';
+      inp.addEventListener('input', () => { p[inp.dataset.f] = inp.value; sum(); markProductsDirty(); prPaint(); });
+    });
+    const other = li.querySelector('.pr-other input');
+    other.addEventListener('change', () => {
+      p.other = other.checked;
+      if (p.other && /^\s*(LOAD)?\s*$/i.test(p.title || '')) p.title = 'OTHER AMOUNT';
+      if (!p.other && /^\s*OTHER AMOUNT\s*$/i.test(p.title || '')) p.title = 'LOAD';
+      markProductsDirty(); prRender();
+      const back = document.querySelector(`#pr-list > .ss-row[data-id="${p.id}"] .pr-other input`);
+      if (back) back.focus();
+      bxHint(p.other ? 'This product now shows a keypad: the customer types the amount on the kiosk. Its price is the minimum.' : 'This product shows its price again.');
+    });
+    const price = li.querySelector('.pr-price input'), money = li.querySelector('.pr-money');
+    price.value = prFmt(p.price, cur, true);
+    price.addEventListener('input', () => {
+      const v = prParse(price.value);
+      const ok = v > 0 && v <= PR_MAX_PRICE;
+      money.classList.toggle('bad', !ok && price.value.trim() !== '');
+      price.setAttribute('aria-invalid', String(!ok));
+      if (ok) { p.price = Math.round(v * 100) / 100; sum(); markProductsDirty(); prPaint(); }
+    });
+    price.addEventListener('change', () => {
+      const v = prParse(price.value);
+      if (!(v > 0 && v <= PR_MAX_PRICE))
+        bxHint(`Type a price between ${prFmt(0.01, cur)} and ${prFmt(PR_MAX_PRICE, cur)}, like ${prFmt(10, cur)}. The last good price was kept.`);
+      money.classList.remove('bad');
+      price.removeAttribute('aria-invalid');
+      price.value = prFmt(p.price, cur, true);
+    });
+    price.addEventListener('focus', () => price.select());
+    li.querySelectorAll('.pr-sw input').forEach(r => r.addEventListener('change', () => {
+      p.color = +r.value;
+      li.querySelector('.pr-cname').textContent = cols[p.color].name;
+      sum(); markProductsDirty(); prPaint();
+    }));
+    li.addEventListener('click', e => {
+      if (_ssDragEnded) return;
+      const b = e.target.closest('button[data-act]');
+      if (!b || b.disabled) return;
+      const act = b.dataset.act;
+      if (act === 'up')   prMove(i, i - 1, 'up');
+      if (act === 'down') prMove(i, i + 1, 'down');
+      if (act === 'del')  prRemove(i);
+    });
+    // the product you point at or type in is outlined on the preview
+    li.addEventListener('pointerenter', () => prSetHot(i));
+    li.addEventListener('focusin', () => prSetHot(i));
+    li.addEventListener('pointerdown', e => sortDragStart(e, li, PR_SORT));
+    ol.appendChild(li);
+  });
+  _prHot = -1;
+  prSummary();
+  prCurrencyUI();
+  prPaint();
+}
+const PR_SORT = {
+  list: 'pr-list', ignore: 'input, button, label, select', count: () => prData().items.length,
+  drop(ids, movedId) {
+    const pd = prData();
+    if (!ids || !ids.some((id, k) => id !== pd.items[k].id)) { prRender(); return; }
+    const moved = pd.items.find(p => p.id === movedId);
+    pd.items = ids.map(id => pd.items.find(p => p.id === id));
+    markProductsDirty();
+    prRender();
+    const to = pd.items.indexOf(moved);
+    prSetHot(to);
+    bxHint(`"${prName(moved, to)}" is now product ${to + 1} of ${pd.items.length}.`);
+  },
+};
+function prMove(from, to, dir) {
+  const items = prData().items;
+  if (to < 0 || to >= items.length) return;
+  const [p] = items.splice(from, 1);
+  items.splice(to, 0, p);
+  markProductsDirty();
+  ssFlip(prRender, 'pr-list');
+  prSetHot(to);
+  bxHint(`"${prName(p, to)}" is now product ${to + 1} of ${items.length}.`);
+  const row = document.querySelector(`#pr-list > .ss-row[data-id="${p.id}"]`);
+  const btn = row && (row.querySelector(`[data-act="${dir}"]:not([disabled])`) || row.querySelector('[data-act="up"]:not([disabled]), [data-act="down"]:not([disabled])'));
+  if (btn) btn.focus();
+}
+function prRemove(i) {
+  const items = prData().items;
+  const [p] = items.splice(i, 1);
+  _prUndo = { p, i };
+  if (_prOpen === p.id) _prOpen = null;
+  markProductsDirty();
+  prRender();
+  const undo = document.getElementById('pr-undo');
+  undo.hidden = false;
+  bxHint(`"${prName(p, i)}" removed.`);
+  document.getElementById('pr-summary').textContent = 'Removed.';
+  const rows = document.querySelectorAll('#pr-list > .ss-row');
+  const next = rows[Math.min(i, rows.length - 1)];
+  (next ? next.querySelector('.pr-head') : undo).focus();
+}
+function prUndo() {
+  if (!_prUndo) return;
+  const items = prData().items;
+  if (items.length >= PR_LIMIT) { bxHint(`There are already ${PR_LIMIT} products. Remove one first.`); return; }
+  const { p, i } = _prUndo;
+  _prUndo = null;
+  items.splice(Math.min(i, items.length), 0, p);
+  document.getElementById('pr-undo').hidden = true;
+  markProductsDirty();
+  prRender();
+  bxHint(`"${prName(p, i)}" is back.`);
+  prOpen(p.id, '.pr-name input');
+}
+function prAdd() {
+  const items = prData().items;
+  if (items.length >= PR_LIMIT) { bxHint(`The screen holds up to ${PR_LIMIT} products.`); return; }
+  const used = new Set(items.map(p => p.color));
+  const color = [...Array(PR_HUES.length).keys()].find(k => !used.has(k)) || 0;   // a colour no other product has
+  const p = { id: 'p' + (++_prSeq), title: 'LOAD', price: items.length ? items[items.length - 1].price : 10, hl: '', note: 'Playcard included', other: false, color };
+  items.push(p);
+  _prUndo = null; document.getElementById('pr-undo').hidden = true;
+  markProductsDirty();
+  _prOpen = p.id;
+  prRender();
+  prOpen(p.id, '.pr-price input');                               // the price is what changes most
+  bxHint(`Product ${items.length} added. Type its price and highlight.`);
+}
+function prSetCurrency(patch) {
+  const pd = prData();
+  const was = (pd.currency.symbol || '').trim();
+  pd.currency = Object.assign({}, pd.currency, patch);
+  // money written in the texts ("+€5 BONUS") follows the new symbol
+  const now = (pd.currency.symbol || '').trim();
+  if (was && now && was !== now) pd.items.forEach(p => ['title', 'hl', 'note'].forEach(k => { if (p[k]) p[k] = p[k].split(was).join(now); }));
+  markProductsDirty();
+  prRender();
+}
+function initProductsStep() {
+  document.getElementById('pr-add').addEventListener('click', prAdd);
+  document.getElementById('pr-next').addEventListener('click', () => bxGoTo(4));
+  const cv = document.getElementById('pr-preview');
+  cv.addEventListener('pointerdown', prCanvasDown);
+  cv.addEventListener('pointermove', prCanvasMove);
+  cv.addEventListener('pointerup', e => prCanvasUp(e, false));
+  cv.addEventListener('pointercancel', e => prCanvasUp(e, true));
+  cv.addEventListener('pointerleave', () => { if (!_prDrag) cv.style.cursor = ''; });
+  document.getElementById('pr-undo').addEventListener('click', prUndo);
+  document.getElementById('pr-list').addEventListener('pointerleave', () => {
+    if (!document.getElementById('pr-list').contains(document.activeElement)) prSetHot(-1);
+  });
+  document.getElementById('pr-currency').addEventListener('change', e => {
+    const c = PR_CURRENCIES.find(x => x.id === e.target.value);
+    if (c.id === 'custom') prSetCurrency({ id: 'custom' });
+    else prSetCurrency({ id: c.id, symbol: c.symbol, dec: c.dec, after: c.after });
+    if (c.id === 'custom') document.getElementById('pr-sym').focus();
+  });
+  document.getElementById('pr-sym').addEventListener('input', e => {
+    prData().currency.symbol = e.target.value.slice(0, 4);
+    markProductsDirty();
+    prPaint();
+  });
+  document.getElementById('pr-sym').addEventListener('change', () => prRender());
+  document.getElementById('pr-pos').addEventListener('change', e => prSetCurrency({ after: e.target.value === 'after' }));
+  document.getElementById('pr-dec').addEventListener('change', e => prSetCurrency({ dec: e.target.value }));
+}
+function prExportInto(folder, manifest) {
+  const pd = prData();
+  const T = currentTheme() || resolveTheme(THEME_PRESETS[0]), cols = prColors(T), cur = pd.currency;
+  const out = {
+    currency: { symbol: cur.symbol, decimalSeparator: cur.dec, symbolPosition: cur.after ? 'after' : 'before' },
+    products: pd.items.map((p, i) => ({
+      position: i + 1, otherAmount: !!p.other, topText: (p.title || '').trim(), price: p.price, priceText: prFmtBig(p.price, cur),
+      highlight: prLines(p.hl).join(' '), smallText: (p.note || '').trim(), color: cols[p.color % cols.length].hex })),
+  };
+  folder.file('products.json', JSON.stringify(out, null, 2));
+  manifest.products = out;
+}
+
+/* ── navigation ── */
+// Short messages float at the bottom and fade by themselves; screen readers hear them (role=status)
+let _bxHintTimer = 0;
+function bxHint(t) {
+  const el = document.getElementById('bx-hint');
+  el.textContent = t || '';
+  el.classList.toggle('show', !!t);
+  clearTimeout(_bxHintTimer);
+  if (t) _bxHintTimer = setTimeout(() => el.classList.remove('show'), 4000);
+}
+
+// The step bar is the navigation (no Next / Back): every step but the current one can be
+// clicked, back or forward. Until a look is chosen only step 1 is open.
+function bxSyncNav() {
+  const page = bx.page;
+  document.getElementById('bx-nav').hidden = page !== BX_LAST;
   document.querySelectorAll('.bx-steps li').forEach(li => {
     const n = +li.dataset.s;
+    const label = li.textContent.trim().replace(/^\d+\s*/, '');
     if (n === page) li.setAttribute('aria-current', 'step'); else li.removeAttribute('aria-current');
     li.classList.toggle('done', n < page);
+    li.classList.toggle('next', n === page + 1 && !!bx.theme);
     li.classList.toggle('ahead', n > page);
-    const label = li.textContent.trim().replace(/^\d+\s*/, '');
-    if (n < page) {
-      li.tabIndex = 0; li.setAttribute('role', 'button');
-      li.setAttribute('aria-label', `Go back to step ${n}: ${label}`);
-      li.title = 'Go back to this step';
-    } else {
+    if (n === page) {
       li.removeAttribute('tabindex'); li.removeAttribute('role'); li.removeAttribute('aria-label');
-      li.title = n > page ? 'Finish the current step first' : '';
+      li.removeAttribute('aria-disabled'); li.title = '';
+    } else if (n > 1 && !bx.theme) {
+      li.removeAttribute('tabindex'); li.removeAttribute('role'); li.removeAttribute('aria-label');
+      li.setAttribute('aria-disabled', 'true'); li.title = 'Choose a look first';
+    } else {
+      li.tabIndex = 0; li.setAttribute('role', 'button'); li.removeAttribute('aria-disabled');
+      const verb = n < page ? 'Go back to' : n === page + 1 ? 'Go on to' : 'Go to';
+      li.setAttribute('aria-label', `${verb} step ${n}: ${label}`);
+      li.title = n === BX_LAST && page !== BX_LAST ? 'Apply the look and check every screen' : `${verb} this step`;
     }
   });
-  if (page === 2) bxRenderStyle();
-  if (page === 3) bxRenderAdjust();
+  bxSyncProgress();
+}
+// The progress line runs from the left edge to the end of the current step: it is also the
+// "you are here" mark. Measured, because the steps have different widths.
+function bxSyncProgress() {
+  const bar = document.getElementById('bx-progress-bar');
+  const cur = document.querySelector('.bx-steps li[aria-current="step"]');
+  const box = bar.parentElement.getBoundingClientRect();
+  if (!cur || !box.width) return;
+  const w = bx.page === BX_LAST ? box.width : cur.getBoundingClientRect().right - box.left;
+  bar.style.width = Math.max(0, Math.min(box.width, w)).toFixed(0) + 'px';
+}
+// re-measure when the strip changes size: window resize, or Basic mode being shown again
+new ResizeObserver(() => {
+  bxSyncProgress();
+  // sticky previews sit just below the sticky step bar
+  document.documentElement.style.setProperty('--bx-stepbar-h', document.querySelector('.bx-stepbar').offsetHeight + 'px');
+}).observe(document.querySelector('.bx-stepbar'));
+document.querySelector('.bx-steps').addEventListener('scroll', () => bxSyncProgress(), { passive: true });
+
+function bxGo(page, quiet) {
+  clearTimeout(_bxAuto);
+  if (bx.page === 3 && page !== 3) { prApplyNow(); prSetHot(-1); }   // leaving Products: the screen is up to date
+  bx.page = page;
+  document.querySelectorAll('.bx-page').forEach(s => { s.hidden = +s.dataset.page !== page; });
+  clearTimeout(_bxAccWait);
+  bxPeekEnd();
+  if (page === 2) { bxRenderStyle(); bxRenderAdjust(); bxAccSync(2, bxAccStart(2)); }
+  if (page === 3) prRender();
   if (page === 4) { ssRestart(0); ssRender(); }
   if (page === 5) bxRenderCheck();
   bxSyncNav();
@@ -7994,19 +8973,20 @@ function bxGo(page, quiet) {
 }
 
 const BX_LAST = 5;
-async function bxNext() {
-  if (bx.page === 1) { if (!bx.theme) return bxSyncNav(); bxGo(2); return; }
-  if (bx.page === 2) { bxGo(3); return; }
-  if (bx.page === BX_LAST) { exportZip(); return; }
-  if (bx.page === 3) {
+// Moves to any step from the step bar (or step 1's auto-advance)
+let _bxGoing = false;
+async function bxGoTo(n) {
+  if (_bxGoing || n === bx.page || n < 1 || n > BX_LAST) return;
+  if (n > 1 && !bx.theme) { bxHint('Choose a look first.'); return; }
+  // Steps 1 to 5 only change the previews. The look is written into the project
+  // on the way into the last step, which checks and downloads the real screens.
+  if (n === BX_LAST) {
     if (READ_ONLY) { bxHint('This theme is open in another tab, so it can only be viewed here.'); return; }
-    if (!(await bxCommit())) return;
-    bxGo(4);
-    return;
+    _bxGoing = true;
+    try { if (!(await bxCommit())) return; } finally { _bxGoing = false; }
   }
-  if (bx.page === 4) bxGo(5);
+  bxGo(n);
 }
-function bxBack() { if (bx.page > 1) bxGo(bx.page - 1); }
 
 // Inside the dashboard popup, going to Advanced asks first: the window grows to 80% of the
 // screen and the full editor appears, which is a big change for someone following the 5 steps.
@@ -8032,18 +9012,23 @@ function initBasicMode() {
     const m = isBasic() ? 'advanced' : 'basic';
     if (await requestMode(m, { quiet: true })) document.querySelector(`#mode-switch [data-mode="${m}"]`).focus();
   });
-  document.getElementById('bx-next').addEventListener('click', bxNext);
-  document.getElementById('bx-back').addEventListener('click', bxBack);
+  document.getElementById('bx-download').addEventListener('click', () => exportZip());
   document.getElementById('bx-to-adv').addEventListener('click', () => requestMode('advanced'));
   initSlideshowStep();
-  // the step bar: click (or Enter / Space on) a finished step to go back to it
+  initProductsStep();
+  bxAccInit();
+  // the step bar: click (or Enter / Space on) any step to go there, back or forward
   const steps = document.querySelector('.bx-steps');
-  const backTo = li => { if (li && li.classList.contains('done')) bxGo(+li.dataset.s); };
-  steps.addEventListener('click', e => backTo(e.target.closest('li')));
+  const goTo = li => { if (li && li.getAttribute('role') === 'button') bxGoTo(+li.dataset.s); };
+  steps.addEventListener('click', e => {
+    const li = e.target.closest('li');
+    if (li && li.getAttribute('aria-disabled') === 'true') { bxHint('Choose a look first.'); return; }
+    goTo(li);
+  });
   steps.addEventListener('keydown', e => {
     if (e.key !== 'Enter' && e.key !== ' ') return;
-    const li = e.target.closest('li.done');
-    if (li) { e.preventDefault(); backTo(li); }
+    const li = e.target.closest('li[role="button"]');
+    if (li) { e.preventDefault(); goTo(li); }
   });
   let saved = null;
   try { saved = localStorage.getItem(MODE_KEY); } catch (e) {}
@@ -8055,7 +9040,7 @@ function initBasicMode() {
     if (!isBasic()) return;
     if (bx.page === 1) bxRenderThemes();
     if (bx.page === 2) bxPaintStyle();
-    if (bx.page === 3) bxPaintLive();
+    if (bx.page === 3) prPaint();
   });
 }
 
@@ -8080,7 +9065,7 @@ async function tbReveal() {
     if (isBasic()) {
       if (bx.page === 1) bxRenderThemes();
       if (bx.page === 2) bxPaintStyle();
-      if (bx.page === 3) bxPaintLive();
+    if (bx.page === 3) prPaint();
     }
     await nextPaint();
   } catch (e) { console.warn('[Theme Builder] reveal:', e); }

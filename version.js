@@ -11,8 +11,8 @@
 //   PATCH — fixes and small adjustments
 // ─────────────────────────────────────────────────────────────────────────────
 
-var EVO_VERSION = '2.14.1';
-var EVO_BUILD   = '2026-12-09';
+var EVO_VERSION = '2.17.0';
+var EVO_BUILD   = '2026-12-10';
 
 (function () {
   // Exposed for scripts and for reading in devtools: document.documentElement.dataset.evoVersion
