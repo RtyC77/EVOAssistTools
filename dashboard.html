@@ -51,7 +51,13 @@
       background: var(--surface);
     }
 
-    /* ── LOGO ── */
+    /* ── LOGO, with the partner logo beside it ── */
+    .brand-row { display: flex; align-items: center; justify-content: center; gap: 28px; margin-bottom: 20px; flex-wrap: wrap; }
+    .brand-row .logo-wrap { margin-bottom: 0; }
+    .brand-plus { font-size: 44px; font-weight: 300; line-height: 1; color: var(--muted); user-select: none; }
+    .brand-partner { height: 84px; width: auto; display: block; user-select: none; -webkit-user-drag: none; }
+    @media (max-width: 560px) { .brand-row { gap: 16px; } .brand-partner { height: 60px; } }
+
     .logo-wrap {
       position: relative;
       display: flex;
@@ -126,10 +132,10 @@
       position: relative;
       z-index: 1;
       display: grid;
-      grid-template-columns: minmax(max-content, 1fr) minmax(0, 1036px) minmax(max-content, 1fr);
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1036px) minmax(0, 1fr);
       align-items: center;
       gap: 4px;
-      padding: 10px 24px;
+      padding: 10px 32px;
       background: var(--surface);
       border-bottom: 1px solid var(--border);
     }
@@ -147,8 +153,9 @@
     .nav-link.active { background: var(--accent); color: #fff; }
 
     .nav-spacer { flex: 1; }
-    .nav-create { grid-column: 2; display: flex; justify-content: flex-start; gap: 8px; }
-    .nav-user { grid-column: 3; justify-self: end; }
+    /* both in the middle column, the same width as the tool cards below */
+    .nav-create { grid-column: 2; grid-row: 1; justify-self: start; display: flex; gap: 8px; }
+    .nav-user { grid-column: 2; grid-row: 1; justify-self: end; }
     .nav-create .btn-logs { display: inline-flex; text-decoration: none; }
 
     .nav-user {
@@ -243,7 +250,7 @@
       position: absolute;
       top: 0; left: 0; right: 0;
       height: 3px;
-      background: var(--accent);
+      background: #FEB1B0;            /* the light red under the active Zodiac menu item */
       transform: scaleX(0);
       transform-origin: left;
       transition: transform .25s;
@@ -1003,8 +1010,28 @@
       background: transparent; border: 0; border-radius: var(--r-4); box-shadow: var(--sh-4);
       transition: width 250ms ease-out, height 250ms ease-out;
     }
-    #tb-modal.advanced { width: 80vw; height: 80vh; }
-    @media (max-width: 900px), (max-height: 600px) { #tb-modal.advanced { width: 96vw; height: 94vh; } }
+    #tb-modal.advanced, #tool-modal { width: 80vw; height: 80vh; }
+    @media (max-width: 900px), (max-height: 600px) { #tb-modal.advanced, #tool-modal { width: 96vw; height: 94vh; } }
+    /* ── TOOL WINDOW ── Kiosk UI Editor, Services Editor and Backend Editor open here, in an
+       iframe (page.html?embed=1), so the site never leaves this page */
+    #tool-overlay {
+      display: none; position: fixed; inset: 0; z-index: 300;
+      background: var(--overlay); align-items: center; justify-content: center;
+    }
+    #tool-overlay.open { display: flex; }
+    #tool-modal {
+      position: relative; display: flex; flex-direction: column; overflow: hidden;
+      background: var(--surface); border-radius: var(--r-4); box-shadow: var(--sh-4);
+    }
+    #tool-frame {
+      flex: 1; width: 100%; border: 0; display: block; background: transparent;
+      border-radius: var(--r-4); clip-path: inset(0 round var(--r-4));
+    }
+    #tool-loading {
+      position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 10px;
+      font-size: 14px; color: var(--muted); background: var(--surface);
+    }
+    #tool-loading[hidden] { display: none; }
     /* the frame clips itself to the rounded corners: when only the modal clipped it, Chrome left a
        light 1px arc at each corner while a dialog inside dimmed the page */
     #tb-frame {
@@ -1020,15 +1047,20 @@
   <!-- Zodiac buttons and in-page dialogs: after the page <style> on purpose (see ui.css) -->
   <link rel="stylesheet" href="ui.css">
   <script src="dialog.js"></script>
+  <script>if (window.parent !== window) { try { parent.postMessage({ type: 'evo-tool-close' }, location.origin); } catch (e) {} }</script>
 </head>
 <body>
 
   <!-- HEADER -->
   <header>
-    <div class="logo-wrap">
-      <span class="logo-evo">EVO</span>
-      <div class="logo-divider"><span class="logo-divider-dot"></span></div>
-      <span class="logo-assist">ASSIST</span>
+    <div class="brand-row">
+      <div class="logo-wrap">
+        <span class="logo-evo">EVO</span>
+        <div class="logo-divider"><span class="logo-divider-dot"></span></div>
+        <span class="logo-assist">ASSIST</span>
+      </div>
+      <span class="brand-plus" aria-hidden="true">+</span>
+      <img class="brand-partner" src="assets/partners/sacoa.svg" alt="Sacoa">
     </div>
   </header>
 
@@ -1305,6 +1337,13 @@
   </div>
 
   <div id="create-toast"></div>
+
+  <!-- TOOL WINDOW (Kiosk UI Editor, Services Editor, Backend Editor) -->
+  <div id="tool-overlay">
+    <div id="tool-modal" role="dialog" aria-modal="true" aria-label="Tool">
+      <div id="tool-loading" role="status"><span class="evo-spinner" aria-hidden="true"></span> <span id="tool-loading-text">Opening…</span></div>
+    </div>
+  </div>
 
   <!-- THEME BUILDER POPUP -->
   <div id="tb-overlay">
@@ -2837,7 +2876,8 @@
           payload = { src: 'files', ini: $('uie-ini').files[0], images: images };
         }
         EvoHandoff.put('editor', payload).then(function () {
-          location.href = 'editor.html';
+          closeOverlay(uie); refreshOpen();
+          openTool('editor.html', 'Kiosk UI Editor');
         }).catch(function (e) {
           msg(uieErr, 'Could not hand the data to the editor (' + (e && e.message || e) + ').');
           refreshOpen();
@@ -2872,7 +2912,8 @@
         showDirectoryPicker({ mode: 'readwrite', id: 'services-root' }).then(function (handle) {
           msg(svcErr, 'Opening "' + handle.name + '"…', true);
           return EvoHandoff.put('services', { handle: handle }).then(function () {
-            location.href = 'services-editor.html';
+            msg(svcErr, ''); closeOverlay(svc);
+            openTool('services-editor.html', 'Services Editor');
           });
         }).catch(function (e) {
           if (e && e.name === 'AbortError') return;
@@ -2893,6 +2934,54 @@
       hook('editor.html', openUie);
       hook('services-editor.html', openSvc);
       hook('theme-builder.html', openThemeBuilder);
+      hook('backend-editor.html', function () { openTool('backend-editor.html', 'Kiosk Backend Editor'); });
+
+      // ── Tool window ─────────────────────────────────────────────────────────
+      // Created on open and removed on close. Closing first moves the frame to a blank page, so a
+      // tool that warns about unsaved changes (beforeunload) still gets to ask; if the person
+      // chooses to stay, the window stays open.
+      var toolOverlay = $('tool-overlay'), toolModal = $('tool-modal'), toolFrame = null, toolReturn = null;
+      function openTool(page, title) {
+        if (toolFrame) return;
+        toolReturn = document.activeElement;
+        $('tool-loading-text').textContent = 'Opening ' + title + '…';
+        $('tool-loading').hidden = false;
+        toolModal.setAttribute('aria-label', title);
+        toolFrame = document.createElement('iframe');
+        toolFrame.id = 'tool-frame';
+        toolFrame.title = title;
+        toolFrame.style.visibility = 'hidden';
+        toolFrame.src = page + '?embed=1';
+        toolFrame.addEventListener('load', function () { setTimeout(showTool, 10000); }, { once: true });
+        toolModal.appendChild(toolFrame);
+        toolOverlay.classList.add('open');
+        document.body.style.overflow = 'hidden';
+      }
+      function showTool() {
+        if (!toolFrame || toolFrame.style.visibility !== 'hidden') return;
+        $('tool-loading').hidden = true;
+        toolFrame.style.visibility = '';
+        toolFrame.focus();
+      }
+      function closeTool() {
+        if (!toolFrame) return;
+        var f = toolFrame;
+        function gone() {
+          if (toolFrame !== f) return;
+          f.remove(); toolFrame = null;
+          toolOverlay.classList.remove('open');
+          document.body.style.overflow = '';
+          if (toolReturn && toolReturn.focus) toolReturn.focus();
+        }
+        f.addEventListener('load', gone, { once: true });
+        try { f.contentWindow.location.href = 'about:blank'; } catch (e) { gone(); }
+      }
+      window.addEventListener('message', function (e) {
+        if (e.origin !== location.origin || !toolFrame || e.source !== toolFrame.contentWindow || !e.data) return;
+        if (e.data.type === 'evo-tool-ready') showTool();
+        if (e.data.type === 'evo-tool-close') closeTool();
+      });
+      toolOverlay.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeTool(); });
 
       // ── Theme Builder popup ─────────────────────────────────────────────────
       // The iframe is created on open and removed on close, so its edit lock and
@@ -2910,7 +2999,14 @@
         tbFrame.id = 'tb-frame';
         tbFrame.title = 'Theme Builder';
         tbFrame.src = 'theme-builder.html?embed=1';
-        tbFrame.addEventListener('load', function () { $('tb-loading').hidden = true; tbFrame.focus(); });
+        tbFrame.style.visibility = 'hidden';
+        var tbShown = false, tbShow = function () {
+          if (tbShown || !tbFrame) return;
+          tbShown = true; $('tb-loading').hidden = true; tbFrame.style.visibility = ''; tbFrame.focus();
+        };
+        tbFrame._show = tbShow;
+        // the editor posts evo-tb-ready once it is complete; never wait more than 10 s after load
+        tbFrame.addEventListener('load', function () { setTimeout(tbShow, 10000); });
         tbModal.appendChild(tbFrame);
         tbOverlay.classList.add('open');
         document.body.style.overflow = 'hidden';
@@ -2941,6 +3037,7 @@
           setTimeout(function () { tbSend({ type: 'evo-tb-resized' }); }, 300);
         }
         if (e.data.type === 'evo-tb-close') closeThemeBuilder();
+        if (e.data.type === 'evo-tb-ready' && tbFrame._show) tbFrame._show();
       });
       tbOverlay.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeThemeBuilder(); });
     })();

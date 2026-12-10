@@ -908,7 +908,31 @@
     body.mode-basic .evo-drawer-btn { display: none !important; }
     body:not(.mode-basic) #basic-mode { display: none; }
 
-    /* ── BASIC MODE: a 4-step assistant ── */
+    /* ── BUSY: shown while a long job (applying a theme to every screen) runs ── */
+    /* first load: one finished screen instead of a page that fills in piece by piece */
+    #tb-boot { display: none; }
+    body.tb-booting > *:not(#tb-boot) { visibility: hidden !important; }
+    body.tb-booting #tb-boot {
+      display: flex; position: fixed; inset: 0; z-index: 10000; align-items: center; justify-content: center;
+      gap: 10px; font-size: 14px; color: var(--muted); background: var(--bg);
+    }
+    #tb-busy {
+      position: fixed; inset: 0; z-index: 3000; display: flex; align-items: center; justify-content: center;
+      background: rgba(20, 24, 32, .35); animation: evo-fade-in .15s ease;
+    }
+    #tb-busy[hidden] { display: none; }
+    #tb-busy .busy-card {
+      display: flex; flex-direction: column; align-items: center; gap: 14px; min-width: 320px; padding: 28px 32px;
+      background: var(--surface); border-radius: var(--r-4); box-shadow: var(--sh-4); animation: evo-pop .18s ease;
+    }
+    #tb-busy .evo-spinner { width: 44px; height: 44px; border-width: 4px; }
+    #tb-busy-title { font-size: 17px; font-weight: 700; color: var(--text); }
+    #tb-busy-detail { font-size: 14px; color: var(--text-2); min-height: 1.4em; }
+    #tb-busy-track { width: 100%; height: 6px; border-radius: 3px; background: var(--surface3); overflow: hidden; }
+    #tb-busy-bar { display: block; height: 100%; width: 0; background: var(--accent); transition: width .12s ease; }
+    @media (prefers-reduced-motion: reduce) { #tb-busy .evo-spinner { animation-duration: 2s; } }
+
+    /* ── BASIC MODE: a 5-step assistant ── */
     #basic-mode {
       flex: 1; min-height: 0; overflow: auto; background: var(--bg);
       font-family: var(--font); font-size: 16px; line-height: 1.5; color: var(--text);
@@ -927,6 +951,11 @@
     .bx-steps li[aria-current="step"] .bx-num { background: var(--accent); color: #fff; }
     .bx-steps li.done { color: var(--success); }
     .bx-steps li.done .bx-num { background: var(--success-bg); color: var(--success); }
+    /* finished steps take you back; steps ahead can only be reached with Next */
+    .bx-steps li.done { cursor: pointer; transition: border-color .15s ease, background .15s ease; }
+    .bx-steps li.done:hover { border-color: var(--success); background: var(--success-bg); }
+    .bx-steps li.done:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+    .bx-steps li.ahead { cursor: not-allowed; }
     .bx-page h1 { font-size: 24px; line-height: 32px; font-weight: 700; color: var(--text); margin-bottom: 4px; }
     .bx-lead { font-size: 16px; color: var(--text-2); margin-bottom: 20px; }
 
@@ -970,7 +999,8 @@
     .bx-lang:has(input:checked) { border-color: var(--accent); background: var(--accent-wash); }
     .bx-lang:has(input:focus-visible) { outline: 3px solid var(--focus); outline-offset: 2px; }
     .bx-swatches { display: flex; flex-wrap: wrap; gap: 10px; }
-    .bx-sw { position: relative; cursor: pointer; }
+    .bx-sw { position: relative; cursor: pointer; display: inline-flex; flex-direction: column; align-items: center; gap: 4px; }
+    .bx-sw small { font-size: 11px; font-weight: 600; color: var(--muted); line-height: 1; min-height: 11px; }
     .bx-sw input { position: absolute; opacity: 0; pointer-events: none; }
     .bx-sw span {
       display: inline-flex; align-items: center; justify-content: center; width: 48px; height: 48px; border-radius: var(--r-2);
@@ -1010,6 +1040,105 @@
     .bx-font:hover { border-color: var(--border-strong); }
     .bx-font:has(input:checked) { border-color: var(--accent); background: var(--accent-wash); }
     .bx-font:has(input:focus-visible) { outline: 3px solid var(--focus); outline-offset: 2px; }
+    /* step 4: slideshow playlist beside its preview */
+    .ss-two { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 24px; align-items: start; }
+    .ss-main { display: flex; flex-direction: column; gap: 14px; min-width: 0; container-type: inline-size; }
+    #ss-list { list-style: none; display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; }
+    .ss-row {
+      display: flex; align-items: center; gap: 10px; padding: 8px 10px; background: var(--surface);
+      border: 2px solid var(--border); border-radius: var(--r-4); cursor: pointer;
+      user-select: none; -webkit-user-select: none; transition: border-color .15s ease;
+    }
+    .ss-row:hover { border-color: var(--border-strong); }
+    .ss-row.playing { border-color: var(--accent); }
+    .ss-grip { cursor: grab; }
+    .ss-thumb { padding: 0; border: 0; background: none; cursor: pointer; border-radius: var(--r-1); flex-shrink: 0; display: flex; }
+    .ss-thumb:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+    /* Drag, as in the layers panel: the row left behind is the slot, a copy floats above the page */
+    .ss-row.ss-slot { background: rgba(51,122,183,0.07); border: 2px dashed var(--accent); }
+    .ss-row.ss-slot > * { visibility: hidden; }
+    .ss-ghost {
+      position: fixed; z-index: 1000; pointer-events: none; margin: 0; container-type: inline-size;
+      transition: transform .16s ease, rotate .12s ease;
+    }
+    .ss-ghost .ss-row { background: var(--surface2); border-color: var(--accent); transition: box-shadow .16s ease; }
+    .ss-ghost.lifted { transform: scale(1.05); animation: layer-bob 1.2s ease-in-out .16s infinite; }
+    .ss-ghost.lifted .ss-row { box-shadow: var(--sh-3), 0 0 0 1px var(--accent); }
+    .ss-ghost.dropping { transition: top .17s ease, left .17s ease, transform .17s ease, rotate .12s ease; }
+    .ss-ghost.dropping .ss-row { box-shadow: none; }
+    @media (prefers-reduced-motion: reduce) {
+      .ss-ghost, .ss-ghost.dropping { transition: none; }
+      .ss-ghost.lifted { animation: none; }
+    }
+    .ss-grip { color: var(--muted); line-height: 0; }
+    .ss-grip .ic { width: 22px; height: 22px; stroke-width: 3.2; vertical-align: 0; }
+    .ss-pause .ic { width: 16px; height: 16px; vertical-align: -3px; margin-right: 4px; }
+    .ss-num {
+      width: 28px; height: 28px; border-radius: 50%; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center;
+      background: var(--surface3); color: var(--text-2); font-size: 14px; font-weight: 700;
+    }
+    .ss-row canvas { width: 128px; height: 72px; border-radius: var(--r-1); flex-shrink: 0; background: #000; }
+    .ss-info { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+    .ss-info b { font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .ss-info span { font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    /* a narrow list puts the controls on a second line instead of squeezing the name */
+    @container (max-width: 620px) {
+      .ss-row { flex-wrap: wrap; row-gap: 8px; }
+      .ss-info { flex: 1 1 calc(100% - 220px); }
+      .ss-dur { margin-left: 46px; }
+      .ss-move { margin-left: auto; }
+    }
+    .ss-dur, .ss-move { display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; }
+    .ss-dur input {
+      width: 52px; height: 40px; text-align: center; font: inherit; font-size: 16px; font-weight: 700;
+      border: 1px solid var(--border-h); border-radius: var(--r-2); background: var(--surface); color: var(--text);
+    }
+    .ss-unit { font-size: 13px; color: var(--muted); }
+    .ssr-btn {
+      width: 40px; height: 40px; display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
+      font: inherit; font-size: 18px; font-weight: 700; color: var(--text); background: var(--surface);
+      border: 1px solid var(--border-h); border-radius: var(--r-2);
+    }
+    .ssr-btn .ic { width: 20px; height: 20px; vertical-align: 0; }
+    .ssr-btn:hover:not(:disabled) { background: var(--surface3); }
+    .ssr-btn:disabled { opacity: .35; cursor: not-allowed; }
+    .ssr-btn:focus-visible, .ss-dur input:focus-visible, .ss-preset:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+    .ss-del { color: var(--red); }
+    .ss-summary { font-size: 14px; color: var(--text-2); margin: 0; }
+    .ss-drop {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 16px;
+      border: 2px dashed var(--border-strong); border-radius: var(--r-4); background: var(--surface);
+      font-size: 14px; color: var(--text-2);
+    }
+    .ss-drop span { flex: 1 1 240px; }
+    .ss-drop.over { border-color: var(--accent); background: var(--accent-wash); }
+    .ss-box { border: 1px solid var(--border); border-radius: var(--r-4); background: var(--surface); padding: 14px 16px 16px; }
+    .ss-box legend { font-size: 16px; font-weight: 700; padding: 0 6px; }
+    #ss-presets { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+    .ss-preset {
+      display: flex; flex-direction: column; gap: 6px; padding: 6px; cursor: pointer; font: inherit; font-size: 13px; font-weight: 600;
+      color: var(--text); background: var(--surface); border: 2px solid var(--border); border-radius: var(--r-4); text-align: left;
+    }
+    .ss-preset:hover { border-color: var(--accent); }
+    .ss-preset canvas { width: 100%; height: auto; aspect-ratio: 16 / 9; border-radius: var(--r-1); }
+    .ss-all { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font-size: 14px; font-weight: 600; }
+    .ss-all select {
+      height: 40px; padding: 0 10px; font: inherit; font-size: 14px; border: 1px solid var(--border-h);
+      border-radius: var(--r-2); background: var(--surface); color: var(--text);
+    }
+    .ss-side { position: sticky; top: 0; }
+    .ss-play { display: flex; flex-direction: column; gap: 8px; margin: 0; }
+    .ss-play canvas { width: 100%; height: auto; aspect-ratio: 16 / 9; border-radius: var(--r-2); box-shadow: var(--sh-3); background: #000; }
+    .ss-track { height: 6px; border-radius: 3px; background: var(--surface3); overflow: hidden; }
+    .ss-track i { display: block; height: 100%; width: 0; background: var(--accent); }
+    .ss-play figcaption { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 14px; color: var(--text-2); }
+    .ss-pause { min-width: 0; min-height: 40px; padding: 0 14px; font-size: 14px; }
+    @media (max-width: 900px) {
+      .ss-two { grid-template-columns: 1fr; }
+      .ss-side { position: static; order: -1; }
+      .ss-row { flex-wrap: wrap; }
+      .ss-info { flex-basis: 140px; }
+    }
     .bx-live { display: flex; gap: 12px; position: sticky; top: 0; }
     .bx-live figure { display: flex; flex-direction: column; align-items: center; gap: 6px; }
     .bx-live canvas { width: 180px; height: 320px; border-radius: var(--r-2); box-shadow: var(--sh-3); background: #000; }
@@ -1082,8 +1211,11 @@
     var embed = /[?&]embed(=|&|$)/.test(location.search) && window.parent !== window, saved = null;
     try { saved = localStorage.getItem("tb_mode"); } catch (e) {}
     if (embed || saved !== "advanced") document.body.classList.add("mode-basic");
+    // Nothing shows until init() has the project, the fonts and the previews ready (tbReveal)
+    document.body.classList.add("tb-booting");
   })();
 </script>
+<div id="tb-boot" role="status"><span class="evo-spinner" aria-hidden="true"></span><span>Opening Theme Builder…</span></div>
 
 <!-- Coolicons (MIT © Kryston Schwarze) — https://github.com/krystonschwarze/coolicons -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -1103,6 +1235,13 @@
     <g id="i-eye"><path d="M3 12C4.51388 8.36669 8.06392 6 12 6C15.93608 6 19.48612 8.36669 21 12C19.48612 15.63331 15.93608 18 12 18C8.06392 18 4.51388 15.63331 3 12ZM10 12C10 13.10457 10.89543 14 12 14C13.10457 14 14 13.10457 14 12C14 10.89543 13.10457 10 12 10C10.89543 10 10 10.89543 10 12Z"/></g>
     <g id="i-download"><path d="M8 12L12 16L16 12M12 16V4M6 20H18"/></g>
     <g id="i-x"><path d="M6 6L18 18M18 6L6 18"/></g>
+    <g id="i-minus"><path d="M6 12H18"/></g>
+    <g id="i-plus"><path d="M6 12H18M12 6V18"/></g>
+    <g id="i-up"><path d="M7 10L12 5L17 10M12 5V19"/></g>
+    <g id="i-down"><path d="M17 14L12 19L7 14M12 19V5"/></g>
+    <g id="i-grip"><path d="M9 6H9.01M9 12H9.01M9 18H9.01M15 6H15.01M15 12H15.01M15 18H15.01"/></g>
+    <g id="i-play"><path d="M7 5.5V18.5C7 19.3 7.9 19.8 8.6 19.3L18.4 12.8C19 12.4 19 11.6 18.4 11.2L8.6 4.7C7.9 4.2 7 4.7 7 5.5Z"/></g>
+    <g id="i-pause"><path d="M8 5V19M16 5V19"/></g>
     <g id="i-left"><path d="M10 7L5 12L10 17M5 12H19"/></g>
     <g id="i-right"><path d="M14 17L19 12L14 7M19 12H5"/></g>
     <g id="i-check"><path d="M3 12C3 16.97056 7.02944 21 12 21C16.97056 21 21 16.97056 21 12C21 7.02944 16.97056 3 12 3C7.02944 3 3 7.02944 3 12ZM8 12L11 15L16 9"/></g>
@@ -1124,7 +1263,7 @@
   <span id="logo">🎨 Theme Builder</span>
   <span class="wip-badge">Under Construction</span>
   <div id="mode-switch" role="radiogroup" aria-label="Editor mode">
-    <button type="button" role="radio" data-mode="basic" aria-checked="true" title="Pick a ready-made look and download it in 4 steps">Basic</button>
+    <button type="button" role="radio" data-mode="basic" aria-checked="true" title="Pick a ready-made look and download it in 5 steps">Basic</button>
     <button type="button" role="radio" data-mode="advanced" aria-checked="false" title="Every tool: layers, drawing, buttons, text">Advanced</button>
   </div>
   <span class="hdr-div"></span>
@@ -1155,13 +1294,21 @@
 </div>
 
 <!-- Shown when this theme is already being edited in another tab (see EDIT LOCK) -->
+<div id="tb-busy" hidden>
+  <div class="busy-card" role="status" aria-live="polite">
+    <span class="evo-spinner" aria-hidden="true"></span>
+    <span id="tb-busy-title">Applying your look…</span>
+    <span id="tb-busy-detail"></span>
+    <span id="tb-busy-track" aria-hidden="true"><i id="tb-busy-bar"></i></span>
+  </div>
+</div>
 <div id="ro-banner" role="status" hidden>
   <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-info"/></svg>
   <span id="ro-msg"></span>
   <button type="button" id="ro-reload" hidden>Reload to edit</button>
 </div>
 
-<!-- BASIC MODE: four steps, one decision each, nothing else on screen.
+<!-- BASIC MODE: five steps, one decision each, nothing else on screen.
      See docs/theme-builder-ux-research.md for the reasoning. -->
 <main id="basic-mode" aria-labelledby="bx-title">
   <div class="bx-wrap">
@@ -1169,7 +1316,8 @@
       <li data-s="1"><span class="bx-num">1</span> Choose a look</li>
       <li data-s="2"><span class="bx-num">2</span> Colors and text</li>
       <li data-s="3"><span class="bx-num">3</span> Adjust (optional)</li>
-      <li data-s="4"><span class="bx-num">4</span> Check and download</li>
+      <li data-s="4"><span class="bx-num">4</span> Slideshow</li>
+      <li data-s="5"><span class="bx-num">5</span> Check and download</li>
     </ol>
 
     <section class="bx-page" data-page="1">
@@ -1220,11 +1368,13 @@
             <div class="bx-langs" id="bx-langs"></div>
           </fieldset>
           <fieldset>
-            <legend>Top bar color</legend>
-            <div class="bx-swatches" id="bx-sw-header" role="radiogroup" aria-label="Top bar color"></div>
+            <legend>Outline color</legend>
+            <p class="bx-help">Picked with color theory from your look's background: the opposite color stands out most, the others are its neighbors.</p>
+            <div class="bx-swatches" id="bx-sw-header" role="radiogroup" aria-label="Outline color"></div>
           </fieldset>
           <fieldset>
             <legend>Main button color</legend>
+            <p class="bx-help">Also picked from your look's background. The opposite color makes the buttons easiest to spot.</p>
             <div class="bx-swatches" id="bx-sw-primary" role="radiogroup" aria-label="Main button color"></div>
           </fieldset>
           <div class="bx-warn" id="bx-warn" role="status" hidden></div>
@@ -1237,6 +1387,53 @@
     </section>
 
     <section class="bx-page" data-page="4" hidden>
+      <h1 tabindex="-1">Slideshow for the top screen</h1>
+      <p class="bx-lead">The small screen on top of the kiosk shows these pictures one after the other, in a loop.
+        Add your own pictures, choose how many seconds each one stays, and drag them into order. Click a slide to see it on the display.</p>
+      <div class="ss-two">
+        <div class="ss-main">
+          <ol id="ss-list" aria-label="Slides, in the order they are shown"></ol>
+          <p id="ss-empty" class="bx-help" hidden>There are no slides yet. Add your pictures or a ready-made slide below.</p>
+          <p id="ss-summary" class="ss-summary" role="status"></p>
+
+          <div id="ss-drop" class="ss-drop">
+            <button type="button" class="bx-btn bx-btn-primary" id="ss-add-files">
+              <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-upload"/></svg> Add your pictures
+            </button>
+            <span>or drag picture files here. Best size: 1920 × 1080 (wide). Other sizes are shown whole, with black edges.</span>
+            <input type="file" id="ss-file" accept="image/*" multiple hidden>
+          </div>
+
+          <fieldset class="ss-box">
+            <legend>Ready-made slides</legend>
+            <p class="bx-help">They use the colors of your look. Click one to add it at the end.</p>
+            <div id="ss-presets"></div>
+          </fieldset>
+
+          <div class="ss-all">
+            <label for="ss-all">Same time for every slide</label>
+            <select id="ss-all">
+              <option value="5">5 seconds</option><option value="8" selected>8 seconds</option>
+              <option value="10">10 seconds</option><option value="15">15 seconds</option>
+              <option value="20">20 seconds</option><option value="30">30 seconds</option>
+            </select>
+            <button type="button" class="bx-btn bx-btn-ghost" id="ss-apply-all">Apply to all</button>
+          </div>
+        </div>
+        <div class="ss-side">
+          <figure class="ss-play" aria-label="Slideshow preview">
+            <canvas id="ss-preview" width="640" height="360"></canvas>
+            <div class="ss-track" aria-hidden="true"><i id="ss-bar"></i></div>
+            <figcaption>
+              <span id="ss-now"></span>
+              <button type="button" class="bx-btn bx-btn-ghost ss-pause" id="ss-pause" aria-pressed="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-pause"/></svg>Pause</button>
+            </figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <section class="bx-page" data-page="5" hidden>
       <h1 tabindex="-1">Check your screens</h1>
       <p class="bx-lead">These are the 13 screens customers will see on the kiosk. If everything looks right, click <b>Download theme</b>.</p>
       <div id="bx-lang-tabs" role="tablist" aria-label="Language"></div>
@@ -1561,7 +1758,7 @@
       </div>
       <details id="theme-custom">
         <summary>Customize colors</summary>
-        <div class="rp-row"><span class="rp-label">Header</span><input type="color" id="th-header"></div>
+        <div class="rp-row"><span class="rp-label">Outline</span><input type="color" id="th-header"></div>
         <div class="rp-row"><span class="rp-label">Background</span><input type="color" id="th-bg"></div>
         <div class="rp-row"><span class="rp-label">Main button</span><input type="color" id="th-btn"></div>
         <div class="rp-row"><span class="rp-label">Accent</span><input type="color" id="th-accent"></div>
@@ -4852,7 +5049,14 @@ function buildKioskModel(img) {
 
   // Ad head: dark casing with the 16:9 display centred in it
   root.add(_kbox(415, 305, 145, 0, 1522.5, 22.5, dark));
-  const ad = new THREE.Mesh(new THREE.PlaneGeometry(352, 198), flat(texAd));
+  // The ad display plays the slideshow (see kioskAdTick); the brochure photo stays as the fallback
+  K3D.adPhoto  = texAd.image;
+  K3D.adCanvas = document.createElement('canvas'); K3D.adCanvas.width = 1280; K3D.adCanvas.height = 720;
+  K3D.adCanvas.getContext('2d').drawImage(K3D.adPhoto, 0, 0, 1280, 720);
+  K3D.adTex = new THREE.CanvasTexture(K3D.adCanvas);
+  K3D.adTex.encoding = THREE.sRGBEncoding;
+  K3D.adTex.anisotropy = 8;
+  const ad = new THREE.Mesh(new THREE.PlaneGeometry(352, 198), flat(K3D.adTex));
   ad.position.set(0, 1516, 95.5);
   root.add(ad);
   for (const sx of [-1, 1]) {                 // LED strips on the sides of the head and the tower
@@ -4937,6 +5141,7 @@ function renderKiosk() {
 // Paints pv.idx / pv.lang on the kiosk screen at full resolution. The frame,
 // the homography and the zoom are untouched; an unchanged screen is not repainted.
 function drawKiosk() {
+  if (K3D.adCanvas && !K3D.adTimer) kioskAdTick();     // the top screen plays the slideshow while the simulator is open
   const step  = STEPS[pv.idx];
   const store = storeOf(pv.lang);
   const st    = store.layersByStep[step.id];
@@ -5260,6 +5465,7 @@ async function buildThemeZip(pngs) {
       return { id: s.id, name: s.name, file: has ? `${lang}/${s.id}.png` : null };
     });
   }
+  await ssExportInto(folder, manifest);
   folder.file('manifest.json', JSON.stringify(manifest, null, 2));
 
   return zip.generateAsync({ type:'blob', compression:'DEFLATE', compressionOptions:{ level:6 } });
@@ -5595,14 +5801,14 @@ window.addEventListener('keydown', e => {
 // sets them only where the derived shade made the Cancel / Next buttons hard to see (WCAG 1.4.11, 3:1).
 const THEME_PRESETS = [
   { id:'blue',   name:'Blue',     light:false, header:'#0B6FC4', bg:'#025392', primary:['#FFB000','#FF4A00'], accent:'#FFD600', confirm:'#0B7A33', cancel:'#C8102E', secondary:'#0A7FA6',
-    band:'#000C18', zone:'#00172B', isDefault:true },
+    band:'#000C18', zone:'#00172B', isDefault:true, line:'#31A0F7' },
   { id:'yellow', name:'Yellow',   light:true,  header:'#F5B800', bg:'#FFE27A', primary:['#27408B','#14245C'], accent:'#A34700', confirm:'#15803D', cancel:'#C62828', secondary:'#14213D',
-    band:'#1B2A5E', zone:'#0F1A3D' },                                  // navy, like the START button
-  { id:'red',    name:'Red',      light:false, header:'#B3122B', bg:'#7A0F1E', primary:['#FFE066','#D99A00'], accent:'#FFD84D', confirm:'#0F7A36', cancel:'#6B6B6B', secondary:'#C23A52' },  // gold START, graphite Cancel
+    band:'#1B2A5E', zone:'#0F1A3D', line:'#14245C' },                                  // navy, like the START button
+  { id:'red',    name:'Red',      light:false, header:'#B3122B', bg:'#7A0F1E', primary:['#FFE066','#D99A00'], accent:'#FFD84D', confirm:'#0F7A36', cancel:'#6B6B6B', secondary:'#C23A52' , line:'#FF6B7D' },  // gold START, graphite Cancel
   { id:'green',  name:'Green',    light:false, header:'#0E7A3D', bg:'#0B5A32', primary:['#E4F75A','#9BCB1E'], accent:'#FFE14D', confirm:'#7CDB3F', cancel:'#C62828', secondary:'#097A4A',
-    band:'#03190E', zone:'#021209' },  // lime START
+    band:'#03190E', zone:'#021209', line:'#3BD47E' },  // lime START
   { id:'purple', name:'Purple',   light:false, header:'#6A1B9A', bg:'#3E1170', primary:['#FF7BC8','#F0409F'], accent:'#7DF9FF', confirm:'#0A7A3B', cancel:'#B71C1C', secondary:'#8E44D6',
-    band:'#11051F', zone:'#0D0317' },
+    band:'#11051F', zone:'#0D0317', line:'#B66DFF' },
 ];
 
 /* ── colour maths ── */
@@ -5640,6 +5846,23 @@ function resolveTheme(p, over) {
   T.panelDark  = L ? darken(c.bg, .12) : darken(T.field, .35);
   T.arrow      = contrastRatio(c.accent, T.field) >= 3 ? c.accent : T.text;
   T.tshadow    = !L;
+  // redesigned screens: deep background with a glow, outlined panels, one action colour
+  const P0 = THEME_PRESETS.find(q => q.id === p.id) || {};
+  // the glow is the look's colour, darker and more saturated; the edges fade to almost black
+  const vivid = (h, k) => { const a = _h2r(h), m = (a[0] + a[1] + a[2]) / 3; return _r2h(a.map(v => m + (v - m) * k)); };
+  T.glow       = L ? lighten(c.bg, .35) : vivid(darken(c.bg, .30), 1.5);
+  T.deep       = L ? darken(c.bg, .10) : darken(T.glow, .67);
+  T.line       = (over && over.line) ? over.line
+               : (P0.line && !(over && over.header)) ? P0.line : (L ? darken(c.header, .35) : lighten(c.header, .25));
+  T.panel      = L ? '#FFFFFF' : mixC(T.deep, T.glow, .15);
+  T.key        = L ? lighten(c.bg, .55) : mixC(T.glow, T.line, .1);
+  T.keyEdge    = L ? darken(c.header, .10) : mixC(T.key, T.line, .35);
+  T.action     = c.primary[0];
+  T.actionText = bestText(T.action, darken(T.action, .07)) === '#FFFFFF' ? '#FFFFFF' : mixC(T.deep, T.glow, .3);
+  T.soft       = L ? T.line : lighten(T.line, .45);
+  T.ring       = L ? T.line : lighten(T.line, .12);
+  T.ringFill   = L ? lighten(c.bg, .4) : T.glow;
+  T.track      = L ? darken(c.bg, .18) : c.header;
   return T;
 }
 
@@ -5650,6 +5873,12 @@ function _tObj(kind, p) { return Object.assign({ id: 'o' + (++_objSeq), kind }, 
 let _themeLang = 'EN';
 const THEME_TR = {
   PT: {
+    // redesigned screens
+    'PURCHASE AND RECHARGE':'COMPRE E RECARREGUE', 'PLAYER CARD':'CARTÃO', 'No change given.':'Não damos troco.',
+    'If paying cash, use the exact amount.':'Se pagar em dinheiro, use o valor exato.', 'HOW MANY':'QUANTOS', 'CARDS?':'CARTÕES?',
+    'BUY 1 CARD':'COMPRAR 1 CARTÃO', 'BUY 2':'COMPRAR 2', 'BUY 3':'COMPRAR 3', 'BUY 4':'COMPRAR 4', 'BUY 5':'COMPRAR 5', 'CARDS':'CARTÕES',
+    'Hold your playcard on the reader':'Aproxime seu cartão do leitor', 'until it turns green (2+ seconds).':'até ficar verde (2+ segundos).',
+    'REMAINING MINUTES':'MINUTOS RESTANTES', 'LIST':'LISTA', 'TOTAL':'TOTAL', 'INSERT NOTES':'INSIRA AS NOTAS', 'NOW':'AGORA',
     'GET YOUR':'ADQUIRA SEU', 'PLAYER CARD HERE':'CARTÃO AQUI', 'PURCHASE':'COMPRE', 'AND':'E', 'RECHARGE':'RECARREGUE',
     'START':'INICIAR', 'PLEASE SELECT':'SELECIONE', 'YOUR CHOICE':'SUA OPÇÃO', 'NEW CARD':'NOVO CARTÃO',
     'RECHARGE CARD':'RECARREGAR CARTÃO', 'BALANCE':'SALDO', 'CANCEL':'CANCELAR',
@@ -5672,6 +5901,12 @@ const THEME_TR = {
     'Thank you for your purchase':'Obrigado pela sua compra',
   },
   ES: {
+    // redesigned screens
+    'PURCHASE AND RECHARGE':'COMPRE Y RECARGUE', 'PLAYER CARD':'TARJETA', 'No change given.':'No damos cambio.',
+    'If paying cash, use the exact amount.':'Si paga en efectivo, use el importe exacto.', 'HOW MANY':'¿CUÁNTAS', 'CARDS?':'TARJETAS?',
+    'BUY 1 CARD':'COMPRAR 1 TARJETA', 'BUY 2':'COMPRAR 2', 'BUY 3':'COMPRAR 3', 'BUY 4':'COMPRAR 4', 'BUY 5':'COMPRAR 5', 'CARDS':'TARJETAS',
+    'Hold your playcard on the reader':'Acerque su tarjeta al lector', 'until it turns green (2+ seconds).':'hasta que se ponga verde (2+ segundos).',
+    'REMAINING MINUTES':'MINUTOS RESTANTES', 'LIST':'LISTA', 'TOTAL':'TOTAL', 'INSERT NOTES':'INSERTE BILLETES', 'NOW':'AHORA',
     'GET YOUR':'OBTENGA SU', 'PLAYER CARD HERE':'TARJETA AQUÍ', 'PURCHASE':'COMPRE', 'AND':'Y', 'RECHARGE':'RECARGUE',
     'START':'INICIAR', 'PLEASE SELECT':'SELECCIONE', 'YOUR CHOICE':'SU OPCIÓN', 'NEW CARD':'NUEVA TARJETA',
     'RECHARGE CARD':'RECARGAR TARJETA', 'BALANCE':'SALDO', 'CANCEL':'CANCELAR',
@@ -5743,234 +5978,376 @@ function tRect(x, y, w, h, fill, radius, o) {
 }
 
 /* ── language flags on the start screen ──
-   One flag per language the kiosk offers, in a row centred in the bottom area: one flag sits in
-   the middle and the row grows evenly to both sides as languages are added (like the default
-   kiosk start screen). Painted into the Background raster, like the rest of the shell. */
+   One framed flag per language the kiosk offers, in a row centred near the bottom: one flag sits in
+   the middle and the row grows evenly to both sides as languages are added. Painted into the
+   Background raster, like the rest of the shell. */
 let _themeFlags = null;          // languages to show; null = the project's enabled languages
-const FLAG_SIZE = 118, FLAG_GAP = 48, FLAG_Y = 1756;
-function drawFlag(c, id, x, y, s) {
-  c.save();
-  // drop shadow, as on the kiosk art
-  c.shadowColor = 'rgba(0,0,0,.55)'; c.shadowBlur = 10; c.shadowOffsetX = 5; c.shadowOffsetY = 6;
-  c.beginPath(); c.roundRect(x, y, s, s, 16); c.fillStyle = '#000'; c.fill();
-  c.shadowColor = 'transparent';
-  c.clip();
-  if (id === 'PT') {                               // Brazil
-    c.fillStyle = '#009C3B'; c.fillRect(x, y, s, s);
-    c.fillStyle = '#FFDF00';
-    c.beginPath(); c.moveTo(x + s * .5, y + s * .14); c.lineTo(x + s * .92, y + s * .5);
-    c.lineTo(x + s * .5, y + s * .86); c.lineTo(x + s * .08, y + s * .5); c.closePath(); c.fill();
-    c.fillStyle = '#002776';
-    c.beginPath(); c.arc(x + s * .5, y + s * .5, s * .2, 0, Math.PI * 2); c.fill();
-    c.strokeStyle = '#FFFFFF'; c.lineWidth = s * .035;
-    c.beginPath(); c.arc(x + s * .5, y + s * .78, s * .3, Math.PI * 1.2, Math.PI * 1.8); c.stroke();
-  } else if (id === 'ES') {                        // Spain
-    c.fillStyle = '#AA151B'; c.fillRect(x, y, s, s);
-    c.fillStyle = '#F1BF00'; c.fillRect(x, y + s * .25, s, s * .5);
-  } else {                                         // English: United States
-    for (let i = 0; i < 13; i++) { c.fillStyle = i % 2 ? '#FFFFFF' : '#B22234'; c.fillRect(x, y + i * s / 13, s, s / 13 + .5); }
-    c.fillStyle = '#3C3B6E'; c.fillRect(x, y, s * .46, s * 7 / 13);
-    c.fillStyle = '#FFFFFF';
-    for (let r = 0; r < 4; r++) for (let k = 0; k < 4; k++) {
-      c.beginPath(); c.arc(x + s * (.07 + k * .105), y + s * (.075 + r * .125), s * .022, 0, Math.PI * 2); c.fill();
-    }
-  }
-  c.restore();
-}
-function paintLangFlags(c) {
+const FLAG_BOX_W = 258, FLAG_BOX_H = 186, FLAG_GAP = 42, FLAG_Y = 1592, FLAG_INSET = 20;
+const FLAG_OF_LANG = { EN: 'us', PT: 'br', ES: 'es' };
+function paintLangFlags(c, T) {
   const ids = (_themeFlags || langEnabled).filter(id => LANGS.some(l => l.id === id));
   if (!ids.length) return;
-  const total = ids.length * FLAG_SIZE + (ids.length - 1) * FLAG_GAP;
+  T = T || currentTheme() || resolveTheme(THEME_PRESETS[0]);
+  const total = ids.length * FLAG_BOX_W + (ids.length - 1) * FLAG_GAP;
   let x = Math.round((CANVAS_W - total) / 2);
-  ids.forEach(id => { drawFlag(c, id, x, FLAG_Y, FLAG_SIZE); x += FLAG_SIZE + FLAG_GAP; });
+  ids.forEach(id => {
+    c.save();
+    c.shadowColor = 'rgba(0,0,0,.45)'; c.shadowBlur = 18; c.shadowOffsetY = 8;
+    c.beginPath(); c.roundRect(x, FLAG_Y, FLAG_BOX_W, FLAG_BOX_H, 26);
+    c.fillStyle = T.panel; c.fill();
+    c.shadowColor = 'transparent';
+    c.lineWidth = 5; c.strokeStyle = T.line; c.stroke();
+    const fx = x + FLAG_INSET, fy = FLAG_Y + FLAG_INSET, fw = FLAG_BOX_W - FLAG_INSET * 2, fh = FLAG_BOX_H - FLAG_INSET * 2;
+    c.beginPath(); c.roundRect(fx, fy, fw, fh, 12); c.clip();
+    drawFlag(c, FLAG_OF_LANG[id] || 'us', fx, fy, fw, fh);
+    c.restore();
+    x += FLAG_BOX_W + FLAG_GAP;
+  });
 }
 
-/* ── the shell every screen shares (raster) ── */
-function paintThemeShell(c, T, tall) {
+/* ── the background every screen shares (raster): a deep colour with a soft glow in the middle ── */
+function paintThemeShell(c, T) {
   c.save();
   c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
-  const g = c.createLinearGradient(0, 270, 0, CANVAS_H);
-  g.addColorStop(0, T.bgGlow); g.addColorStop(.45, T.bg); g.addColorStop(1, T.bgEdge);
-  c.fillStyle = g; c.fillRect(0, 0, CANVAS_W, CANVAS_H);
-
-  // spotlight behind the content + a darker rim on both sides
-  const r = c.createRadialGradient(540, 430, 0, 540, 430, 760);
-  r.addColorStop(0, 'rgba(255,255,255,' + (T.light ? .30 : .14) + ')'); r.addColorStop(1, 'rgba(255,255,255,0)');
-  c.fillStyle = r; c.fillRect(0, 270, CANVAS_W, CANVAS_H - 270);
-  const v = c.createLinearGradient(0, 0, CANVAS_W, 0);
-  const rim = 'rgba(0,0,0,' + (T.light ? .10 : .30) + ')';
-  v.addColorStop(0, rim); v.addColorStop(.14, 'rgba(0,0,0,0)'); v.addColorStop(.86, 'rgba(0,0,0,0)'); v.addColorStop(1, rim);
-  c.fillStyle = v; c.fillRect(0, 270, CANVAS_W, CANVAS_H - 270);
-
-  // header + its drop shadow
-  c.fillStyle = T.header; c.fillRect(0, 0, CANVAS_W, 270);
-  // a light edge under the header: on most looks the header and the background are almost the same
-  // colour, and the shadow alone did not separate them
-  c.fillStyle = lighten(T.header, T.light ? .55 : .38); c.fillRect(0, 264, CANVAS_W, 6);
-  const hs = c.createLinearGradient(0, 270, 0, 292);
-  hs.addColorStop(0, 'rgba(0,0,0,.38)'); hs.addColorStop(1, 'rgba(0,0,0,0)');
-  c.fillStyle = hs; c.fillRect(0, 270, CANVAS_W, 22);
-
-  // notice band + action zone
-  const by = tall ? 1630 : 1650, bh = tall ? 122 : 62;
-  c.fillStyle = T.band; c.fillRect(0, by, CANVAS_W, bh);
-  c.fillStyle = T.zone; c.fillRect(0, by + bh, CANVAS_W, CANVAS_H - by - bh);
+  c.fillStyle = T.deep; c.fillRect(0, 0, CANVAS_W, CANVAS_H);
+  // a tall oval glow behind the content
+  c.save();
+  c.translate(540, 900); c.scale(1, 1.55);
+  const r = c.createRadialGradient(0, 0, 0, 0, 0, 760);
+  r.addColorStop(0, T.glow); r.addColorStop(.55, mixC(T.glow, T.deep, .45)); r.addColorStop(1, T.deep);
+  c.fillStyle = r; c.fillRect(-540, -900 / 1.55, CANVAS_W, CANVAS_H / 1.55);
+  c.restore();
+  // darker towards the top and the sides
+  const v = c.createLinearGradient(0, 0, 0, 420);
+  v.addColorStop(0, 'rgba(0,0,0,' + (T.light ? .06 : .28) + ')'); v.addColorStop(1, 'rgba(0,0,0,0)');
+  c.fillStyle = v; c.fillRect(0, 0, CANVAS_W, 420);
+  const s = c.createLinearGradient(0, 0, CANVAS_W, 0);
+  const rim = 'rgba(0,0,0,' + (T.light ? .06 : .22) + ')';
+  s.addColorStop(0, rim); s.addColorStop(.18, 'rgba(0,0,0,0)'); s.addColorStop(.82, 'rgba(0,0,0,0)'); s.addColorStop(1, rim);
+  c.fillStyle = s; c.fillRect(0, 0, CANVAS_W, CANVAS_H);
   c.restore();
 }
 
-/* ── per-screen layouts (1080×1920, same geometry as the default kiosk) ── */
+/* ── theme pictures: icons and illustrations drawn in the theme's colours ──
+   Each one becomes an image asset (an editable, movable image object on the screen). The id holds
+   the colours and language, so every theme gets its own copy and a repeat use costs nothing. */
+const THEME_ICONS = {
+  // warning triangle of the "no change" notice
+  warn(c, w, h, P) {
+    c.fillStyle = P.color; c.lineJoin = 'round'; c.lineWidth = w * .12; c.strokeStyle = P.color;
+    c.beginPath(); c.moveTo(w / 2, h * .1); c.lineTo(w * .93, h * .9); c.lineTo(w * .07, h * .9); c.closePath();
+    c.fill(); c.stroke();
+    c.fillStyle = P.dark;
+    c.fillRect(w * .455, h * .34, w * .09, h * .3);
+    c.beginPath(); c.arc(w / 2, h * .76, w * .055, 0, Math.PI * 2); c.fill();
+  },
+  check(c, w, h, P) {
+    c.strokeStyle = P.color; c.lineWidth = w * .13; c.lineCap = 'round'; c.lineJoin = 'round';
+    c.beginPath(); c.moveTo(w * .12, h * .56); c.lineTo(w * .4, h * .84); c.lineTo(w * .88, h * .16); c.stroke();
+  },
+  // contactless symbol: a dot and three waves
+  waves(c, w, h, P) {
+    const cx = w * .14, cy = h / 2, lw = w * .1;
+    c.fillStyle = P.color; c.strokeStyle = P.color; c.lineWidth = lw; c.lineCap = 'round';
+    c.beginPath(); c.arc(cx, cy, w * .085, 0, Math.PI * 2); c.fill();
+    [.33, .55, .77].forEach(r => { c.beginPath(); c.arc(cx, cy, w * r, -.95, .95); c.stroke(); });
+  },
+  // bank note going into a slot
+  notes(c, w, h, P) {
+    const lw = w * .045;
+    c.strokeStyle = P.color; c.fillStyle = P.color; c.lineWidth = lw; c.lineJoin = 'round'; c.lineCap = 'round';
+    c.beginPath(); c.roundRect(w * .06, h * .04, w * .88, h * .2, h * .06); c.stroke();          // the slot
+    c.fillStyle = P.color; c.fillRect(w * .2, h * .17, w * .6, lw);
+    c.beginPath(); c.moveTo(w * .22, h * .2); c.lineTo(w * .22, h * .94); c.lineTo(w * .78, h * .94); c.lineTo(w * .78, h * .2); c.stroke();
+    c.beginPath(); c.ellipse(w / 2, h * .58, w * .1, h * .12, 0, 0, Math.PI * 2); c.stroke();
+    [[.32, .32], [.68, .32], [.32, .84], [.68, .84]].forEach(([x, y]) => {
+      c.beginPath(); c.arc(w * x, h * y, w * .025, 0, Math.PI * 2); c.fill();
+    });
+  },
+  card(c, w, h, P) {
+    const lw = w * .07;
+    c.strokeStyle = P.color; c.fillStyle = P.color; c.lineWidth = lw; c.lineJoin = 'round';
+    c.beginPath(); c.roundRect(lw, h * .14, w - lw * 2, h * .72, h * .12); c.stroke();
+    c.fillRect(lw, h * .34, w - lw * 2, lw * 1.2);
+    c.fillRect(w * .18, h * .62, w * .26, lw * .9);
+  },
+  cardPlus(c, w, h, P) {
+    const lw = w * .065;
+    c.strokeStyle = P.color; c.fillStyle = P.color; c.lineWidth = lw; c.lineJoin = 'round'; c.lineCap = 'round';
+    c.beginPath(); c.roundRect(lw, h * .1, w * .8, h * .62, h * .1); c.stroke();
+    c.fillRect(lw, h * .28, w * .8, lw * 1.1);
+    c.fillStyle = P.bg;
+    c.beginPath(); c.arc(w * .74, h * .7, w * .22, 0, Math.PI * 2); c.fill();
+    c.beginPath(); c.arc(w * .74, h * .7, w * .2, 0, Math.PI * 2); c.stroke();
+    c.beginPath(); c.moveTo(w * .74, h * .58); c.lineTo(w * .74, h * .82); c.moveTo(w * .62, h * .7); c.lineTo(w * .86, h * .7); c.stroke();
+  },
+  coins(c, w, h, P) {
+    const lw = w * .06, rx = w * .27, ry = h * .1;
+    c.strokeStyle = P.color; c.lineWidth = lw; c.fillStyle = P.bg;
+    const stack = (cx, base, n) => {
+      for (let i = n - 1; i >= 0; i--) {
+        const y = base - i * ry * 1.7;
+        c.beginPath(); c.ellipse(cx, y, rx, ry, 0, 0, Math.PI * 2); c.fill(); c.stroke();
+        c.beginPath(); c.moveTo(cx - rx, y - ry * 1.7); c.lineTo(cx - rx, y); c.moveTo(cx + rx, y - ry * 1.7); c.lineTo(cx + rx, y); c.stroke();
+      }
+      const ty = base - n * ry * 1.7;
+      c.beginPath(); c.ellipse(cx, ty, rx, ry, 0, 0, Math.PI * 2); c.fill(); c.stroke();
+    };
+    stack(w * .32, h * .85, 3);
+    stack(w * .66, h * .7, 3);
+  },
+  backspace(c, w, h, P) {
+    const lw = h * .1;
+    c.strokeStyle = P.color; c.lineWidth = lw; c.lineJoin = 'round'; c.lineCap = 'round';
+    c.beginPath(); c.moveTo(w * .3, h * .1); c.lineTo(w * .94, h * .1); c.lineTo(w * .94, h * .9); c.lineTo(w * .3, h * .9); c.lineTo(w * .05, h * .5); c.closePath(); c.stroke();
+    c.beginPath(); c.moveTo(w * .5, h * .32); c.lineTo(w * .74, h * .68); c.moveTo(w * .74, h * .32); c.lineTo(w * .5, h * .68); c.stroke();
+  },
+  // the start screen's player card, tilted, inside a glowing orbit
+  playerCard(c, w, h, P) {
+    const cx = w / 2, cy = h / 2, rot = -.17;
+    const orbit = front => {
+      c.save();
+      c.translate(cx, cy + h * .06); c.rotate(rot);
+      c.shadowColor = P.line; c.shadowBlur = 24;
+      c.strokeStyle = P.line; c.lineWidth = 7;
+      c.beginPath(); c.ellipse(0, 0, w * .48, h * .2, 0, front ? 0 : Math.PI, front ? Math.PI : Math.PI * 2); c.stroke();
+      c.restore();
+    };
+    orbit(false);
+    c.save();
+    c.translate(cx, cy); c.rotate(rot);
+    const cw = w * .7, ch = h * .66;
+    c.shadowColor = 'rgba(0,0,0,.55)'; c.shadowBlur = 40; c.shadowOffsetY = 22;
+    const g = c.createLinearGradient(-cw / 2, -ch / 2, cw / 2, ch / 2);
+    g.addColorStop(0, P.card1); g.addColorStop(1, P.card2);
+    c.fillStyle = g; c.beginPath(); c.roundRect(-cw / 2, -ch / 2, cw, ch, 34); c.fill();
+    c.shadowColor = P.line; c.shadowBlur = 26; c.shadowOffsetY = 0;
+    c.strokeStyle = P.edge; c.lineWidth = 5; c.stroke();
+    c.shadowColor = 'transparent';
+    c.save(); c.clip();
+    c.fillStyle = 'rgba(255,255,255,.10)';
+    c.beginPath(); c.ellipse(cw * .3, -ch * .55, cw * .55, ch * .6, 0, 0, Math.PI * 2); c.fill();
+    c.restore();
+    const chip = c.createLinearGradient(-cw * .4, -ch * .3, -cw * .2, -ch * .02);
+    chip.addColorStop(0, '#FFE7A0'); chip.addColorStop(1, '#C89327');
+    c.fillStyle = chip; c.beginPath(); c.roundRect(-cw * .4, -ch * .3, cw * .17, ch * .27, 10); c.fill();
+    c.strokeStyle = 'rgba(120,80,10,.5)'; c.lineWidth = 2;
+    c.beginPath(); c.moveTo(-cw * .4, -ch * .165); c.lineTo(-cw * .23, -ch * .165); c.moveTo(-cw * .315, -ch * .3); c.lineTo(-cw * .315, -ch * .03); c.stroke();
+    c.fillStyle = '#FFFFFF'; c.textAlign = 'center'; c.textBaseline = 'middle';
+    let fs = ch * .17;
+    c.font = `900 ${fs}px ${fontStack(P.font)}`;
+    const tw = c.measureText(P.label).width;
+    if (tw > cw * .84) { fs *= cw * .84 / tw; c.font = `900 ${fs}px ${fontStack(P.font)}`; }
+    c.shadowColor = 'rgba(0,0,0,.35)'; c.shadowBlur = 6; c.shadowOffsetY = 3;
+    c.fillText(P.label, 0, ch * .16);
+    c.restore();
+    orbit(true);
+  },
+};
+// Registers (once) and returns the asset id of an icon drawn at w×h with the given colours
+function themeIcon(name, w, h, P) {
+  const id = 'ti-' + name + '-' + w + 'x' + h + '-' + Object.values(P).join('-').replace(/[^\w-]/g, '');
+  if (!imageAssets[id]) {
+    const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+    THEME_ICONS[name](cv.getContext('2d'), w, h, P);
+    const a = registerAsset(id, cv.toDataURL('image/png'), 'Theme ' + name);
+    // usable at once: until the PNG decodes, draw from the canvas it was made from
+    if (!a.img.complete) { cv.complete = true; cv.naturalWidth = w; cv.naturalHeight = h; a.img = cv; a.w = w; a.h = h; }
+  }
+  return id;
+}
+function tIcon(name, x, y, w, h, P, label) {
+  return _tObj('image', { x, y, w, h, asset: themeIcon(name, w, h, P), name: label || name, alpha: 1, lockRatio: true });
+}
+
+/* ── per-screen layouts (1080×1920), measured from the redesigned blue kiosk screens ── */
 function buildThemeStep(T, stepId) {
   let paint = null;              // extra raster drawing for this screen (start screen: flags)
-  const o = [], tall = ['fulfillment','finishing','thankyou'].includes(stepId);
-  // Main buttons always get a white label, as on the kiosk art; the dark outline keeps it readable
-  const prim = { a: T.primary[0], b: T.primary[1], border: '#FFFFFF', gloss: true, radius: 40, fsize: 84,
-                 tcolor: '#FFFFFF', tstroke: primaryOutline(T) };
-  const cancel  = { a: T.cancel,  b: darken(T.cancel, .25),  border: lighten(T.cancel, .35),  radius: 18, fsize: 42 };
-  const confirm = { a: T.confirm, b: darken(T.confirm, .22), border: lighten(T.confirm, .35), radius: 18, fsize: 42 };
-  const second  = { a: T.secondary, b: darken(T.secondary, .2), border: lighten(T.secondary, .35), radius: 18, fsize: 42 };
-  const key     = { a: T.secondary, b: darken(T.secondary, .15), border: lighten(T.secondary, .4), radius: 22, fsize: 110 };
+  const o = [];
+  const action  = { a: T.action, b: darken(T.action, .07), radius: 36, shadow: false, tcolor: T.actionText };
+  const outline = { a: T.panel, border: T.line, borderW: 6, radius: 30, shadow: false, tcolor: T.text };
+  const W = T.text;
 
-  const title = lines => lines.forEach((t, i) =>
-    o.push(tText(T, t, 540, lines.length === 1 ? 135 : [92, 188][i], 88, T.headerText, 800)));
-  const note  = () => o.push(tText(T, 'KIOSK DOES NOT GIVE CHANGE', 540, 1681, 34, T.noteText, 700, { tshadow: false }));
-  const acts  = list => {                       // list: [['cancel','CANCEL'], ['confirm','NEXT']]
-    const sp = { cancel, confirm, second };
-    if (list.length === 1) o.push(tBtn(T, 361, 1766, 358, 84, list[0][1], sp[list[0][0]]));
-    else list.forEach((a, i) => o.push(tBtn(T, i ? 560 : 160, 1766, 360, 84, a[1], sp[a[0]])));
+  const text   = (t, cy, size, opt) => o.push(tText(T, t, 540, cy, size, (opt && opt.color) || W, (opt && opt.weight) || 800, Object.assign({ tshadow: false }, opt)));
+  const title  = (lines, ys, size) => lines.forEach((t, i) => text(t, ys[i], size || 108));
+  const label  = (t, x, cy, size, w) => o.push(tText(T, t, x, cy, size || 40, W, 800, { left: true, w: w || 700, tshadow: false }));
+  const arrow  = (x, cy, size) => o.push(tText(T, '▶', x, cy, size || 40, T.action, 700, { left: true, w: 70, tshadow: false }));
+  const field  = (x, y, w, h, ax, as) => {
+    o.push(tRect(x, y, w, h, T.panel, 22));
+    o.push(tRect(x, y, w, h, T.line, 22, { filled: false, lineWidth: 5 }));
+    arrow(ax || x + 34, y + h / 2, as);
   };
-  const status = txt => o.push(tText(T, txt, 540, 1691, 56, T.bandText, 400, { tshadow: false }));
-  const label  = (txt, x, y) => o.push(tText(T, txt, x, y, 30, T.text, 700, { left: true, w: 420 }));
-  const field  = (x, y, w, h, hot) => {
-    o.push(tRect(x, y, w, h, T.field, 16, { alpha: hot === false ? .55 : 1 }));
-    o.push(tRect(x, y, w, h, T.fieldBorder, 16, { filled: false, lineWidth: 4 }));
-    o.push(tText(T, '▶', x + 30, y + h / 2, 34, T.arrow, 700, { left: true, w: 60, tshadow: false }));
+  const btn    = (x, y, w, h, t, s, fs) => o.push(tBtn(T, x, y, w, h, t, Object.assign({}, s, { fsize: fs })));
+  // "⚠ No change given. If paying cash, use the exact amount." — centred as one line of three pieces
+  const notice = cy => {
+    const a = tr('No change given.'), b = tr('If paying cash, use the exact amount.');
+    let fs = Math.round(38 * (T.textScale || 1));
+    const font = wt => `${wt} ${fs}px ${fontStack(T.font)}`;
+    const meas = () => { _mctx.font = font(800); const wa = _mctx.measureText(a).width; _mctx.font = font(600); return [wa, _mctx.measureText(b).width]; };
+    let [wa, wb] = meas();
+    const icon = Math.round(fs * 1.25), gap = Math.round(fs * .35);
+    let total = icon + gap + wa + gap + wb;
+    if (total > 1000) { fs = Math.floor(fs * 1000 / total); [wa, wb] = meas(); total = icon + gap + wa + gap + wb; }
+    let x = Math.round(540 - total / 2);
+    o.push(tIcon('warn', x, Math.round(cy - icon * .48), icon, Math.round(icon * .9), { color: T.action, dark: T.actionText }, 'Notice icon'));
+    x += icon + gap;
+    o.push(_tObj('button', { x: x, y: Math.round(cy - fs * .7), w: Math.ceil(wa) + 4, h: Math.round(fs * 1.4), fill: 'rgba(0,0,0,0)', radius: 0, shadow: false,
+      text: a, tcolor: T.action, fsize: fs, fweight: 800, font: T.font || undefined, tshadow: false, align: 'left' }));
+    x += Math.ceil(wa) + gap;
+    o.push(_tObj('button', { x: x, y: Math.round(cy - fs * .7), w: Math.ceil(wb) + 4, h: Math.round(fs * 1.4), fill: 'rgba(0,0,0,0)', radius: 0, shadow: false,
+      text: b, tcolor: W, fsize: fs, fweight: 600, font: T.font || undefined, tshadow: false, align: 'left' }));
   };
-  const circle = (glyph) => {
-    o.push(_tObj('rect', { x: 290, y: 600, w: 500, h: 500, fill: '#F7F7F7', radius: 250, filled: true, lineWidth: 4, alpha: 1 }));
-    o.push(tBtn(T, 330, 640, 420, 420, glyph, { a: lighten(T.secondary, .08), b: darken(T.secondary, .25), radius: 210, fsize: glyph.length > 2 ? 120 : 260, shadow: false, tcolor: '#FFFFFF' }));
+  // a ring with three dots (busy screens) or a check mark (thank you)
+  const ring = (cx, cy, r, inner) => {
+    o.push(tRect(cx - r, cy - r, r * 2, r * 2, T.ringFill, r));
+    o.push(tRect(cx - r, cy - r, r * 2, r * 2, T.ring, r, { filled: false, lineWidth: 9 }));
+    if (inner === 'dots') [-1, 0, 1].forEach(k => o.push(tRect(cx + k * 98 - 26, cy - 26, 52, 52, W, 26)));
+    else o.push(tIcon('check', cx - 142, cy - 136, 284, 272, { color: W }, 'Check mark'));
   };
+  const progress = (y, h, filled) => {
+    o.push(tRect(120, y, 846, h, T.track, h / 2));
+    o.push(tRect(120, y, filled, h, T.action, h / 2));
+  };
+  const keyS = { a: T.key, border: T.keyEdge, borderW: 4, radius: 22, shadow: false, tcolor: W };
 
   switch (stepId) {
     case 'start':
-      title(['GET YOUR', 'PLAYER CARD HERE']);
-      ['PURCHASE', 'AND', 'RECHARGE'].forEach((t, i) => o.push(tText(T, t, 540, 490 + i * 100, 90, T.text, 800)));
-      o.push(tBtn(T, 182, 958, 716, 274, 'START', Object.assign({}, prim, { fsize: 110 })));
-      paint = paintLangFlags;
+      title(['GET YOUR', 'PLAYER CARD HERE'], [135, 240], 104);
+      text('PURCHASE AND RECHARGE', 422, 50, { color: T.soft, weight: 800 });
+      o.push(tIcon('playerCard', 120, 510, 840, 600, {
+        line: T.line, card1: mixC(T.header, T.line, .15), card2: darken(T.header, .45), edge: lighten(T.line, .35),
+        label: tr('PLAYER CARD'), font: T.font || '' }, 'Player card'));
+      btn(108, 1212, 864, 228, 'START', action, 140);
+      paint = c => paintLangFlags(c, T);
       break;
-    case 'selection':
-      title(['PLEASE SELECT', 'YOUR CHOICE']);
-      [['NEW CARD', 545], ['RECHARGE CARD', 862], ['BALANCE', 1178]].forEach(([t, y]) => o.push(tBtn(T, 108, y, 864, 190, t, prim)));
-      note(); acts([['cancel', 'CANCEL']]);
-      break;
-    case 'new-card': {
-      title(['HOW MANY CARDS?']);
-      const qc = [T.secondary, T.confirm, T.primary[0], T.primary[1], T.cancel];
-      const pos = [[110, 383, 860], [110, 788, 400], [570, 788, 400], [110, 1194, 400], [570, 1194, 400]];
-      pos.forEach(([x, y, w], i) => {
-        const col = qc[i], n = i + 1, big = i === 0;
-        o.push(tRect(x, y, w, 345, darken(col, .45), 24));
-        o.push(tText(T, 'BUY', x + w / 2, y + 48, 64, bestText(darken(col, .45)), 700, { tshadow: false, w: w }));
-        o.push(tBtn(T, x, y + 95, w, 250, n + tr(n === 1 ? ' CARD' : ' CARDS'), Object.assign({ a: col, radius: 24, fsize: big ? 130 : 100, shadow: false },
-          T.primary.includes(col) ? { tcolor: '#FFFFFF', tstroke: darken(col, .55) } : {})));
+    case 'selection': {
+      title(['PLEASE SELECT', 'YOUR CHOICE'], [147, 252], 104);
+      const P = { color: T.actionText, bg: T.action };
+      [['NEW CARD', 498, 'card'], ['RECHARGE CARD', 810, 'cardPlus'], ['BALANCE', 1128, 'coins']].forEach(([t, y, ic]) => {
+        btn(72, y, 936, 254, '', action);
+        o.push(tIcon(ic, 110, y + 62, 170, 130, P, t.charAt(0) + t.slice(1).toLowerCase() + ' icon'));
+        o.push(tText(T, t, 640, y + 127, 84, T.actionText, 800, { w: 680, tshadow: false }));
       });
-      note(); acts([['cancel', 'CANCEL']]);
+      notice(1506);
+      btn(288, 1698, 504, 138, 'CANCEL', outline, 66);
       break;
     }
-    case 'card-amount': {
-      title(['ENTER CHARGE', 'AMOUNT']);
-      label('TOTAL CARD(S) COST', 285, 376);       field(285, 398, 510, 98, false);
-      label('TOTAL AMOUNT ON CARD(S)', 285, 532);  field(285, 554, 510, 98, false);
-      label('AMOUNT TO PAY', 285, 688);            field(285, 710, 510, 98, true);
-      const ks = ['1','2','3','4','5','6','7','8','9','.','0','⌫'];
-      ks.forEach((k, i) => {
-        const x = 285 + (i % 3) * 174, y = 865 + Math.floor(i / 3) * 177;
-        o.push(tBtn(T, x, y, 162, 162, k, k === '⌫' ? Object.assign({}, key, { a: T.primary[0], b: T.primary[1], fsize: 90, tcolor: '#FFFFFF', tstroke: primaryOutline(T) }) : key));
+    case 'new-card':
+      title(['HOW MANY', 'CARDS?'], [207, 342], 136);
+      btn(42, 546, 996, 246, 'BUY 1 CARD', action, 104);
+      [[42, 840, 2], [558, 840, 3], [42, 1146, 4], [558, 1146, 5]].forEach(([x, y, n]) => {
+        btn(x, y, 480, 258, '', action);
+        o.push(tText(T, 'BUY ' + n, x + 240, y + 86, 92, T.actionText, 800, { w: 480, tshadow: false }));
+        o.push(tText(T, 'CARDS', x + 240, y + 178, 92, T.actionText, 800, { w: 480, tshadow: false }));
       });
-      note(); acts([['cancel', 'CANCEL'], ['confirm', 'NEXT']]);
+      notice(1515);
+      btn(192, 1626, 696, 168, 'CANCEL', outline, 76);
+      break;
+    case 'card-amount': {
+      title(['ENTER CHARGE', 'AMOUNT'], [96, 192], 100);
+      label('TOTAL CARD(S) COST', 198, 300);       field(198, 330, 690, 108);
+      label('TOTAL AMOUNT ON CARD(S)', 198, 474);  field(198, 504, 690, 108);
+      label('AMOUNT TO PAY', 198, 645);            field(198, 678, 690, 120);
+      ['1','2','3','4','5','6','7','8','9','.','0','⌫'].forEach((k, i) => {
+        const x = 210 + (i % 3) * 225, y = 852 + Math.floor(i / 3) * 189;
+        if (k === '⌫') {
+          btn(x, y, 214, 174, '', Object.assign({}, keyS, { a: T.panel }));
+          o.push(tIcon('backspace', x + 50, y + 52, 114, 72, { color: T.action }, 'Delete icon'));
+        } else btn(x, y, 214, 174, k, keyS, 118);
+      });
+      notice(1638);
+      btn(54, 1746, 474, 132, 'CANCEL', outline, 64);
+      btn(558, 1746, 474, 132, 'NEXT', action, 70);
       break;
     }
     case 'product':
-      title(['BUY MORE', 'PLAY MUCH MORE!']);
-      o.push(tText(T, 'MAKE YOUR SELECTION', 540, 380, 70, T.text, 700));
-      note(); acts([['cancel', 'CANCEL']]);
+      title(['BUY MORE', 'PLAY MUCH MORE!'], [111, 213], 104);
+      text('MAKE YOUR SELECTION', 342, 64);
+      notice(1638);
+      btn(282, 1716, 516, 138, 'CANCEL', outline, 64);
       break;
     case 'swipe':
-      title(['PLACE YOUR', 'PLAYCARD']);
-      o.push(tBtn(T, 305, 400, 475, 750, 'YOUR CARD', { a: T.secondary, b: darken(T.secondary, .3), border: '#FFFFFF', radius: 40, fsize: 64 }));
-      o.push(tText(T, 'Place your playcard until', 540, 1370, 48, T.text, 700));
-      o.push(tText(T, 'reader turns GREEN', 540, 1430, 48, T.arrow, 800));
-      o.push(tText(T, '(2+ seconds).', 540, 1490, 48, T.text, 700));
-      note(); acts([['cancel', 'CANCEL']]);
+      title(['PLACE YOUR', 'PLAYCARD'], [138, 252], 116);
+      o.push(tBtn(T, 270, 400, 540, 800, '', { a: mixC(T.header, T.line, .25), b: darken(T.header, .45), border: lighten(T.line, .3), borderW: 6, radius: 44, shadow: true }));
+      o.push(tIcon('waves', 450, 600, 180, 200, { color: W }, 'Contactless icon'));
+      text('YOUR CARD', 879, 74, { w: 520 });
+      text('Hold your playcard on the reader', 1317, 56, { weight: 700 });
+      text('until it turns green (2+ seconds).', 1380, 56, { weight: 700 });
+      notice(1521);
+      btn(288, 1656, 504, 132, 'CANCEL', outline, 64);
       break;
     case 'analysis': {
-      title(['CARD BALANCE']);
-      ['CREDITS', 'BONUS', 'COURTESY', 'TICKETS', 'REMAIN MINUTES', 'CARD STATUS', 'CARD NUMBER'].forEach((t, i) => {
-        const y = 346 + i * 137.5;
-        label(t, 58, y); field(55, Math.round(y + 19), 298, 70, true);
-      });
-      label('CARD ACTIVITY', 388, 343);
-      o.push(tRect(388, 365, 640, 895, T.field, 20));
-      o.push(tRect(388, 365, 640, 895, T.fieldBorder, 20, { filled: false, lineWidth: 4 }));
-      o.push(tText(T, '▶', 420, 392, 34, T.arrow, 700, { left: true, w: 60, tshadow: false }));
-      label('PASSPORTS', 58, 1300);
-      o.push(tRect(55, 1320, 973, 270, T.field, 20));
-      o.push(tRect(55, 1320, 973, 270, T.fieldBorder, 20, { filled: false, lineWidth: 4 }));
-      o.push(tText(T, '▶', 85, 1348, 34, T.arrow, 700, { left: true, w: 60, tshadow: false }));
-      note(); acts([['cancel', 'EXIT'], ['confirm', 'RECHARGE']]);
+      title(['CARD BALANCE'], [129], 108);
+      [['CREDITS', 294], ['BONUS', 438], ['COURTESY', 582], ['TICKETS', 720], ['REMAINING MINUTES', 858], ['CARD STATUS', 1002], ['CARD NUMBER', 1140]]
+        .forEach(([t, y]) => { label(t, 58, y - 26, 34, 370); field(54, y, 366, 84, 80); });
+      label('CARD ACTIVITY', 450, 268, 34, 560);
+      o.push(tRect(444, 294, 588, 930, T.panel, 22));
+      o.push(tRect(444, 294, 588, 930, T.line, 22, { filled: false, lineWidth: 5 }));
+      arrow(478, 339);
+      label('PASSPORTS', 58, 1280, 34, 500);
+      o.push(tRect(48, 1302, 984, 246, T.panel, 22));
+      o.push(tRect(48, 1302, 984, 246, T.line, 22, { filled: false, lineWidth: 5 }));
+      arrow(80, 1347);
+      notice(1632);
+      btn(66, 1734, 450, 114, 'EXIT', outline, 58);
+      btn(570, 1734, 444, 114, 'RECHARGE', action, 58);
       break;
     }
     case 'fulfillment':
-      title(['PROCESSING YOUR', 'REQUEST']);
-      circle('•••');
-      o.push(tRect(336, 1394, 410, 26, T.fieldBorder, 0, { alpha: .35 }));
-      o.push(tRect(336, 1394, 250, 26, T.arrow, 0));
-      status('Please stand by...');
+      title(['PROCESSING YOUR', 'REQUEST'], [348, 456], 100);
+      ring(537, 888, 238, 'dots');
+      progress(1236, 36, 516);
+      text('Please stand by...', 1440, 76, { weight: 700 });
       break;
     case 'payment':
-      title(['CHOOSE PAYMENT', 'METHOD']);
-      o.push(tText(T, 'SELECT PAYMENT METHOD BEFORE', 540, 362, 48, T.text, 700));
-      o.push(tText(T, 'INSERTING NOTES OR USING CARD', 540, 428, 48, T.text, 700));
-      label('▼ LIST', 108, 525);
-      o.push(tRect(98, 545, 885, 885, T.field, 22));
-      o.push(tRect(102, 1314, 877, 112, T.panelDark, 14, { alpha: .9 }));
-      o.push(tRect(98, 545, 885, 885, T.fieldBorder, 22, { filled: false, lineWidth: 4 }));
-      o.push(tText(T, 'TOTAL', 700, 1370, 32, T.text, 700, { left: true, w: 150 }));
-      o.push(tText(T, '▶', 830, 1370, 34, T.arrow, 700, { left: true, w: 60, tshadow: false }));
-      o.push(tBtn(T, 160, 1505, 360, 84, 'CASH', confirm));
-      o.push(tBtn(T, 560, 1505, 360, 84, 'CARD', second));
-      note(); acts([['cancel', 'CANCEL']]);
+      title(['CHOOSE PAYMENT', 'METHOD'], [93, 189], 92);
+      text('SELECT PAYMENT METHOD BEFORE', 285, 42);
+      text('INSERTING NOTES OR USING CARD', 336, 42);
+      label('LIST', 84, 435, 44, 400);
+      o.push(tRect(66, 468, 948, 696, T.panel, 24));
+      o.push(tRect(66, 468, 948, 696, T.line, 24, { filled: false, lineWidth: 5 }));
+      o.push(tRect(66, 1206, 948, 120, T.panel, 22));
+      o.push(tRect(66, 1206, 948, 120, T.line, 22, { filled: false, lineWidth: 5 }));
+      label('TOTAL', 118, 1266, 54, 400);
+      arrow(920, 1266, 48);
+      btn(66, 1398, 456, 156, 'CASH', action, 76);
+      btn(558, 1398, 456, 156, 'CARD', action, 76);
+      notice(1617);
+      btn(294, 1704, 492, 120, 'CANCEL', outline, 58);
       break;
     case 'credit-card':
-      title(['PAY WITH CARD']);
-      o.push(tText(T, 'PAYMENT STATUS', 540, 378, 48, T.text, 700));
-      o.push(tRect(175, 470, 730, 200, T.field, 20));
-      o.push(tRect(175, 470, 730, 200, T.fieldBorder, 20, { filled: false, lineWidth: 4 }));
-      o.push(tText(T, '▶', 205, 513, 34, T.arrow, 700, { left: true, w: 60, tshadow: false }));
-      o.push(tBtn(T, 340, 760, 400, 385, '', { a: T.primary[0], b: T.primary[1], border: darken(T.primary[1], .5), radius: 70, shadow: true }));
-      o.push(tBtn(T, 410, 850, 260, 200, 'TAP', { a: '#000000', radius: 8, fsize: 70, shadow: false, tcolor: '#FFFFFF' }));
+      title(['PAY WITH CARD'], [213], 108);
+      text('PAYMENT STATUS', 441, 72);
+      o.push(tRect(72, 516, 936, 186, T.panel, 24));
+      o.push(tRect(72, 516, 936, 186, T.line, 24, { filled: false, lineWidth: 5 }));
+      arrow(106, 564, 40);
+      o.push(tBtn(T, 204, 870, 672, 618, '', { a: T.panel, border: T.line, borderW: 9, radius: 110, shadow: true }));
+      o.push(tIcon('waves', 392, 944, 300, 300, { color: T.action }, 'Contactless icon'));
+      text('TAP', 1329, 140, { w: 560 });
       break;
     case 'cash':
-      title(['INSERT NOTES NOW']);
-      label('TOTAL', 285, 380);   field(285, 402, 510, 98, true);
-      label('PAID', 285, 536);    field(285, 558, 510, 98, true);
-      label('BALANCE', 285, 692); field(285, 714, 510, 98, true);
-      o.push(tBtn(T, 285, 940, 510, 260, 'INSERT NOTES HERE', { a: T.panelDark, border: T.fieldBorder, radius: 30, fsize: 46, shadow: false, tcolor: T.text }));
-      note(); acts([['cancel', 'BACK']]);
+      title(['INSERT NOTES', 'NOW'], [111, 216], 108);
+      label('TOTAL', 204, 357, 46);    field(198, 390, 690, 132, 232, 56);
+      label('PAID', 204, 585, 46);     field(198, 618, 690, 132, 232, 56);
+      label('BALANCE', 204, 813, 46);  field(198, 846, 690, 132, 232, 56);
+      o.push(tIcon('notes', 312, 1070, 456, 316, { color: W }, 'Notes icon'));
+      text('INSERT NOTES HERE', 1452, 80);
+      notice(1584);
+      btn(300, 1710, 480, 120, 'BACK', outline, 60);
       break;
     case 'finishing':
-      title(['FINISHING YOUR', 'TRANSACTION']);
-      circle('•••');
-      o.push(tRect(336, 1394, 410, 26, T.fieldBorder, 0, { alpha: .35 }));
-      o.push(tRect(336, 1394, 330, 26, T.arrow, 0));
-      status('Please stand by...');
+      title(['FINISHING YOUR', 'TRANSACTION'], [315, 423], 108);
+      ring(540, 864, 248, 'dots');
+      progress(1242, 42, 690);
+      text('Please stand by...', 1431, 80, { weight: 700 });
       break;
     case 'thankyou':
-      title(['TAKE YOUR', 'CARD BELOW']);
-      circle('✓');
-      status('Thank you for your purchase');
+      title(['TAKE YOUR', 'CARD BELOW'], [315, 441], 124);
+      ring(537, 939, 280, 'check');
+      text('Thank you for your purchase', 1374, 64, { weight: 700 });
       break;
   }
-  return { objs: o, tall, paint };
+  return { objs: o, tall: false, paint };
 }
 
 /* ── applying ── */
@@ -5978,7 +6355,7 @@ let themeSel  = null;     // preset id currently applied
 // Bump THEME_REV whenever the presets or the screens they build change (colours, labels, flags…):
 // a project whose theme was applied with an older revision is re-applied by Basic mode, so the
 // final screens match the previews.
-const THEME_REV = 2;
+const THEME_REV = 3;
 let themeRev = 0;         // THEME_REV the current screens were built with (0 = unknown / older)
 let themeOver = {};       // colour overrides from "Customize colors"
 let _themeTimer = null;
@@ -6008,6 +6385,26 @@ function applyThemeToStep(T, idx) {
   currentIdx = prev;
 }
 
+// Busy overlay. Nested calls share one overlay; it closes when the outermost job ends.
+let _busyDepth = 0;
+function busyStart(title) {
+  if (_busyDepth++ === 0) {
+    document.getElementById('tb-busy-title').textContent = title || 'Working…';
+    document.getElementById('tb-busy-detail').textContent = '';
+    document.getElementById('tb-busy-bar').style.width = '0';
+    document.getElementById('tb-busy').hidden = false;
+  }
+}
+function busyProgress(done, total, detail) {
+  document.getElementById('tb-busy-bar').style.width = (total ? 100 * done / total : 0).toFixed(1) + '%';
+  if (detail != null) document.getElementById('tb-busy-detail').textContent = detail;
+}
+function busyEnd() {
+  if (_busyDepth > 0 && --_busyDepth === 0) document.getElementById('tb-busy').hidden = true;
+}
+// Lets the browser paint (the overlay, the bar) between pieces of a long job
+const nextPaint = () => new Promise(r => requestAnimationFrame(() => setTimeout(r, 0)));
+
 async function applyTheme(opts) {
   const T = currentTheme();
   if (!T) return;
@@ -6022,13 +6419,27 @@ async function applyTheme(opts) {
         (langs.length > 1 ? ` in ${langs.length} languages` : '') + `. Ctrl+Z undoes one screen at a time. Continue?`)) return false;
   }
   const home = curLang;
-  langs.forEach(l => {
-    if (l !== curLang) switchLang(l, { quiet: true });
-    _themeLang = l;
-    idxs.forEach(i => applyThemeToStep(T, i));
-  });
-  if (curLang !== home) switchLang(home, { quiet: true });
-  _themeLang = 'EN';
+  const total = langs.length * idxs.length, long = total > 1;
+  if (long) { busyStart('Applying your look…'); await nextPaint(); }
+  try {
+    let done = 0;
+    for (const l of langs) {
+      if (l !== curLang) switchLang(l, { quiet: true });
+      _themeLang = l;
+      for (const i of idxs) {
+        applyThemeToStep(T, i);
+        done++;
+        if (long) {
+          busyProgress(done, total, `Screen ${done} of ${total}` + (langs.length > 1 ? ` · ${langName(l)}` : ''));
+          await nextPaint();
+        }
+      }
+    }
+  } finally {
+    if (curLang !== home) switchLang(home, { quiet: true });
+    _themeLang = 'EN';
+    if (long) busyEnd();
+  }
   if (all) themeRev = THEME_REV;
   syncCtx();
   loadStep(currentIdx);
@@ -6074,14 +6485,12 @@ function syncThemeControls() {
 // Shared by the Advanced report and the Basic-mode warning.
 function themeContrastPairs(T) {
   return [
-    ['Title', T.headerText, [T.header]],
-    // white label with a dark outline: what the eye reads against is the outline
-    ['Main button', '#FFFFFF', [primaryOutline(T)]],
-    ['Confirm', bestText(T.confirm, darken(T.confirm, .22)), [T.confirm, darken(T.confirm, .22)]],
-    ['Cancel', bestText(T.cancel, darken(T.cancel, .25)), [T.cancel, darken(T.cancel, .25)]],
-    ['Keys', bestText(T.secondary, darken(T.secondary, .15)), [T.secondary, darken(T.secondary, .15)]],
-    ['Text / background', T.text, [T.bg, T.bgGlow]],
-    ['Notice', T.noteText, [T.band]],
+    ['Text / background', T.text, [T.glow, T.deep]],
+    ['Main button', T.actionText, [T.action, darken(T.action, .07)]],
+    ['Outlined button', T.text, [T.panel]],
+    ['Keys', T.text, [T.key]],
+    ['Notice', T.action, [T.glow, T.deep]],
+    ['Subtitle', T.soft, [T.glow, T.deep]],
   ].map(([n, fg, bgs]) => [n, Math.min(...bgs.map(b => contrastRatio(fg, b)))]);
 }
 
@@ -6111,8 +6520,8 @@ function renderThemeReport(T) {
 
 /* ═══════════════════════════════════════════
    RIGHT PANEL ACCORDION
-   Each section collapses to its title. Open/closed is remembered per browser;
-   the first visit shows only what is used all the time.
+   Each section collapses to its title. Entering Advanced mode closes them all (see setMode);
+   while working, open/closed is remembered per browser.
 ═══════════════════════════════════════════ */
 const RP_DEFAULT_OPEN = ['rp-transform', 'rp-text', 'rp-appear', 'rp-image', 'rp-arrange',
                          'rp-selection-hint', 'rp-screen', 'rp-background', 'rp-themes'];
@@ -6265,6 +6674,7 @@ async function saveNow() {
   // Take the work list now; edits made while this save runs re-mark themselves
   const keys = [..._dirtyScreens]; _dirtyScreens.clear();
   const meta = _dirtyMeta;         _dirtyMeta = false;
+  const slidesDirty = _dirtySlides; _dirtySlides = false;
   try {
     if (window.__tbFailSaves) {   // test hook: set to true, or to an error name such as 'QuotaExceededError'
       const sim = new Error('Simulated failure (window.__tbFailSaves)');
@@ -6309,6 +6719,7 @@ async function saveNow() {
       dels.forEach(k => tx.objectStore('screens').delete(k));
       assets.forEach(([k, v]) => tx.objectStore('assets').put(v, k));
       tx.objectStore('meta').put(projectMeta(), 'project');   // tiny; always kept current
+      if (slidesDirty) tx.objectStore('meta').put({ v: 1, slides: slides ? slides.map(s => Object.assign({}, s)) : null }, 'slideshow');
       tx.oncomplete = res;                                      // ← the only "saved" signal
       // A failed request bubbles here first, before the transaction's own error is set;
       // keep it so the abort that follows reports the real cause (e.g. QuotaExceededError)
@@ -6322,6 +6733,7 @@ async function saveNow() {
     // Nothing is discarded: the work goes back on the list for Retry
     keys.forEach(k => _dirtyScreens.add(k));
     if (meta) _dirtyMeta = true;
+    if (slidesDirty) _dirtySlides = true;
     _saveErr = err;
     _saveFail = classifySaveError(err);
     console.warn('[Theme Builder] save failed:', err);
@@ -6588,6 +7000,11 @@ async function loadProject() {
   const metaRows = await idbAll('meta');
   const meta = (metaRows.find(r => r[0] === 'project') || [])[1];
   if (!meta) return false;
+  const ssRec = (metaRows.find(r => r[0] === 'slideshow') || [])[1];
+  if (ssRec && Array.isArray(ssRec.slides)) {
+    slides = ssRec.slides.filter(s => s && (s.kind === 'image' ? s.src : SS_PRESETS.some(p => p.id === s.preset)))
+                         .map(s => Object.assign({}, s, { id: 's' + (++_ssSeq), v: +s.v || 0, dur: Math.max(SS_MIN, Math.min(SS_MAX, +s.dur || SS_DEFAULT)) }));
+  }
   const screens = await idbAll('screens');
   const assets  = await idbAll('assets');
 
@@ -6679,7 +7096,7 @@ async function init() {
 
 /* ═══════════════════════════════════════════
    BASIC MODE
-   A 4-step assistant for people who just want a finished theme:
+   A 5-step assistant for people who just want a finished theme:
    1 pick a look → 2 optional tweaks (languages, two colours) → 3 check and download.
    It drives the same functions as Advanced mode (applyTheme, the export check),
    so a theme started here opens unchanged in Advanced mode and vice versa.
@@ -6723,10 +7140,45 @@ function initEmbed() {
     }
   });
 }
-const BX_SWATCHES = {
-  header:  ['#F5B800', '#E65100', '#B3122B', '#6A1B9A', '#0B6FC4', '#00838F', '#0E7A3D', '#212121'],
-  primary: ['#FFB000', '#FF4A00', '#E53935', '#F0409F', '#7B1FA2', '#27408B', '#00ACC1', '#2E7D32'],
-};
+// Colour harmonies around the look's background hue. The opposite colour stands out most against
+// the background, the split and triad colours are its softer neighbours, the square pair is the
+// boldest change. Lightness depends on the look: bright on dark looks, deep on light ones.
+const BX_HARMONY = [
+  [180, 'Opposite', 'complementary'], [150, 'Split', 'split complementary'], [210, 'Split', 'split complementary'],
+  [120, 'Triad', 'triadic'], [240, 'Triad', 'triadic'], [90, 'Square', 'tetradic'], [270, 'Square', 'tetradic'],
+];
+function hexToHsl(hex) {
+  const [r, g, b] = _h2r(hex).map(v => v / 255);
+  const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn;
+  if (!d) return [0, 0, l];
+  const s = d / (1 - Math.abs(2 * l - 1));
+  const hh = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return [(hh * 60 + 360) % 360, s, l];
+}
+function hslToHex(hh, s, l) {
+  const c = (1 - Math.abs(2 * l - 1)) * s, x = c * (1 - Math.abs((hh / 60) % 2 - 1)), m = l - c / 2;
+  const [r, g, b] = hh < 60 ? [c, x, 0] : hh < 120 ? [x, c, 0] : hh < 180 ? [0, c, x] : hh < 240 ? [0, x, c] : hh < 300 ? [x, 0, c] : [c, 0, x];
+  return _r2h([r, g, b].map(v => (v + m) * 255)).toUpperCase();
+}
+// key: 'line' (outlines) or 'primary' (main buttons)
+function bxHarmony(key) {
+  const p = THEME_PRESETS.find(t => t.id === bx.theme) || THEME_PRESETS[0];
+  const bg = bx.over.bg || p.bg, light = !!p.light;
+  const base = hexToHsl(bg)[0];
+  const [s, l] = key === 'line' ? (light ? [.7, .3] : [.85, .62]) : (light ? [.65, .32] : [.92, .58]);
+  // Keep the hue, move the lightness (lighter on dark looks, deeper on light ones) until every
+  // text on the screens still reads at 4.5:1 with this colour
+  const ok = v => {
+    const T = resolveTheme(p, Object.assign({}, bx.over, key === 'line' ? { line: v } : { primary: [v, darken(v, .30)] }));
+    return themeContrastPairs(T).every(q => q[1] >= 4.5);
+  };
+  return BX_HARMONY.map(([deg, name, term]) => {
+    const hue = (base + deg) % 360;
+    let ll = l, v = hslToHex(hue, s, ll);
+    for (let i = 0; i < 20 && !ok(v); i++) { ll = light ? Math.max(.08, ll - .02) : Math.min(.92, ll + .02); v = hslToHex(hue, s, ll); }
+    return { value: v, name, term };
+  });
+}
 const bx = { page: 1, theme: null, over: {}, langs: ['EN'], applied: false, gridLang: 'EN' };
 
 function isBasic() { return document.body.classList.contains('mode-basic'); }
@@ -6744,6 +7196,9 @@ function setMode(mode, opts) {
   if (basic) {
     bxStart();
   } else {
+    // Advanced mode opens with every panel section closed: the editor looks calm, and each
+    // section opens with one click on its title
+    document.querySelectorAll('#right-panel > .rp-section').forEach(s => s.classList.add('collapsed'));
     // the canvas was hidden: measure it again now that it has a size
     requestAnimationFrame(() => { resizeCanvas(); loadStep(currentIdx); fitToScreen(); });
   }
@@ -6917,26 +7372,28 @@ function bxRenderAdjust() {
     });
     langs.appendChild(lab);
   });
-  ['header', 'primary'].forEach(key => {
-    const box = document.getElementById('bx-sw-' + key);
+  [['header', 'line'], ['primary', 'primary']].forEach(([boxId, key]) => {
+    const box = document.getElementById('bx-sw-' + boxId);
     box.innerHTML = '';
     const cur = key === 'primary' ? (bx.over.primary || [])[0] : bx.over[key];
-    const add = (val, label, orig) => {
+    const add = (val, label, caption, orig) => {
       const lab = document.createElement('label');
       lab.className = 'bx-sw' + (orig ? ' orig' : '');
-      lab.innerHTML = `<input type="radio" name="bx-sw-${key}" value="${val}"><span${orig ? '' : ` style="background:${val}"`}>${orig ? 'Original' : ''}</span>`;
+      lab.title = label;
+      lab.innerHTML = `<input type="radio" name="bx-sw-${boxId}" value="${val}"><span${orig ? '' : ` style="background:${val}"`}>${orig ? 'Original' : ''}</span><small aria-hidden="true">${caption}</small>`;
       const input = lab.querySelector('input');
       input.setAttribute('aria-label', label);
       input.checked = orig ? !cur : (cur || '').toLowerCase() === val.toLowerCase();
       input.addEventListener('change', () => {
         if (orig) delete bx.over[key];
         else bx.over[key] = key === 'primary' ? [val, darken(val, .30)] : val;
+        if (key === 'line') delete bx.over.header;     // an older Basic choice would fight the new one
         bxPaintLive();
       });
       box.appendChild(lab);
     };
-    add('', 'Original color', true);
-    BX_SWATCHES[key].forEach((v, i) => add(v, 'Color ' + (i + 1) + ' (' + v + ')'));
+    add('', 'Original color', '', true);
+    bxHarmony(key).forEach(c => add(c.value, `${c.name} color, ${c.term} (${c.value})`, c.name));
   });
   bxPaintLive();
 }
@@ -6964,6 +7421,9 @@ async function bxCommit() {
   if (sameAsApplied) return true;
   if (hasContent && !bx.applied &&
       !await evoConfirm('Your kiosk screens already have a design.\n\nThis look will replace it on every screen. Continue?')) return false;
+  busyStart('Applying your look…');
+  await nextPaint();
+  try {
   const prev = { sel: themeSel, over: themeOver };
   bx.langs.forEach(id => { if (!langEnabled.includes(id)) toggleLang(id, true, null); });
   langEnabled.filter(id => !bx.langs.includes(id)).forEach(id => toggleLang(id, false, null));
@@ -6978,6 +7438,7 @@ async function bxCommit() {
   syncThemeControls();
   bx.applied = true;
   return true;
+  } finally { busyEnd(); }
 }
 
 function bxRenderCheck() {
@@ -7015,6 +7476,482 @@ function bxRenderCheck() {
   });
 }
 
+/* ═══════════════════════════════════════════
+   SLIDESHOW — the 16:9 screen on top of the kiosk
+   A playlist of slides, each shown for its own number of seconds, in a loop.
+   A slide is either ready-made (a picture made for each theme colour, so it always
+   matches the screens) or an image the user added. Ready-made slides store only their
+   kind and variant, so changing the theme swaps in the same slide in the new colour;
+   the user's images are stored once, already fitted to 1920×1080.
+   Saved in the 'meta' store under the key 'slideshow'; exported as
+   sacoa-theme/slideshow/NN.jpg + playlist.json.
+   null = never edited: the playlist starts with three ready-made slides.
+═══════════════════════════════════════════ */
+const SLIDE_W = 1920, SLIDE_H = 1080;
+const SS_MIN = 2, SS_MAX = 60, SS_DEFAULT = 8, SS_LIMIT = 20;
+let slides = null;
+let _dirtySlides = false;
+let _ssSeq = 0;
+const _ssImgs = new Map();       // image url → loaded Image (ready-made pictures and the user's)
+
+// Ready-made slides: three kinds, each drawn for every theme colour, some in two versions.
+// Files: assets/slideshow/<theme>-<kind>-<n>.jpg, 1600×900.
+const SS_PRESETS = [
+  { id: 'recharge', name: 'Recharge fast' },
+  { id: 'balance',  name: 'Check your balance' },
+  { id: 'tap',      name: 'Tap your card' },
+];
+const SS_ART = {                 // how many versions of each kind there are per theme
+  blue:   { recharge: 1, balance: 1, tap: 1 },
+  yellow: { recharge: 1, balance: 1, tap: 1 },
+  red:    { recharge: 2, balance: 2, tap: 2 },
+  green:  { recharge: 2, balance: 2, tap: 2 },
+  purple: { recharge: 2, balance: 2, tap: 2 },
+};
+const ssArtTheme = T => (T && SS_ART[T.id]) ? T.id : 'blue';
+const ssArtCount = (T, kind) => SS_ART[ssArtTheme(T)][kind] || 1;
+function ssSrc(s, T) {
+  if (s.kind === 'image') return s.src;
+  const n = ((s.v || 0) % ssArtCount(T, s.preset)) + 1;
+  return `assets/slideshow/${ssArtTheme(T)}-${s.preset}-${n}.jpg`;
+}
+
+function ssDefaults() {
+  return ['recharge', 'balance', 'tap'].map(p => ({ id: 's' + (++_ssSeq), kind: 'preset', preset: p, v: 0, dur: SS_DEFAULT }));
+}
+function ssList() { if (!slides) slides = ssDefaults(); return slides; }
+// The theme the slides follow: Basic mode's current choice, else the applied theme, else Blue
+function ssTheme() {
+  if (isBasic()) { const T = bxTheme(); if (T) return T; }
+  return currentTheme() || resolveTheme(THEME_PRESETS[0]);
+}
+function markSlidesDirty() {
+  if (_restoring || IS_DEFAULT || READ_ONLY) return;
+  _dirtySlides = true;
+  markMetaDirty();
+}
+
+// Paints one slide into a canvas of any 16:9 size. A picture not loaded yet shows black
+// and `onReady` runs once it arrives.
+function paintSlide(cv, s, T, onReady) {
+  const c = cv.getContext('2d');
+  c.setTransform(1, 0, 0, 1, 0, 0);
+  const im = ssImage(ssSrc(s, T), onReady);
+  if (im.complete && im.naturalWidth) c.drawImage(im, 0, 0, cv.width, cv.height);
+  else { c.fillStyle = '#000'; c.fillRect(0, 0, cv.width, cv.height); }
+}
+function ssImage(url, onReady) {
+  let im = _ssImgs.get(url);
+  if (!im) { im = new Image(); im.src = url; _ssImgs.set(url, im); }
+  if (!im.complete && onReady) im.addEventListener('load', onReady, { once: true });
+  return im;
+}
+function ssImageReady(url) {
+  const im = ssImage(url);
+  return im.complete ? Promise.resolve(im)
+    : new Promise(res => { im.addEventListener('load', () => res(im), { once: true }); im.addEventListener('error', () => res(im), { once: true }); });
+}
+
+// A picture from the user, fitted into 1920×1080: near 16:9 it fills the screen, anything
+// else is shown whole on black (nothing is cut off) — then stored as one JPEG.
+function ssFromFile(file) {
+  return new Promise((res, rej) => {
+    if (!/^image\//.test(file.type)) { rej(new Error(`"${file.name}" is not an image.`)); return; }
+    if (file.size > 25 * 1024 * 1024) { rej(new Error(`"${file.name}" is larger than 25 MB.`)); return; }
+    const url = URL.createObjectURL(file), im = new Image();
+    im.onload = () => {
+      URL.revokeObjectURL(url);
+      const cv = document.createElement('canvas'); cv.width = SLIDE_W; cv.height = SLIDE_H;
+      const c = cv.getContext('2d');
+      c.fillStyle = '#000'; c.fillRect(0, 0, SLIDE_W, SLIDE_H);
+      const ar = im.naturalWidth / im.naturalHeight, want = SLIDE_W / SLIDE_H;
+      if (Math.abs(ar / want - 1) < .04) c.drawImage(im, 0, 0, SLIDE_W, SLIDE_H);
+      else {
+        const s = Math.min(SLIDE_W / im.naturalWidth, SLIDE_H / im.naturalHeight);
+        const w = im.naturalWidth * s, h = im.naturalHeight * s;
+        c.drawImage(im, (SLIDE_W - w) / 2, (SLIDE_H - h) / 2, w, h);
+      }
+      res({ id: 's' + (++_ssSeq), kind: 'image', name: file.name.replace(/\.[^.]+$/, '').slice(0, 60) || 'Image',
+            src: cv.toDataURL('image/jpeg', .9), dur: SS_DEFAULT, fitted: Math.abs(ar / want - 1) >= .04 });
+    };
+    im.onerror = () => { URL.revokeObjectURL(url); rej(new Error(`"${file.name}" could not be opened.`)); };
+    im.src = url;
+  });
+}
+function ssName(s) {
+  return s.kind === 'image' ? s.name : (SS_PRESETS.find(p => p.id === s.preset) || {}).name || 'Slide';
+}
+function ssTotal() { return ssList().reduce((n, s) => n + s.dur, 0); }
+
+/* ── Basic mode step: build the playlist ── */
+const ss = { playIdx: 0, playStart: 0, raf: 0, paused: false };
+
+// Shows slide i on the display now; its own time starts again from there
+function ssShow(i) {
+  ssRestart(i);
+  if (ss.paused) ss.pausedElapsed = 0;
+  bxHint(`Slide ${i + 1} is on the display.`);
+}
+
+// FLIP: remember where each row is, change the list, then slide every row from there to its new place
+function ssFlip(change) {
+  const before = new Map([...document.querySelectorAll('#ss-list .ss-row')].map(r => [r.dataset.id, r.getBoundingClientRect().top]));
+  change();
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  document.querySelectorAll('#ss-list .ss-row').forEach(r => {
+    const dy = before.has(r.dataset.id) ? before.get(r.dataset.id) - r.getBoundingClientRect().top : 0;
+    if (!dy) return;
+    r.style.transition = 'none';
+    r.style.transform = `translateY(${dy}px)`;
+    r.offsetHeight;
+    r.style.transition = 'transform .16s ease';
+    r.style.transform = '';
+  });
+}
+
+/* Press and drag a row: it lifts off the list and follows the pointer, the others slide out of
+   its way, and on release it settles into the gap — the same motion as the layers panel.
+   A press that moves less than SS_DRAG_PX is a click (shows the slide). */
+const SS_DRAG_PX = 4;
+let _ssDrag = null, _ssDragEnded = false;
+function ssDragStart(e, li) {
+  if (e.button !== 0 || e.target.closest('input, button:not(.ss-thumb)') || ssList().length < 2) return;
+  _ssDrag = { li, sx: e.clientX, sy: e.clientY, lastY: e.clientY, live: false };
+}
+function ssLift(d) {
+  d.live = true;
+  const r = d.li.getBoundingClientRect();
+  d.offY = d.sy - r.top;
+  const g = d.ghost = document.createElement('div');            // keeps the list's narrow layout rules
+  g.className = 'ss-ghost';
+  const copy = d.li.cloneNode(true);
+  copy.classList.remove('playing');
+  copy.querySelector('canvas').getContext('2d').drawImage(d.li.querySelector('canvas'), 0, 0);
+  g.appendChild(copy);
+  Object.assign(g.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px' });
+  document.body.appendChild(g);
+  g.offsetWidth;                                                 // commit the resting style so the lift animates
+  g.classList.add('lifted');
+  d.li.classList.add('ss-slot');
+  d.rows = [...document.querySelectorAll('#ss-list .ss-row')];
+  document.body.classList.add('layer-grabbing');
+}
+function ssDragMove(d, e) {
+  // near the top or bottom of the page, scroll so the whole list can be reached
+  const sc = document.getElementById('basic-mode'), sr = sc.getBoundingClientRect();
+  if (e.clientY < sr.top + 48) sc.scrollTop -= 14; else if (e.clientY > sr.bottom - 48) sc.scrollTop += 14;
+  const list = document.getElementById('ss-list');
+  const lr = list.getBoundingClientRect(), hgt = d.li.offsetHeight;
+  const top = Math.max(lr.top - hgt / 2, Math.min(lr.bottom - hgt / 2, e.clientY - d.offY));
+  d.ghost.style.top = top + 'px';
+  const tilt = Math.max(-4, Math.min(4, (e.clientY - d.lastY) * 0.5));
+  d.lastY = e.clientY;
+  d.ghost.style.rotate = tilt + 'deg';
+  clearTimeout(d.tiltT); d.tiltT = setTimeout(() => { if (d.ghost) d.ghost.style.rotate = '0deg'; }, 90);
+
+  const mid = top + hgt / 2;
+  const others = d.rows.filter(r => r !== d.li);
+  const at = others.filter(r => { const b = r.getBoundingClientRect(); return b.top + b.height / 2 < mid; }).length;
+  const cur = [...list.querySelectorAll('.ss-row')].filter(r => r !== d.li);
+  if ([...list.querySelectorAll('.ss-row')].indexOf(d.li) === at) return;
+  const before = new Map(others.map(r => [r, r.getBoundingClientRect().top]));
+  if (at >= cur.length) cur[cur.length - 1].after(d.li); else cur[at].before(d.li);
+  others.forEach(r => {
+    const dy = before.get(r) - r.getBoundingClientRect().top;
+    if (!dy) return;
+    r.style.transition = 'none';
+    r.style.transform = `translateY(${dy}px)`;
+    r.offsetHeight;
+    r.style.transition = 'transform .16s ease';
+    r.style.transform = '';
+  });
+}
+function ssDrop(d, cancel) {
+  const g = d.ghost;
+  const ids = [...document.querySelectorAll('#ss-list .ss-row')].map(r => r.dataset.id);
+  const finish = () => {
+    g.remove();
+    document.body.classList.remove('layer-grabbing');
+    const list = ssList();
+    const changed = !cancel && ids.some((id, k) => id !== list[k].id);
+    if (!changed) { ssRender(); return; }
+    const moved = list.find(s => s.id === d.li.dataset.id);
+    slides = ids.map(id => list.find(s => s.id === id));
+    markSlidesDirty();
+    ssRender();
+    const to = slides.indexOf(moved);
+    ssRestart(to);                                               // the slide you moved goes on the display
+    bxHint(`"${ssName(moved)}" is now slide ${to + 1} of ${slides.length}.`);
+  };
+  if (cancel) { finish(); return; }
+  const r = d.li.getBoundingClientRect();
+  g.classList.remove('lifted');
+  g.classList.add('dropping');
+  g.style.rotate = '0deg';
+  g.style.top = r.top + 'px'; g.style.left = r.left + 'px';
+  setTimeout(finish, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 170);
+}
+window.addEventListener('pointermove', e => {
+  const d = _ssDrag;
+  if (!d) return;
+  if (!d.live) {
+    if (Math.hypot(e.clientX - d.sx, e.clientY - d.sy) < SS_DRAG_PX) return;
+    ssLift(d);
+  }
+  e.preventDefault();
+  ssDragMove(d, e);
+});
+function ssDragEnd(cancel) {
+  const d = _ssDrag;
+  _ssDrag = null;
+  if (!d || !d.live) return;
+  clearTimeout(d.tiltT);
+  _ssDragEnded = true;                                           // swallow the click that follows the release
+  setTimeout(() => { _ssDragEnded = false; }, 0);
+  ssDrop(d, cancel);
+}
+window.addEventListener('pointerup',     () => ssDragEnd(false));
+window.addEventListener('pointercancel', () => ssDragEnd(true));
+window.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && _ssDrag && _ssDrag.live) { e.stopImmediatePropagation(); ssDragEnd(true); }
+}, true);
+
+function ssRender() {
+  const list = ssList();
+  const T = ssTheme();
+  const ol = document.getElementById('ss-list');
+  ol.innerHTML = '';
+  list.forEach((s, i) => {
+    const li = document.createElement('li');
+    li.className = 'ss-row';
+    li.dataset.id = s.id;
+    li.title = 'Click to show it on the display · drag to change the order';
+    li.innerHTML =
+      `<span class="ss-grip" aria-hidden="true" title="Drag to change the order"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-grip"/></svg></span>` +
+      `<span class="ss-num" aria-hidden="true">${i + 1}</span>` +
+      `<button type="button" class="ss-thumb" data-act="show" aria-label="Show slide ${i + 1} on the display"><canvas width="192" height="108" aria-hidden="true"></canvas></button>` +
+      `<span class="ss-info"><b>${xcEsc(ssName(s))}</b><span>${s.kind === 'image' ? (s.fitted ? 'Your image (fitted, black edges)' : 'Your image') : 'Ready-made slide'}</span></span>` +
+      `<span class="ss-dur" role="group" aria-label="Time on screen for slide ${i + 1}">` +
+        `<button type="button" class="ssr-btn" data-act="less" aria-label="Show slide ${i + 1} for 1 second less"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-minus"/></svg></button>` +
+        `<input type="number" min="${SS_MIN}" max="${SS_MAX}" step="1" value="${s.dur}" aria-label="Seconds on screen for slide ${i + 1}">` +
+        `<span class="ss-unit" aria-hidden="true">sec</span>` +
+        `<button type="button" class="ssr-btn" data-act="more" aria-label="Show slide ${i + 1} for 1 second more"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-plus"/></svg></button>` +
+      `</span>` +
+      `<span class="ss-move">` +
+        `<button type="button" class="ssr-btn" data-act="up" aria-label="Move slide ${i + 1} up" ${i === 0 ? 'disabled' : ''}><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-up"/></svg></button>` +
+        `<button type="button" class="ssr-btn" data-act="down" aria-label="Move slide ${i + 1} down" ${i === list.length - 1 ? 'disabled' : ''}><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-down"/></svg></button>` +
+      `</span>` +
+      `<button type="button" class="ssr-btn ss-del" data-act="del" aria-label="Remove slide ${i + 1}" title="Remove"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-trash"/></svg></button>`;
+    const cv = li.querySelector('canvas');
+    paintSlide(cv, s, T, () => paintSlide(cv, s, T));
+    const input = li.querySelector('input');
+    input.addEventListener('change', () => ssSetDur(s, +input.value));
+    li.addEventListener('click', e => {
+      if (_ssDragEnded || e.target.closest('input')) return;
+      const b = e.target.closest('button[data-act]');
+      if (b && b.disabled) return;
+      const act = b ? b.dataset.act : 'show';      // a click anywhere else on the row shows it
+      if (act === 'show') ssShow(i);
+      if (act === 'less') ssSetDur(s, s.dur - 1);
+      if (act === 'more') ssSetDur(s, s.dur + 1);
+      if (act === 'up')   ssMove(i, i - 1, 'up');
+      if (act === 'down') ssMove(i, i + 1, 'down');
+      if (act === 'del')  ssRemove(i);
+    });
+    // drag to reorder, like the layers panel (the ↑ ↓ buttons do the same from the keyboard)
+    li.addEventListener('pointerdown', e => ssDragStart(e, li));
+    ol.appendChild(li);
+  });
+  document.getElementById('ss-empty').hidden = list.length > 0;
+  document.getElementById('ss-summary').textContent = list.length
+    ? `${list.length} slide${list.length > 1 ? 's' : ''} · one full loop takes ${ssTotal()} seconds`
+    : 'No slides: the top screen will stay dark.';
+  document.getElementById('ss-add-files').disabled = list.length >= SS_LIMIT;
+
+  // ready-made slides to add: every version in the current theme's colour
+  const box = document.getElementById('ss-presets');
+  if (box.dataset.key !== ssArtTheme(T)) {
+    box.dataset.key = ssArtTheme(T);
+    box.innerHTML = '';
+    SS_PRESETS.forEach(p => {
+      const count = ssArtCount(T, p.id);
+      for (let v = 0; v < count; v++) {
+        const label = p.name + (count > 1 ? ' ' + (v + 1) : '');
+        const b = document.createElement('button');
+        b.type = 'button'; b.className = 'ss-preset';
+        b.innerHTML = `<canvas width="192" height="108" aria-hidden="true"></canvas><span>+ ${xcEsc(label)}</span>`;
+        b.setAttribute('aria-label', 'Add the ready-made slide "' + label + '"');
+        const cv = b.querySelector('canvas'), demo = { kind: 'preset', preset: p.id, v };
+        paintSlide(cv, demo, T, () => paintSlide(cv, demo, T));
+        b.addEventListener('click', () => {
+          if (ssList().length >= SS_LIMIT) { bxHint(`A slideshow can have up to ${SS_LIMIT} slides.`); return; }
+          ssList().push({ id: 's' + (++_ssSeq), kind: 'preset', preset: p.id, v, dur: SS_DEFAULT });
+          markSlidesDirty(); ssRender(); ssRestart(ssList().length - 1);
+          bxHint(`"${label}" added as slide ${ssList().length}.`);
+        });
+        box.appendChild(b);
+      }
+    });
+  }
+  ssPlay();
+}
+function ssSetDur(s, v) {
+  v = Math.round(v);
+  if (!isFinite(v)) v = SS_DEFAULT;
+  v = Math.max(SS_MIN, Math.min(SS_MAX, v));
+  s.dur = v;
+  markSlidesDirty();
+  const row = document.querySelector(`.ss-row[data-id="${s.id}"]`);
+  if (row) row.querySelector('input').value = v;
+  document.getElementById('ss-summary').textContent =
+    `${ssList().length} slide${ssList().length > 1 ? 's' : ''} · one full loop takes ${ssTotal()} seconds`;
+}
+function ssMove(from, to, dir) {
+  const list = ssList();
+  if (to < 0 || to >= list.length) return;
+  const [s] = list.splice(from, 1);
+  list.splice(to, 0, s);
+  markSlidesDirty();
+  ssFlip(ssRender);
+  ssRestart(to);
+  bxHint(`"${ssName(s)}" is now slide ${to + 1} of ${list.length}.`);
+  // keep the keyboard on the same button of the moved slide
+  if (dir) {
+    const row = document.querySelector(`.ss-row[data-id="${s.id}"]`);
+    const btn = row && (row.querySelector(`[data-act="${dir}"]:not([disabled])`) || row.querySelector('[data-act="up"]:not([disabled]), [data-act="down"]:not([disabled])'));
+    if (btn) btn.focus();
+  }
+}
+function ssRemove(i) {
+  const list = ssList();
+  const [s] = list.splice(i, 1);
+  if (s.kind === 'image') _ssImgs.delete(s.src);
+  markSlidesDirty();
+  ssRender();
+  ssRestart(Math.min(i, list.length - 1));
+  bxHint(`"${ssName(s)}" removed.`);
+  const rows = document.querySelectorAll('.ss-row');
+  const next = rows[Math.min(i, rows.length - 1)];
+  (next ? next.querySelector('[data-act="del"]') : document.getElementById('ss-add-files')).focus();
+}
+async function ssAddFiles(files) {
+  const list = ssList();
+  const room = SS_LIMIT - list.length;
+  const pick = [...files].slice(0, Math.max(0, room));
+  const errors = [];
+  let added = 0;
+  for (const f of pick) {
+    try { list.push(await ssFromFile(f)); added++; } catch (err) { errors.push(err.message); }
+  }
+  if (files.length > pick.length) errors.push(`A slideshow can have up to ${SS_LIMIT} slides.`);
+  if (added) { markSlidesDirty(); ssRender(); ssRestart(list.length - added); }
+  bxHint(added ? `${added} image${added > 1 ? 's' : ''} added.` + (errors.length ? ' ' + errors.join(' ') : '') : errors.join(' '));
+}
+function ssApplyAll() {
+  const v = +document.getElementById('ss-all').value;
+  ssList().forEach(s => { s.dur = v; });
+  markSlidesDirty(); ssRender();
+  bxHint(`Every slide now shows for ${v} seconds.`);
+}
+
+/* ── live preview: plays the playlist with each slide's own time ── */
+function ssRestart(idx) { ss.playIdx = Math.max(0, idx || 0); ss.playStart = performance.now(); ss.shown = null; }
+function ssPlay() {
+  if (ss.raf) return;
+  const cv = document.getElementById('ss-preview');
+  const tick = now => {
+    ss.raf = 0;
+    if (bx.page !== 4 || !isBasic() || document.hidden) return;      // stops by itself off this step
+    const list = ssList();
+    const cap = document.getElementById('ss-now'), bar = document.getElementById('ss-bar');
+    if (!list.length) {
+      const c = cv.getContext('2d'); c.fillStyle = '#000'; c.fillRect(0, 0, cv.width, cv.height);
+      cap.textContent = 'No slides'; bar.style.width = '0';
+    } else {
+      if (ss.playIdx >= list.length) ss.playIdx = 0;
+      let s = list[ss.playIdx];
+      if (ss.paused) ss.playStart = now - ss.pausedElapsed;          // the bar stands still
+      else if (now - ss.playStart >= s.dur * 1000) {
+        ss.playIdx = (ss.playIdx + 1) % list.length; ss.playStart = now; s = list[ss.playIdx];
+      }
+      const key = s.id + '|' + ssSrc(s, ssTheme());
+      if (ss.shown !== key) { ss.shown = key; paintSlide(cv, s, ssTheme(), () => { ss.shown = null; }); }
+      const t = Math.min(1, (now - ss.playStart) / (s.dur * 1000));
+      bar.style.width = (t * 100).toFixed(1) + '%';
+      cap.textContent = `Slide ${ss.playIdx + 1} of ${list.length} · ${s.dur} sec`;
+      document.querySelectorAll('.ss-row').forEach((r, i) => r.classList.toggle('playing', i === ss.playIdx));
+    }
+    ss.raf = requestAnimationFrame(tick);
+  };
+  ss.raf = requestAnimationFrame(tick);
+}
+function ssTogglePause() {
+  ss.paused = !ss.paused;
+  if (ss.paused) ss.pausedElapsed = performance.now() - ss.playStart;
+  else ss.playStart = performance.now() - ss.pausedElapsed;
+  const b = document.getElementById('ss-pause');
+  b.innerHTML = ss.paused ? '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-play"/></svg>Play' : '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-pause"/></svg>Pause';
+  b.setAttribute('aria-pressed', String(ss.paused));
+}
+function initSlideshowStep() {
+  const input = document.getElementById('ss-file');
+  document.getElementById('ss-add-files').addEventListener('click', () => input.click());
+  input.addEventListener('change', () => { if (input.files.length) ssAddFiles(input.files); input.value = ''; });
+  const drop = document.getElementById('ss-drop');
+  ['dragenter', 'dragover'].forEach(ev => drop.addEventListener(ev, e => {
+    if (!e.dataTransfer || ![...e.dataTransfer.types].includes('Files')) return;
+    e.preventDefault(); drop.classList.add('over');
+  }));
+  ['dragleave', 'drop'].forEach(ev => drop.addEventListener(ev, () => drop.classList.remove('over')));
+  drop.addEventListener('drop', e => {
+    if (!e.dataTransfer || !e.dataTransfer.files.length) return;
+    e.preventDefault(); ssAddFiles(e.dataTransfer.files);
+  });
+  document.getElementById('ss-apply-all').addEventListener('click', ssApplyAll);
+  document.getElementById('ss-pause').addEventListener('click', ssTogglePause);
+}
+
+/* ── the top screen of the 3D kiosk shows the slideshow too ── */
+function kioskAdTick() {
+  clearTimeout(K3D.adTimer);
+  if (!K3D.adCanvas || !pvIsOpen() || pv.tab !== 'sim') { K3D.adTimer = 0; return; }
+  const list = ssList();
+  const c = K3D.adCanvas.getContext('2d');
+  if (!list.length) {
+    c.drawImage(K3D.adPhoto, 0, 0, K3D.adCanvas.width, K3D.adCanvas.height);
+    K3D.adTex.needsUpdate = true; renderKiosk();
+    K3D.adTimer = setTimeout(kioskAdTick, 2000);
+    return;
+  }
+  K3D.adIdx = ((K3D.adIdx == null ? -1 : K3D.adIdx) + 1) % list.length;
+  const s = list[K3D.adIdx];
+  const T = currentTheme() || resolveTheme(THEME_PRESETS[0]);
+  paintSlide(K3D.adCanvas, s, T, () => { paintSlide(K3D.adCanvas, s, T); K3D.adTex.needsUpdate = true; renderKiosk(); });
+  K3D.adTex.needsUpdate = true; renderKiosk();
+  K3D.adTimer = setTimeout(kioskAdTick, s.dur * 1000);
+}
+
+/* ── export: sacoa-theme/slideshow/01.jpg … + playlist.json ── */
+async function ssExportInto(folder, manifest) {
+  const list = ssList();
+  if (!list.length) return;
+  const sub = folder.folder('slideshow');
+  const T = currentTheme() || resolveTheme(THEME_PRESETS[0]);
+  const items = [];
+  for (let i = 0; i < list.length; i++) {
+    const s = list[i];
+    await ssImageReady(ssSrc(s, T));
+    const cv = document.createElement('canvas'); cv.width = SLIDE_W; cv.height = SLIDE_H;
+    paintSlide(cv, s, T);
+    const file = String(i + 1).padStart(2, '0') + '.jpg';
+    sub.file(file, cv.toDataURL('image/jpeg', .92).split(',')[1], { base64: true });
+    items.push({ file: 'slideshow/' + file, seconds: s.dur, name: ssName(s) });
+  }
+  const playlist = { width: SLIDE_W, height: SLIDE_H, loop: true, totalSeconds: ssTotal(), slides: items };
+  sub.file('playlist.json', JSON.stringify(playlist, null, 2));
+  manifest.slideshow = playlist;
+}
+
 /* ── navigation ── */
 function bxHint(t) { document.getElementById('bx-hint').textContent = t; }
 
@@ -7036,16 +7973,27 @@ function bxGo(page, quiet) {
     const n = +li.dataset.s;
     if (n === page) li.setAttribute('aria-current', 'step'); else li.removeAttribute('aria-current');
     li.classList.toggle('done', n < page);
+    li.classList.toggle('ahead', n > page);
+    const label = li.textContent.trim().replace(/^\d+\s*/, '');
+    if (n < page) {
+      li.tabIndex = 0; li.setAttribute('role', 'button');
+      li.setAttribute('aria-label', `Go back to step ${n}: ${label}`);
+      li.title = 'Go back to this step';
+    } else {
+      li.removeAttribute('tabindex'); li.removeAttribute('role'); li.removeAttribute('aria-label');
+      li.title = n > page ? 'Finish the current step first' : '';
+    }
   });
   if (page === 2) bxRenderStyle();
   if (page === 3) bxRenderAdjust();
-  if (page === 4) bxRenderCheck();
+  if (page === 4) { ssRestart(0); ssRender(); }
+  if (page === 5) bxRenderCheck();
   bxSyncNav();
   document.getElementById('basic-mode').scrollTop = 0;
   if (!quiet) { const h = document.querySelector('.bx-page:not([hidden]) h1'); if (h) h.focus({ preventScroll: true }); }
 }
 
-const BX_LAST = 4;
+const BX_LAST = 5;
 async function bxNext() {
   if (bx.page === 1) { if (!bx.theme) return bxSyncNav(); bxGo(2); return; }
   if (bx.page === 2) { bxGo(3); return; }
@@ -7054,12 +8002,14 @@ async function bxNext() {
     if (READ_ONLY) { bxHint('This theme is open in another tab, so it can only be viewed here.'); return; }
     if (!(await bxCommit())) return;
     bxGo(4);
+    return;
   }
+  if (bx.page === 4) bxGo(5);
 }
 function bxBack() { if (bx.page > 1) bxGo(bx.page - 1); }
 
 // Inside the dashboard popup, going to Advanced asks first: the window grows to 80% of the
-// screen and the full editor appears, which is a big change for someone following the 4 steps.
+// screen and the full editor appears, which is a big change for someone following the 5 steps.
 async function requestMode(mode, opts) {
   if (mode === 'advanced' && !isBasic()) return true;
   if (mode === 'basic' && isBasic()) return true;
@@ -7085,6 +8035,16 @@ function initBasicMode() {
   document.getElementById('bx-next').addEventListener('click', bxNext);
   document.getElementById('bx-back').addEventListener('click', bxBack);
   document.getElementById('bx-to-adv').addEventListener('click', () => requestMode('advanced'));
+  initSlideshowStep();
+  // the step bar: click (or Enter / Space on) a finished step to go back to it
+  const steps = document.querySelector('.bx-steps');
+  const backTo = li => { if (li && li.classList.contains('done')) bxGo(+li.dataset.s); };
+  steps.addEventListener('click', e => backTo(e.target.closest('li')));
+  steps.addEventListener('keydown', e => {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    const li = e.target.closest('li.done');
+    if (li) { e.preventDefault(); backTo(li); }
+  });
   let saved = null;
   try { saved = localStorage.getItem(MODE_KEY); } catch (e) {}
   // The popup always starts in Basic. On its own page: Basic on the first visit, then the last mode used.
@@ -7111,7 +8071,23 @@ window.addEventListener('keydown', e => {
   e.stopImmediatePropagation();
 }, true);
 
-init();
+// Reveal the page in one go once init() is done and the kiosk fonts have painted the previews
+// (fonts are waited for at most 3 s, so a missing font never keeps the page hidden).
+async function tbReveal() {
+  try {
+    if (document.fonts && document.fonts.ready)
+      await Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 3000))]);
+    if (isBasic()) {
+      if (bx.page === 1) bxRenderThemes();
+      if (bx.page === 2) bxPaintStyle();
+      if (bx.page === 3) bxPaintLive();
+    }
+    await nextPaint();
+  } catch (e) { console.warn('[Theme Builder] reveal:', e); }
+  document.body.classList.remove('tb-booting');
+  if (EMBED) parent.postMessage({ type: 'evo-tb-ready' }, location.origin);
+}
+init().catch(err => console.error('[Theme Builder] init failed:', err)).finally(tbReveal);
 </script>
 <script src="export-check.js"></script>
 <script src="session-guard.js"></script>

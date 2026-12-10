@@ -192,16 +192,9 @@ function syncUserToServer(data) {
 }
 
 // ── SYSTEM INIT ───────────────────────────────────────────────────────────────
-async function initSystem() {
-  const users = getUsers();
-  if (!users.some(u => u.email === 'admin')) {
-    const passwordHash = await hashPassword('REMOVED');
-    users.push({ email: 'admin', passwordHash, role: 'admin' });
-    saveUsers(users);
-  }
-  // Always ensure admin appears in server registry
-  syncUserToServer({ email: 'admin', name: 'Administrator', username: 'admin', role: 'admin' });
-}
+// The admin account lives in the server's users.json: serve.ps1 asks for its password on the
+// first start. No password is kept in this file; signing in as admin goes through /api/auth/verify.
+async function initSystem() {}
 
 // ── LOGIN ─────────────────────────────────────────────────────────────────────
 async function doLogin(emailRaw, password) {

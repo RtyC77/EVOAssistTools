@@ -42,3 +42,27 @@ O modo escolhido fica salvo no navegador (`tb_mode`).
 - Testar com 3 a 5 pessoas do público real (operadores de loja). A literatura avisa que diretrizes nem sempre funcionam na prática sem teste com o público.
 - A checagem de export mostra avisos técnicos ("text shrunk to 77%") mesmo nos temas prontos. Para o Básico, vale resumir isso ou corrigir o tamanho dos textos nos temas.
 - Envio do logo da loja no passo 2, se os temas ganharem um lugar para ele.
+
+## Slideshow da tela de cima (passo 4 do Básico)
+
+**O que a pesquisa mostrou**
+
+- Os sistemas de sinalização digital tratam a ordem e o tempo como duas ações separadas: arrastar para ordenar e definir a duração de cada item ([AIScreen](https://www.aiscreen.io/?p=26362), [NowSignage](https://knowledgebase.nowsignage.com/how-to-change-the-order-of-a-screens-content), [Mvix](https://mvix.com/?p=10871)).
+- O [NowSignage](https://knowledgebase.nowsignage.com/how-to-change-the-order-of-a-screens-content) usa uma alça de seis pontos em cada linha para arrastar.
+- O [Play Signage](https://playsignage.com/support/playlists) permite mudar a duração de vários slides de uma vez.
+- Nenhuma dessas fontes trata de teclado. O WCAG 2.2 pede uma alternativa para arrastar (critério 2.5.7, Dragging Movements).
+- Para os textos: sites de fliperamas e centros de entretenimento falam do cartão como algo para carregar e usar em qualquer jogo ([Castle Fun Park](https://www.castlefunpark.com/what-to-do/arcade/)). Os guias de sinalização recomendam explicar como carregar o cartão e anunciar promoções nas telas ([Party Center Software](https://www.partycentersoftware.com/blog/3-guest-experience-tips-to-grow-your-arcade-profitability), [Loop TV](https://www.loop.tv/learn/how-to-increase-arcade-revenue-with-digital-signage)).
+
+**Decisões**
+
+- **Lista vertical, na ordem em que os slides passam.** Cada linha tem:
+  - uma miniatura;
+  - o tempo em segundos, com botões − e +;
+  - botões ↑ ↓ para mudar a ordem;
+  - um botão ✕ para remover.
+- **Arrastar a linha também reordena.** Os botões ↑ ↓ são a alternativa de teclado (WCAG 2.5.7), e o foco fica no slide movido.
+- **Tempo entre 2 e 60 segundos.** Padrão de 8 segundos. "Same time for every slide" ajusta todos de uma vez.
+- **Fotos do usuário:** são encaixadas em 1920 × 1080. Perto de 16:9, ocupam a tela inteira. Em outros formatos, aparecem inteiras com bordas pretas, sem cortar nada.
+- **Slides prontos:** são imagens feitas para cada cor de tema, em `assets/slideshow/<tema>-<tipo>-<n>.jpg` (1600 × 900). São 3 tipos: "Recharge fast", "Check your balance" e "Tap your card". Vermelho, verde e roxo têm 2 versões de cada; azul e amarelo, 1. O slide guarda só o tipo e a versão, então ao trocar o tema ele passa a usar a imagem da nova cor. A playlist começa com um de cada tipo. Os textos das imagens são em inglês.
+- **Prévia ao vivo:** toca a playlist com o tempo de cada slide, com barra de progresso e botão de pausa. O simulador 3D mostra o mesmo slideshow na tela de cima do quiosque.
+- **No ZIP:** pasta `slideshow/` com `01.jpg`, `02.jpg`… e um `playlist.json` com o arquivo e os segundos de cada slide.

@@ -10,6 +10,40 @@ if (-not (Test-Path $logsDir)) { New-Item -ItemType Directory -Path $logsDir | O
 $usersFile = Join-Path $root 'users.json'
 if (-not (Test-Path $usersFile)) { Set-Content -Path $usersFile -Value '[]' -Encoding UTF8 }
 
+# ── Admin account (first start) ────────────────────────────────────────────────
+# No admin password is kept in the code. When users.json has no admin with a password yet,
+# the password comes from the EVO_ADMIN_PASSWORD env var or is asked for here, once.
+# It is stored only as a SHA-256 hash, the same one the login page sends.
+# (ConvertFrom-Json in Windows PowerShell 5.1 returns a JSON list as one item: unroll it)
+try { $usersNow = @((Get-Content -Path $usersFile -Raw -Encoding UTF8 | ConvertFrom-Json) | ForEach-Object { $_ } | Where-Object { $_ }) } catch { $usersNow = @() }
+if (-not ($usersNow | Where-Object { ([string]$_.email) -eq 'admin' -and ([string]$_.passwordHash) -ne '' })) {
+  $adminPlain = [string]$env:EVO_ADMIN_PASSWORD
+  while (-not $adminPlain) {
+    Write-Host ''
+    Write-Host '  First start: choose the password for the "admin" account.' -ForegroundColor Yellow
+    if (-not [Environment]::UserInteractive -or ([Environment]::GetCommandLineArgs() -contains '-NonInteractive')) {
+      throw 'No admin account yet. Start serve.cmd in a console window, or set EVO_ADMIN_PASSWORD.'
+    }
+    $p1 = Read-Host '  Admin password' -AsSecureString
+    $p2 = Read-Host '  Type it again ' -AsSecureString
+    $t1 = [Runtime.InteropServices.Marshal]::PtrToStringBSTR([Runtime.InteropServices.Marshal]::SecureStringToBSTR($p1))
+    $t2 = [Runtime.InteropServices.Marshal]::PtrToStringBSTR([Runtime.InteropServices.Marshal]::SecureStringToBSTR($p2))
+    if ($t1.Length -lt 8)  { Write-Host '  Use at least 8 characters.' -ForegroundColor Red }
+    elseif ($t1 -ne $t2)   { Write-Host '  The two passwords are different.' -ForegroundColor Red }
+    else                   { $adminPlain = $t1 }
+  }
+  $sha = [Security.Cryptography.SHA256]::Create()
+  $adminHash = -join ($sha.ComputeHash([Text.Encoding]::UTF8.GetBytes($adminPlain)) | ForEach-Object { $_.ToString('x2') })
+  $adminPlain = $null
+  $nowMs = [long]([DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds())
+  $usersNow = @($usersNow | Where-Object { ([string]$_.email) -ne 'admin' }) + @([pscustomobject]@{
+    email = 'admin'; name = 'Administrator'; username = 'admin'; role = 'admin'
+    passwordHash = $adminHash; createdAt = $nowMs; updatedAt = $nowMs
+  })
+  Set-Content -Path $usersFile -Value (ConvertTo-Json -InputObject $usersNow -Depth 4) -Encoding UTF8
+  Write-Host '  Admin password saved.' -ForegroundColor Green
+}
+
 # ── Google sign-in config ──────────────────────────────────────────────────────
 # Set the OAuth Web Client ID in google-auth.json ({ "clientId": "..." }) or in
 # the EVO_GOOGLE_CLIENT_ID env var. Empty = Google button hidden on the login page.
