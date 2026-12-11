@@ -8627,11 +8627,51 @@ function prObjects(T) {
     const p = items[i];
     if (_prDrag && _prDrag.live && p.id === _prDrag.id) {
       o.push(tRect(r.x, r.y, r.w, r.h, T.line, 30, { filled: false, lineWidth: 6, alpha: .9 }));
+      if (_prLive) _prShown.set(p.id, { x: r.x, y: r.y });
       return;
     }
-    o.push(...prCard(T, p, i, r, cols, pd.currency));
+    o.push(...prCard(T, p, i, _prLive ? prGlide(p.id, r) : r, cols, pd.currency));
   });
   return o;
+}
+
+/* On the screen preview a product that changes place glides there, like the rows of the list
+   (ssFlip: .16s ease), whatever moved it: a drag here or in the list, the ↑ ↓ buttons, an add or
+   a removal. Only the preview moves (_prLive is set while prPaint draws it); the screens that are
+   applied or exported always use the real places. */
+const PR_GLIDE_MS = 160;
+let _prLive = false, _prGlideRaf = 0;
+const _prShown = new Map(), _prGlides = new Map();   // id → place last drawn; id → { fx, fy, tx, ty, t0 }
+function prGlide(id, r) {
+  const was = _prShown.get(id), now = performance.now();
+  let g = _prGlides.get(id);
+  if (g && (g.tx !== r.x || g.ty !== r.y)) {                       // a new place mid-glide: go on from where it is
+    g = { fx: was.x, fy: was.y, tx: r.x, ty: r.y, t0: now }; _prGlides.set(id, g);
+  } else if (!g && was && (was.x !== r.x || was.y !== r.y) && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    g = { fx: was.x, fy: was.y, tx: r.x, ty: r.y, t0: now }; _prGlides.set(id, g);
+  }
+  let x = r.x, y = r.y;
+  if (g) {
+    const t = Math.min(1, (now - g.t0) / PR_GLIDE_MS);
+    const e = 1 - Math.pow(1 - t, 3);                              // eases out, close to CSS "ease"
+    x = Math.round(g.fx + (g.tx - g.fx) * e); y = Math.round(g.fy + (g.ty - g.fy) * e);
+    if (t >= 1) _prGlides.delete(id);
+  }
+  _prShown.set(id, { x, y });
+  return { x, y, w: r.w, h: r.h };
+}
+// Next frame: by animation frame, or by a timer when frames are paused (tab in the background),
+// so a card never stays halfway.
+function prGlideTick() {
+  if (!_prGlides.size || _prGlideRaf) return;
+  let raf = 0, tmr = 0;
+  const step = () => {
+    cancelAnimationFrame(raf); clearTimeout(tmr); _prGlideRaf = 0;
+    if (bx.page === 3) prPaint(); else _prGlides.clear();
+  };
+  raf = requestAnimationFrame(step);
+  tmr = setTimeout(step, 34);
+  _prGlideRaf = 1;
 }
 
 /* Drag on the screen preview: press a product, move it over another place, let go.
@@ -8694,6 +8734,7 @@ function prCanvasUp(e, cancel) {
     return;
   }
   const pd = prData();
+  if (d.pt) _prShown.set(d.id, { x: Math.round(d.pt.x - d.dx), y: Math.round(d.pt.y - d.dy) });   // let go: it settles from under the pointer
   const changed = !cancel && d.order.some((p, k) => p !== pd.items[k]);
   if (!changed) { prPaint(); return; }
   pd.items = d.order;
@@ -8708,7 +8749,9 @@ function prCanvasUp(e, cancel) {
 function prPaint() {
   const cv = document.getElementById('pr-preview');
   const T = bxTheme() || ssTheme();
-  bxPaintTheme(cv, T, 'product', bx.langs[0]);
+  _prLive = true;
+  try { bxPaintTheme(cv, T, 'product', bx.langs[0]); } finally { _prLive = false; }
+  prGlideTick();
   if (_prDrag && _prDrag.live) {
     const d = _prDrag, pd = prData(), i = d.order.findIndex(p => p.id === d.id);
     const slot = prLayout(d.order.length)[i];
