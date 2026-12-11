@@ -71,7 +71,7 @@ O modo escolhido fica salvo no navegador (`tb_mode`).
 
 What the Select Product screen needed, and where each choice comes from.
 
-- **Up to 6 products, one list.** Kiosk guidance favors a short menu focused on the items people buy most, with big, well-spaced buttons. One column holds up to 3 products; 4 to 6 use two columns of large buttons (468 × 330 px on the 1080 × 1920 screen).
+- **Up to 6 products, one list.** Kiosk guidance favors a short menu focused on the items people buy most, with big, well-spaced buttons. One column holds up to 3 products; 4 to 6 use two columns of buttons (up to 400 × 316 px on the 1080 × 1920 screen, centred with room around them).
 - **Reordering works three ways.** Drag-and-drop alone is a known accessibility risk (GitHub's accessibility team calls it a high-risk pattern), so every row also has Move up / Move down buttons. Focus stays on the moved product's button, and the new position is announced in the status line. Dragging reuses the Slideshow and layers-panel motion.
 - **Price fields follow design-system money-field patterns** (Shopify Polaris, Pega). A text field with a decimal keyboard instead of a number input. Typing is not reformatted; the price is formatted when the field is left. "10", "10,5", "1.250,00" and "1,250.00" are all understood. The current price stays when what was typed is not a price, and a specific message says why. The currency symbol sits inside the field (before or after, as it will on the kiosk), and the field's accessible name includes it.
 - **Currency.** Presets for $, R$, €, MX$ and £ with the usual symbol position and decimal mark, plus "Other" for any symbol. A live example ("R$ 1.250,00") shows the result.

@@ -906,6 +906,8 @@
     body.mode-basic #work-row, body.mode-basic #bottom-bar, body.mode-basic .hist-btns,
     body.mode-basic #hdr-preview, body.mode-basic #hdr-download, body.mode-basic .wip-badge,
     body.mode-basic .evo-drawer-btn { display: none !important; }
+    /* Basic mode: other themes are picked from Your looks on step 1, and the export check runs once */
+    body.mode-basic #slot-switch, body.mode-basic #slot-add, body.mode-basic #slot-menu, body.mode-basic #xc-recheck { display: none !important; }
     body:not(.mode-basic) #basic-mode { display: none; }
 
     /* ── BUSY: shown while a long job (applying a theme to every screen) runs ── */
@@ -1001,6 +1003,24 @@
       box-shadow: 0 0 0 3px #fff;
     }
     .bx-card:has(input:checked) .bx-check { display: inline-flex; }
+    /* step 1: the person's own finished looks, in one row that scrolls sideways when there are many */
+    .bx-mine { margin-top: 26px; }
+    .bx-mine h2 { font-size: 18px; font-weight: 700; margin: 0 0 2px; }
+    .bx-mine-list {
+      display: grid; grid-auto-flow: column; grid-auto-columns: 140px; gap: 14px;
+      overflow-x: auto; padding: 14px 14px 10px 2px; scroll-snap-type: x proximity;
+    }
+    .bx-mine-list .bx-card { padding: 8px; gap: 6px; scroll-snap-align: start; }
+    .bx-mine-list .bx-card-name { font-size: 14px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block; text-align: center; }
+    .bx-mine-date { font-size: 12px; color: var(--muted); margin-top: -4px; }
+    .bx-mine-del {
+      position: absolute; top: 4px; left: 4px; z-index: 1; width: 28px; height: 28px; display: inline-flex; align-items: center; justify-content: center;
+      border: 0; border-radius: 50%; background: rgba(0,0,0,.6); color: #fff; cursor: pointer; opacity: 0; transition: opacity var(--t-fast);
+    }
+    .bx-mine-del .ic { width: 16px; height: 16px; }
+    .bx-card:hover .bx-mine-del, .bx-mine-del:focus-visible { opacity: 1; }
+    .bx-mine-del:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+    @media (hover: none) { .bx-mine-del { opacity: 1; } }
 
     /* step 3: few, plain choices beside a live preview */
     .bx-two { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 28px; align-items: start; }
@@ -1165,11 +1185,6 @@
     }
     .ss-preset:hover { border-color: var(--accent); }
     .ss-preset canvas { width: 100%; height: auto; aspect-ratio: 16 / 9; border-radius: var(--r-1); }
-    .ss-all { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font-size: 14px; font-weight: 600; }
-    .ss-all select {
-      height: 40px; padding: 0 10px; font: inherit; font-size: 14px; border: 1px solid var(--border-h);
-      border-radius: var(--r-2); background: var(--surface); color: var(--text);
-    }
     .ss-side { position: sticky; top: 0; }
     .ss-play { display: flex; flex-direction: column; gap: 8px; margin: 0; }
     .ss-play canvas { width: 100%; height: auto; aspect-ratio: 16 / 9; border-radius: var(--r-2); box-shadow: var(--sh-3); background: #000; }
@@ -1477,6 +1492,11 @@
       <h1 id="bx-title" tabindex="-1">Choose a look for your kiosk</h1>
       <p class="bx-lead">Click the one you like most and you go straight to the next step. You can come back and change it at any time.</p>
       <div id="bx-themes" role="radiogroup" aria-labelledby="bx-title"></div>
+      <section class="bx-mine" id="bx-mine" aria-labelledby="bx-mine-title" hidden>
+        <h2 id="bx-mine-title">Your looks</h2>
+        <p class="bx-help">Looks you finished and downloaded. Pick one to use it again or change it.</p>
+        <div id="bx-mine-list" class="bx-mine-list" role="radiogroup" aria-labelledby="bx-mine-title"></div>
+      </section>
     </section>
 
     <section class="bx-page" data-page="2" hidden>
@@ -1563,9 +1583,7 @@
 
     <section class="bx-page" data-page="4" hidden>
       <h1 tabindex="-1">Slideshow for the top screen</h1>
-      <p class="bx-lead">The small screen on top of the kiosk shows these pictures one after the other, in a loop.
-        Add your own pictures, choose how many seconds each one stays, and drag them into order. Click a slide to see it on the display.
-        Then click <b>5 Check and download</b> in the steps at the top.</p>
+      <p class="bx-lead">Add pictures for the top screen, set the seconds and drag them into order, then click <b>Next</b> to go on.</p>
       <div class="ss-two">
         <div class="ss-main">
           <ol id="ss-list" aria-label="Slides, in the order they are shown"></ol>
@@ -1586,14 +1604,8 @@
             <div id="ss-presets"></div>
           </fieldset>
 
-          <div class="ss-all">
-            <label for="ss-all">Same time for every slide</label>
-            <select id="ss-all">
-              <option value="5">5 seconds</option><option value="8" selected>8 seconds</option>
-              <option value="10">10 seconds</option><option value="15">15 seconds</option>
-              <option value="20">20 seconds</option><option value="30">30 seconds</option>
-            </select>
-            <button type="button" class="bx-btn bx-btn-ghost" id="ss-apply-all">Apply to all</button>
+          <div class="pr-next-row">
+            <button type="button" class="bx-btn bx-btn-primary" id="ss-next">Next <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-right"/></svg></button>
           </div>
         </div>
         <div class="ss-side">
@@ -5777,7 +5789,7 @@ function xcState() {
   if (!r) return 'checking';
   if (r.failure) return 'failure';
   if (r.counts.error) return 'errors';
-  if (r.counts.warning) return 'warnings';
+  if (r.counts.warning && !isBasic()) return 'warnings';   // Basic mode: warnings are details for the full editor
   return 'clean';
 }
 
@@ -5803,9 +5815,11 @@ function xcRender() {
   const B = {
     checking: ['info',    'Checking…', 'Rendering every screen that will be exported. This can take a few seconds.'],
     zipping:  ['info',    'Building the ZIP…', 'Packing the verified PNGs.'],
-    clean:    ['ok',      'Check passed — no problems found.', 'Verified on the same PNGs that will go into the ZIP.'],
+    clean:    isBasic() ? ['ok', 'Your theme is ready.', 'Click Export ZIP to download it.']
+            : ['ok',      'Check passed — no problems found.', 'Verified on the same PNGs that will go into the ZIP.'],
     warnings: ['warning', 'Check finished with warnings.', 'You can still export. Review the warnings to make sure the result is what you intend.'],
-    errors:   ['error',   'Check finished with errors — the ZIP cannot be created yet.', 'Fix the errors below (use “Go to screen”), then choose Check again.'],
+    errors:   ['error',   'Check finished with errors — the ZIP cannot be created yet.',
+               isBasic() ? 'Fix the errors below (use “Go to screen”), then download again.' : 'Fix the errors below (use “Go to screen”), then choose Check again.'],
     failure:  ['error',   'The check itself failed.', 'This is a problem in the checker, not necessarily in your screens (' +
                           (r && r.failure ? (r.failure.message || String(r.failure)) : '') + '). Try again, or export without the check.'],
     zipfail:  ['error',   'The ZIP could not be created — nothing was downloaded.', (xc.zipError && (xc.zipError.message || String(xc.zipError))) +
@@ -5818,11 +5832,12 @@ function xcRender() {
   // Summary counters
   const c = r && r.counts ? r.counts : { error: 0, warning: 0, info: 0 };
   const verified = r && r.stats ? (r.stats.verified || 0) : 0;
-  const showCounts = !!(r && !r.failure && state !== 'checking');
+  const showCounts = !!(r && !r.failure && state !== 'checking') && !(isBasic() && state === 'clean');
   document.getElementById('xc-summary').hidden = !showCounts;
   if (showCounts) {
     document.getElementById('xc-n-err').textContent  = `${c.error} ${c.error === 1 ? 'error' : 'errors'}`;
     document.getElementById('xc-n-warn').textContent = `${c.warning} ${c.warning === 1 ? 'warning' : 'warnings'}`;
+    document.getElementById('xc-n-warn').closest('.xc-stat').style.display = isBasic() ? 'none' : '';   // Basic mode lists errors only
     document.getElementById('xc-n-ok').textContent   = `${verified} ${verified === 1 ? 'screen' : 'screens'} verified`;
     const inc = r.stats.included || 0, tot = r.stats.screens || 0;
     document.getElementById('xc-scope').textContent =
@@ -5835,10 +5850,11 @@ function xcRender() {
   const list = document.getElementById('xc-list');
   list.innerHTML = '';
   if (r && !r.failure && state !== 'checking') {
-    if (!r.issues.length) {
+    const issues = isBasic() ? r.issues.filter(it => it.severity === 'error') : r.issues;
+    if (!issues.length && !isBasic()) {
       list.innerHTML = '<li class="xc-empty">No issues. Every exported screen rendered at full size, every image and font loaded, and nothing is outside the screen.</li>';
     }
-    r.issues.forEach(it => {
+    issues.forEach(it => {
       const li = document.createElement('li');
       li.className = 'xc-item';
       li.dataset.sev = it.severity;
@@ -5894,6 +5910,7 @@ async function xcExport() {
     if (token !== xc.token) return;
     downloadBlob(blob, 'sacoa-theme.zip');
     closeExportCheck();
+    bxSaveLook();                    // a finished Basic look is kept in Your looks on step 1
   } catch (err) {
     console.warn('[Theme Builder] ZIP failed:', err);
     if (token !== xc.token) return;
@@ -7431,6 +7448,7 @@ function bxStart() {
   bx.langs = langEnabled.slice();
   bx.applied = false;             // becomes true once this session has written the theme in
   bx.picked = false;              // becomes true when a look is picked on step 1
+  bx.look = null;                 // the id of the one of Your looks in use, if any
   bxRenderThemes();
   bxGo(1, true);
 }
@@ -7443,7 +7461,7 @@ function bxRenderThemes() {
     const lab = document.createElement('label');
     lab.className = 'bx-card';
     // no card is ticked until the person picks one here, even though the project already has a look
-    lab.innerHTML = `<input type="radio" name="bx-theme" value="${p.id}" ${bx.picked && p.id === bx.theme ? 'checked' : ''}>` +
+    lab.innerHTML = `<input type="radio" name="bx-theme" value="${p.id}" ${bx.picked && !bx.look && p.id === bx.theme ? 'checked' : ''}>` +
                     `<canvas width="270" height="480" aria-hidden="true"></canvas>` +
                     `<span class="bx-card-name">${xcEsc(p.name)}${p.isDefault ? '<span class="bx-tag">Default</span>' : ''}</span><span class="bx-check" aria-hidden="true">✓</span>`;
     const input = lab.querySelector('input');
@@ -7462,12 +7480,104 @@ function bxRenderThemes() {
     wrap.appendChild(lab);
     bxPaintTheme(lab.querySelector('canvas'), resolveTheme(p), 'start', bx.langs[0]);
   });
+  bxRenderLooks();
+}
+
+/* ── Your looks ──
+   A look finished in Basic mode and downloaded is kept for this user (in this browser), one per
+   project, so it can be picked on step 1 later to use again or change. It keeps the choices, not the
+   pictures: look, colours, text, languages, products and the ready-made slides. */
+const BX_LOOKS_MAX = 12;
+function _looksKey() { return 'evo_tb_looks:' + _who(); }
+function bxLooks() {
+  let r = [];
+  try { r = JSON.parse(localStorage.getItem(_looksKey())) || []; } catch (e) {}
+  return Array.isArray(r) ? r.filter(L => L && THEME_PRESETS.some(p => p.id === L.theme)) : [];
+}
+function bxStoreLooks(list) {
+  try { localStorage.setItem(_looksKey(), JSON.stringify(list.slice(0, BX_LOOKS_MAX))); return true; }
+  catch (e) { console.warn('[Theme Builder] could not keep the look:', e); return false; }
+}
+function bxSaveLook() {
+  if (!isBasic() || !bx.theme) return;
+  const pd = prData(), sl = ssList();
+  const look = {
+    id: SLOTS.active, name: document.getElementById('proj-name').value.trim() || 'Untitled theme',
+    theme: bx.theme, over: JSON.parse(JSON.stringify(bx.over)), langs: bx.langs.slice(),
+    products: { currency: Object.assign({}, pd.currency),
+                items: pd.items.map(p => ({ title: p.title, price: p.price, hl: p.hl, note: p.note, other: !!p.other, color: p.color })) },
+    // pictures the person added are too big to keep here: then the slideshow is left as it is when used
+    slides: sl.every(s => s.kind === 'preset') ? sl.map(s => ({ kind: 'preset', preset: s.preset, v: s.v, dur: s.dur })) : null,
+    savedAt: Date.now(),
+  };
+  const list = bxLooks().filter(L => L.id !== look.id);
+  list.unshift(look);
+  if (bxStoreLooks(list)) { bx.look = look.id; bxHint(`"${look.name}" is kept in Your looks on step 1.`); }
+}
+function bxRenderLooks() {
+  const list = bxLooks(), box = document.getElementById('bx-mine-list');
+  document.getElementById('bx-mine').hidden = !list.length;
+  box.innerHTML = '';
+  list.forEach(L => {
+    const p = THEME_PRESETS.find(t => t.id === L.theme);
+    const lab = document.createElement('label');
+    lab.className = 'bx-card';
+    const when = new Date(L.savedAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+    lab.innerHTML = `<input type="radio" name="bx-look" value="${xcEsc(L.id)}" ${bx.look === L.id ? 'checked' : ''}>` +
+      `<canvas width="270" height="480" aria-hidden="true"></canvas>` +
+      `<span class="bx-card-name" title="${xcEsc(L.name)}">${xcEsc(L.name)}</span><span class="bx-mine-date">${when}</span>` +
+      `<span class="bx-check" aria-hidden="true">✓</span>` +
+      `<button type="button" class="bx-mine-del" title="Remove from Your looks" aria-label="Remove ${xcEsc(L.name)} from Your looks"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-x"/></svg></button>`;
+    const input = lab.querySelector('input');
+    input.setAttribute('aria-label', `${L.name}, your look from ${when}`);
+    input.addEventListener('change', () => bxUseLook(L, false));
+    lab.addEventListener('click', e => { if (e.detail > 0 && !e.target.closest('.bx-mine-del')) bxUseLook(L, true); });
+    input.addEventListener('keydown', e => {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      e.preventDefault(); input.checked = true; bxUseLook(L, true);
+    });
+    lab.querySelector('.bx-mine-del').addEventListener('click', async e => {
+      e.preventDefault(); e.stopPropagation();
+      if (!await evoConfirm(`Remove "${L.name}" from Your looks?\n\nThe theme you downloaded and the project are not changed.`,
+                            { title: 'Remove this look?', ok: 'Remove' })) return;
+      bxStoreLooks(bxLooks().filter(x => x.id !== L.id));
+      if (bx.look === L.id) bx.look = null;
+      bxRenderLooks();
+      bxHint(`"${L.name}" removed from Your looks.`);
+    });
+    box.appendChild(lab);
+    bxPaintTheme(lab.querySelector('canvas'), resolveTheme(p, L.over), 'start', (L.langs || [])[0] || 'EN');
+  });
+}
+function bxUseLook(L, advance) {
+  bx.theme = L.theme;
+  bx.over = JSON.parse(JSON.stringify(L.over || {}));
+  bx.langs = (L.langs || []).filter(id => LANGS.some(l => l.id === id));
+  if (!bx.langs.length) bx.langs = ['EN'];
+  bx.picked = true;
+  bx.look = L.id;
+  BX_ACC[2] = new Set(bxAccSets(2).map((_, i) => i));   // every choice in it is made: step 2 shows them folded
+  if (L.products && Array.isArray(L.products.items)) { products = prSanitize(L.products); markProductsDirty(); }
+  if (Array.isArray(L.slides) && L.slides.length) {
+    slides = L.slides.filter(s => SS_PRESETS.some(p => p.id === s.preset))
+      .map(s => ({ id: 's' + (++_ssSeq), kind: 'preset', preset: s.preset, v: +s.v || 0, dur: Math.max(SS_MIN, Math.min(SS_MAX, +s.dur || SS_DEFAULT)) }));
+    markSlidesDirty();
+  }
+  document.querySelectorAll('#bx-themes input').forEach(i => { i.checked = false; });
+  bxSyncNav();
+  if (!advance) return;
+  clearTimeout(_bxAuto);
+  const wait = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 350;
+  _bxAuto = setTimeout(() => { if (bx.page === 1 && bx.look === L.id) bxGoTo(2); }, wait);
 }
 
 let _bxAuto = 0;
 function bxPickTheme(id, advance) {
-  if (bx.theme !== id) { bx.over = {}; BX_ACC[2].clear(); }   // a new look starts from its own colours
+  // a new look (or a ready-made one after one of Your looks) starts from its own colours
+  if (bx.theme !== id || bx.look) { bx.over = {}; BX_ACC[2].clear(); }
   bx.theme = id;
+  bx.look = null;
+  document.querySelectorAll('#bx-mine-list input').forEach(i => { i.checked = false; });
   bx.picked = true;
   bxSyncNav();
   if (!advance) return;
@@ -8105,9 +8215,8 @@ function ssRender() {
     ol.appendChild(li);
   });
   document.getElementById('ss-empty').hidden = list.length > 0;
-  document.getElementById('ss-summary').textContent = list.length
-    ? `${list.length} slide${list.length > 1 ? 's' : ''} · one full loop takes ${ssTotal()} seconds`
-    : 'No slides: the top screen will stay dark.';
+  document.getElementById('ss-summary').textContent = list.length ? '' : 'No slides: the top screen will stay dark.';
+  document.getElementById('ss-summary').hidden = list.length > 0;
   document.getElementById('ss-add-files').disabled = list.length >= SS_LIMIT;
 
   // ready-made slides to add: every version in the current theme's colour
@@ -8145,8 +8254,6 @@ function ssSetDur(s, v) {
   markSlidesDirty();
   const row = document.querySelector(`.ss-row[data-id="${s.id}"]`);
   if (row) row.querySelector('input').value = v;
-  document.getElementById('ss-summary').textContent =
-    `${ssList().length} slide${ssList().length > 1 ? 's' : ''} · one full loop takes ${ssTotal()} seconds`;
 }
 function ssMove(from, to, dir) {
   const list = ssList();
@@ -8188,12 +8295,6 @@ async function ssAddFiles(files) {
   if (files.length > pick.length) errors.push(`A slideshow can have up to ${SS_LIMIT} slides.`);
   if (added) { markSlidesDirty(); ssRender(); ssRestart(list.length - added); }
   bxHint(added ? `${added} image${added > 1 ? 's' : ''} added.` + (errors.length ? ' ' + errors.join(' ') : '') : errors.join(' '));
-}
-function ssApplyAll() {
-  const v = +document.getElementById('ss-all').value;
-  ssList().forEach(s => { s.dur = v; });
-  markSlidesDirty(); ssRender();
-  bxHint(`Every slide now shows for ${v} seconds.`);
 }
 
 /* ── live preview: plays the playlist with each slide's own time ── */
@@ -8249,7 +8350,7 @@ function initSlideshowStep() {
     if (!e.dataTransfer || !e.dataTransfer.files.length) return;
     e.preventDefault(); ssAddFiles(e.dataTransfer.files);
   });
-  document.getElementById('ss-apply-all').addEventListener('click', ssApplyAll);
+  document.getElementById('ss-next').addEventListener('click', () => bxGoTo(5));
   document.getElementById('ss-pause').addEventListener('click', ssTogglePause);
 }
 
@@ -8461,15 +8562,16 @@ function prLines(t) {
 /* layout on the 1080×1920 screen: one column up to 3 products, two columns from 4 */
 function prLayout(n) {
   if (!n) return [];
-  const top = 405, bottom = 1585, gap = 30;
+  const top = 405, bottom = 1585, gap = 32, colGap = 40;
   const cols = n <= 3 ? 1 : 2, rows = Math.ceil(n / cols);
-  const w = cols === 1 ? 936 : 468;
-  const ht = Math.min(cols === 1 ? 360 : 380, Math.floor((bottom - top - gap * (rows - 1)) / rows));
+  const w = cols === 1 ? 800 : 400;                              // compact cards, centred, with room around them
+  const ht = Math.min(cols === 1 ? 300 : 316, Math.floor((bottom - top - gap * (rows - 1)) / rows));
   const y0 = top + Math.round((bottom - top - (rows * ht + (rows - 1) * gap)) / 2);
+  const x0 = Math.round((1080 - (cols * w + (cols - 1) * colGap)) / 2);
   return Array.from({ length: n }, (_, i) => {
     const r = Math.floor(i / cols), c = i % cols;
     const alone = cols === 2 && n % 2 === 1 && i === n - 1;       // an odd last one sits in the middle
-    return { x: cols === 1 ? 72 : alone ? Math.round((1080 - w) / 2) : 54 + c * (w + 36), y: y0 + r * (ht + gap), w, h: ht };
+    return { x: alone ? Math.round((1080 - w) / 2) : x0 + c * (w + colGap), y: y0 + r * (ht + gap), w, h: ht };
   });
 }
 // One product card, as on the reference art: a dark panel with an outline in the product's colour,
@@ -8963,6 +9065,7 @@ function bxGo(page, quiet) {
   document.querySelectorAll('.bx-page').forEach(s => { s.hidden = +s.dataset.page !== page; });
   clearTimeout(_bxAccWait);
   bxPeekEnd();
+  if (page === 1) bxRenderLooks();       // a look downloaded meanwhile shows up in Your looks
   if (page === 2) { bxRenderStyle(); bxRenderAdjust(); bxAccSync(2, bxAccStart(2)); }
   if (page === 3) prRender();
   if (page === 4) { ssRestart(0); ssRender(); }
